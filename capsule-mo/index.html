@@ -609,12 +609,15 @@ function syncWallUI(){
 }
 /* ---------- public wall (Google Form + Sheet) ---------- */
 const LS_WALL_SHEET="capsulemo_wall_sheet", LS_WALL_FORM="capsulemo_wall_form";
+/* defaults: the owner's public wall (set 2026-11-30). Clearing a field in settings opts back out to the demo wall. */
+const WALL_SHEET_DEFAULT="17ADS5haahn2qUgxrTOQdDhvzMPJcxjiABG8C4nBwn9I";
+const WALL_FORM_DEFAULT="https://docs.google.com/forms/d/e/1FAIpQLSfi_I6KDPhSi275lPbDSFLgHGVwidok9b1SRal-oH63xZFTqQ/viewform";
 let wallMode=false, wallEntries=[], wallLoaded=false, wallLoading=false, wallError="";
 const unlockRendered=new Set();
 function wallConfig(){
-  let sheet="",form="";
-  try{sheet=localStorage.getItem(LS_WALL_SHEET)||"";form=localStorage.getItem(LS_WALL_FORM)||"";}catch(e){}
-  return {sheet:sheet.trim(),form:form.trim()};
+  let sheet=null,form=null;
+  try{sheet=localStorage.getItem(LS_WALL_SHEET);form=localStorage.getItem(LS_WALL_FORM);}catch(e){}
+  return {sheet:(sheet===null?WALL_SHEET_DEFAULT:sheet.trim()),form:(form===null?WALL_FORM_DEFAULT:form.trim())};
 }
 function demoWallEntries(){
   const now=Date.now();
