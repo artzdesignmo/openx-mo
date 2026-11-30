@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Capsule Mo — Pocket Time Capsule Studio</title>
+<meta name="description" content="Seal a letter to the future. Real AES-256 encryption, a live countdown, and a wax-sealed envelope that only opens on the day you choose.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%238a2f2f'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23fff'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ============ Capsule Mo — single-file time capsule studio ============ */
+:root{
+  --bg:#EAEDEF; --panel:#f6f8f9; --panel2:#ffffff; --ink:#23272b; --muted:#6d7278;
+  --line:#d5d9dc; --accent:#8a5a3b; --accent2:#b98a5e; --gold:#c9a24b;
+  --shadow:0 10px 30px rgba(35,39,43,.12); --radius:16px;
+  --serif:"Noto Serif TC",Georgia,serif;
+}
+body[data-theme="white"]{--bg:#ffffff;--panel:#f7f7f5;--panel2:#ffffff;--line:#e2e2de;}
+body[data-theme="black"]{--bg:#17181a;--panel:#202226;--panel2:#26292e;--ink:#e8e9eb;--muted:#9aa0a6;--line:#3a3d42;--shadow:0 10px 30px rgba(0,0,0,.5);}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;transition:background .3s,color .3s}
+h1,h2,h3,.display{font-family:"Dela Gothic One","Noto Sans TC",sans-serif;font-weight:400;letter-spacing:.02em}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+a{color:inherit}
+
+/* ---- top bar ---- */
+header{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+header .burger{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:19px;line-height:1;color:var(--muted)}
+header .brand{display:flex;flex-direction:column;line-height:1.05;min-width:0}
+header .brand b{font-family:"Dela Gothic One","Noto Sans TC",sans-serif;font-size:19px;font-weight:400}
+header .brand span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sp{flex:1}
+.iconbtn{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;color:#8a867e;font-size:17px}
+.iconbtn svg{width:19px;height:19px;fill:none;stroke:#8a867e;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.probtn{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--gold);color:var(--gold);font-weight:700;font-size:13px;background:var(--panel2)}
+.probtn.on{background:var(--gold);color:#fff}
+.coffee{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.coffee svg{width:19px;height:19px;fill:none;stroke:#8a867e;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.langbtn{height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+
+/* ---- hero ---- */
+.hero{max-width:1080px;margin:0 auto;padding:26px 16px 8px;text-align:center}
+.hero h1{font-size:clamp(30px,6vw,52px);line-height:1.08}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p.sub{margin:12px auto 0;max-width:640px;color:var(--muted);font-size:15px;line-height:1.65}
+.hero .cta-row{margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:12px;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--panel2)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.small{height:36px;padding:0 14px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.stats{display:flex;gap:22px;justify-content:center;margin:20px 0 4px;flex-wrap:wrap}
+.stats div{text-align:center}
+.stats b{font-family:"Dela Gothic One",sans-serif;font-size:22px;font-weight:400;display:block}
+.stats span{font-size:12px;color:var(--muted)}
+
+/* ---- shelf ---- */
+.shelf{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+.shelf h2{font-size:20px;margin:6px 0 4px}
+.shelf .hint{color:var(--muted);font-size:13px;margin-bottom:16px;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:18px 16px 16px;box-shadow:var(--shadow);cursor:pointer;position:relative;overflow:hidden;transition:transform .15s}
+.card:hover{transform:translateY(-3px)}
+.card .env{height:118px;border-radius:10px;position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:12px;overflow:hidden}
+.card .env .flap{position:absolute;inset:0;clip-path:polygon(0 0,50% 62%,100% 0);opacity:.55}
+.card .env .seal{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-family:"Dela Gothic One",sans-serif;font-size:19px;box-shadow:0 3px 10px rgba(0,0,0,.35);position:relative;z-index:2;border:3px solid rgba(255,255,255,.35)}
+.card .env .locktag{position:absolute;right:8px;top:8px;z-index:3;background:rgba(0,0,0,.45);color:#fff;font-size:11px;padding:3px 8px;border-radius:20px}
+.theme-classic .env,.envelope.theme-classic{background:linear-gradient(160deg,#f3e9d7,#e7d6b8)} .theme-classic .flap{background:#d9c49a} .theme-classic .seal{background:#8a2f2f}
+.theme-midnight .env,.envelope.theme-midnight{background:linear-gradient(160deg,#232a3d,#12162a)} .theme-midnight .flap{background:#39415f} .theme-midnight .seal{background:#c9a24b}
+.theme-sakura .env,.envelope.theme-sakura{background:linear-gradient(160deg,#fdeef2,#f6c9d8)} .theme-sakura .flap{background:#f2a9c0} .theme-sakura .seal{background:#c65d7b}
+.theme-neon .env,.envelope.theme-neon{background:linear-gradient(160deg,#0d1b1e,#123332)} .theme-neon .flap{background:#1d5c55} .theme-neon .seal{background:#19c2a6}
+.card h3{font-size:16px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .to{font-size:12.5px;color:var(--muted);margin-bottom:9px}
+.countdown{font-family:"Dela Gothic One",monospace;font-size:15px;letter-spacing:.03em}
+.countdown small{font-size:11px;color:var(--muted);font-family:"Noto Sans TC",sans-serif}
+.card .meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--muted)}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;border:1px solid var(--line)}
+.badge.open{border-color:#3f7d4e;color:#3f7d4e}
+.badge.locked{border-color:var(--gold);color:var(--gold)}
+.badge.demo{border-color:#7a6fb0;color:#7a6fb0}
+.empty{border:1.5px dashed var(--line);border-radius:var(--radius);padding:34px 20px;text-align:center;color:var(--muted);font-size:14px;line-height:1.7}
+
+/* ---- drawer (compose) ---- */
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(430px,94vw);background:var(--panel);border-right:1px solid var(--line);z-index:60;transform:translateX(-105%);transition:transform .28s ease;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.drawer.open{transform:none}
+.drawer header{position:static;border-bottom:1px solid var(--line);background:var(--panel)}
+.drawer .body{overflow-y:auto;padding:16px;flex:1}
+.drawer h2{font-size:18px;margin-bottom:2px}
+.drawer .sub{font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.6}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12.5px;font-weight:700;margin-bottom:6px}
+.field input[type=text],.field input[type=date],.field input[type=password],.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:10px 12px;font-size:14px}
+.field textarea{min-height:150px;resize:vertical;line-height:1.6;font-family:var(--serif);font-size:15px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:20px;padding:7px 12px;font-size:13px}
+.chip.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.theme-pick{border:2px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;background:var(--panel2)}
+.theme-pick.sel{border-color:var(--ink)}
+.theme-pick .dot{width:26px;height:26px;border-radius:50%;margin:0 auto 5px}
+.theme-pick .pro-tag{font-size:10px;color:var(--gold);font-weight:700}
+.note{font-size:12px;color:var(--muted);line-height:1.65;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0}
+.note b{color:var(--ink)}
+.drawer .foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:10px}
+.drawer .foot .btn{flex:1;justify-content:center}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.show{opacity:1;pointer-events:auto}
+
+/* ---- detail modal (envelope) ---- */
+.modal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:18px}
+.modal.open{display:flex}
+.modal .box{background:var(--panel2);border:1px solid var(--line);border-radius:20px;max-width:640px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:var(--shadow);padding:22px;position:relative}
+.modal .x{position:absolute;top:12px;right:12px;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;font-size:16px;color:var(--muted);background:var(--panel)}
+.envelope{position:relative;height:230px;border-radius:12px;overflow:hidden;margin:6px 0 14px;perspective:800px}
+.envelope .body{position:absolute;inset:0}
+.envelope .flap{position:absolute;left:0;right:0;top:0;height:52%;clip-path:polygon(0 0,50% 100%,100% 0);transform-origin:top;transition:transform .7s ease;z-index:3}
+.envelope.open .flap{transform:rotateX(180deg)}
+.envelope .letter{position:absolute;left:7%;right:7%;top:14%;bottom:8%;background:#fffdf6;color:#2b2620;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:16px 18px;font-family:var(--serif);font-size:15px;line-height:1.75;overflow:hidden;transition:transform .7s ease,top .7s ease;z-index:2}
+.envelope.open .letter{top:-38%;transform:translateY(-6px)}
+.envelope .sealbig{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-family:"Dela Gothic One",sans-serif;font-size:23px;box-shadow:0 4px 14px rgba(0,0,0,.4);border:3px solid rgba(255,255,255,.4);z-index:4;transition:opacity .4s}
+.envelope.open .sealbig{opacity:0}
+.letter-full{background:#fffdf6;color:#2b2620;border-radius:10px;padding:22px 24px;font-family:var(--serif);font-size:16px;line-height:1.9;white-space:pre-wrap;word-break:break-word;box-shadow:inset 0 0 0 1px #e8ddc4}
+.letter-full .lhead{font-family:"Dela Gothic One",sans-serif;font-size:15px;color:#8a5a3b;margin-bottom:4px}
+.letter-full .lto{font-size:14px;color:#7a6a55;margin-bottom:12px}
+.letter-full .lfoot{margin-top:16px;font-size:13px;color:#8a7a63;text-align:right}
+.detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.msg{font-size:13px;min-height:18px;margin-top:8px}
+.msg.err{color:#b3261e}.msg.ok{color:#3f7d4e}
+.passrow{display:flex;gap:8px;margin-top:10px}
+.passrow input{flex:1;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:10px 12px}
+.pro-list{font-size:14px;line-height:2;color:var(--muted);margin:8px 0 14px}
+.pro-list b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:24px;font-size:13.5px;z-index:90;opacity:0;pointer-events:none;transition:.25s;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{max-width:1080px;margin:0 auto;padding:0 16px 34px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.8}
+footer a{color:var(--muted)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+@media (max-width:560px){
+  header .brand span{display:none}
+  header .brand b{font-size:16px;white-space:nowrap}
+  .hero{padding-top:18px}
+  .grid{grid-template-columns:1fr 1fr}
+  .card .env{height:96px}
+  .countdown{font-size:13px}
+}
+@media (max-width:380px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-theme="silver">
+<canvas id="confetti"></canvas>
+
+<header>
+  <button class="burger" id="burgerBtn" aria-label="Menu">☰</button>
+  <div class="brand"><b>Capsule Mo</b><span id="brandSub">Pocket Time Capsule Studio</span></div>
+  <div class="sp"></div>
+  <button class="langbtn" id="langBtn">繁中</button>
+  <button class="iconbtn" id="themeBtn" aria-label="Theme">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="#8a867e" stroke="none"/></svg>
+  </button>
+  <button class="probtn" id="proBtn">Pro</button>
+  <a class="coffee" href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener" aria-label="Buy me a coffee">
+    <svg viewBox="0 0 24 24"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M7 3.5c0 1 .8 1 .8 2M11 3.5c0 1 .8 1 .8 2"/></svg>
+  </a>
+</header>
+
+<section class="hero">
+  <h1 id="heroTitle">Write to <em>tomorrow.</em></h1>
+  <p class="sub" id="heroSub">Seal a letter to your future self. Real AES-256 encryption if you add a passphrase — and a live countdown until the day it opens.</p>
+  <div class="cta-row">
+    <button class="btn primary" id="sealCtaBtn">✉️ <span id="sealCtaTxt">Seal a capsule</span></button>
+    <button class="btn" id="openDemoBtn">🎁 <span id="openDemoTxt">Open the 2021 letter</span></button>
+  </div>
+  <div class="stats">
+    <div><b id="statSealed">0</b><span id="statSealedLbl">sealed</span></div>
+    <div><b id="statOpened">0</b><span id="statOpenedLbl">opened</span></div>
+    <div><b id="statSoon">—</b><span id="statSoonLbl">next opening</span></div>
+  </div>
+</section>
+
+<section class="shelf">
+  <h2 id="shelfTitle">Your shelf</h2>
+  <p class="hint" id="shelfHint">Capsules live only in this browser until you share them. The date lock is a promise you make to yourself — the passphrase, if you set one, is real AES-256 encryption.</p>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="emptyBox" style="display:none">
+    <span id="emptyTxt">No capsules yet — seal your first letter to the future.</span>
+  </div>
+</section>
+
+<footer>
+  <span id="footTxt">Capsule Mo — a pocket time capsule studio. Messages never leave your device unless you share a link. The date lock is a ritual, not a vault.</span><br>
+  <span id="foot2">MIT License · OpenX series · <a href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener">Buy Me a Coffee</a></span>
+</footer>
+
+<!-- drawer: compose -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Compose">
+  <header>
+    <div class="brand"><b id="drawerTitle">Seal a capsule</b><span id="drawerSub">Write it · pick a day · seal it</span></div>
+    <div class="sp"></div>
+    <button class="iconbtn" id="drawerClose" aria-label="Close">✕</button>
+  </header>
+  <div class="body">
+    <div class="field"><label id="lblTitle">Title</label><input type="text" id="fTitle" maxlength="60" placeholder="e.g. Dear future me"></div>
+    <div class="field"><label id="lblTo">To (who is it for?)</label><input type="text" id="fTo" maxlength="40" placeholder="e.g. Future me"></div>
+    <div class="field"><label id="lblMsg">Your letter</label><textarea id="fMsg" maxlength="4000" placeholder="Write what you want your future self to remember…"></textarea></div>
+    <div class="field"><label id="lblDate">Opens on</label>
+      <div class="chips" id="dateChips"></div>
+      <input type="date" id="fDate" style="margin-top:8px">
+    </div>
+    <div class="field"><label id="lblPass">Passphrase (optional — real encryption)</label><input type="password" id="fPass" maxlength="64" placeholder="Leave empty for a soft seal" autocomplete="off">
+      <div class="note" id="passNote"><b>With a passphrase</b>, your letter is encrypted with AES-256-GCM before it is stored or shared — only the passphrase opens it. <b>Without one</b>, the capsule is sealed by the date only: anyone with the link can read it early. The date itself is always a promise, never a vault.</div>
+    </div>
+    <div class="field"><label id="lblTheme">Envelope</label><div class="themes" id="themePicks"></div></div>
+    <div class="note" id="sealNote">Sealed capsules are stored in this browser (localStorage). Share one with the link — the recipient gets the same countdown, and the same passphrase gate if you set one.</div>
+    <div class="msg" id="composeMsg"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+      <button class="btn small" id="exportJsonBtn">⇩ <span id="exportJsonTxt">Backup JSON</span></button>
+      <button class="btn small" id="importJsonBtn">⇧ <span id="importJsonTxt">Restore JSON</span></button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <div class="foot">
+    <button class="btn" id="cancelBtn">Cancel</button>
+    <button class="btn gold" id="sealBtn">🕯️ <span id="sealBtnTxt">Seal it</span></button>
+  </div>
+</aside>
+
+<!-- detail modal -->
+<div class="modal" id="detailModal">
+  <div class="box">
+    <button class="x" id="detailClose">✕</button>
+    <h2 id="dTitle" style="font-size:20px;margin-bottom:2px"></h2>
+    <div id="dTo" style="font-size:13px;color:var(--muted);margin-bottom:10px"></div>
+    <div id="dEnvelope"></div>
+    <div id="dBody"></div>
+    <div class="detail-actions" id="dActions"></div>
+    <div class="msg" id="dMsg"></div>
+  </div>
+</div>
+
+<!-- pro modal -->
+<div class="modal" id="proModal">
+  <div class="box" style="max-width:460px">
+    <button class="x" id="proClose">✕</button>
+    <h2 style="font-size:20px">Capsule Mo Pro</h2>
+    <div class="pro-list" id="proList"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn gold" id="buyMonthlyBtn">Monthly</button>
+      <button class="btn" id="buyLifetimeBtn">Lifetime</button>
+    </div>
+    <div class="passrow"><input type="text" id="proKeyIn" placeholder="Paste your license key" autocomplete="off"><button class="btn small" id="validateKeyBtn">Validate</button></div>
+    <div class="msg" id="proMsg"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Capsule Mo — core ================= */
+const $=id=>document.getElementById(id);
+const LS_KEY="capsulemo_v1", LS_LANG="capsulemo_lang", LS_THEME="capsulemo_theme";
+const FREE_LIMIT=3, MAX_MSG=4000;
+
+/* ---------- i18n ---------- */
+const I18N={
+en:{brandSub:"Pocket Time Capsule Studio",heroTitle:'Write to <em>tomorrow.</em>',
+heroSub:"Seal a letter to your future self. Real AES-256 encryption if you add a passphrase — and a live countdown until the day it opens.",
+sealCta:"Seal a capsule",openDemo:"Open the 2021 letter",sealed:"sealed",opened:"opened",nextOpen:"next opening",
+shelf:"Your shelf",shelfHint:"Capsules live only in this browser until you share them. The date lock is a promise you make to yourself — the passphrase, if you set one, is real AES-256 encryption.",
+empty:"No capsules yet — seal your first letter to the future.",
+drawerTitle:"Seal a capsule",drawerSub:"Write it · pick a day · seal it",
+lblTitle:"Title",lblTo:"To (who is it for?)",lblMsg:"Your letter",lblDate:"Opens on",lblPass:"Passphrase (optional — real encryption)",
+passNote:"<b>With a passphrase</b>, your letter is encrypted with AES-256-GCM before it is stored or shared — only the passphrase opens it. <b>Without one</b>, the capsule is sealed by the date only: anyone with the link can read it early. The date itself is always a promise, never a vault.",
+sealNote:"Sealed capsules are stored in this browser (localStorage). Share one with the link — the recipient gets the same countdown, and the same passphrase gate if you set one.",
+sealBtn:"Seal it",cancel:"Cancel",exportJson:"Backup JSON",importJson:"Restore JSON",
+foot:"Capsule Mo — a pocket time capsule studio. Messages never leave your device unless you share a link. The date lock is a ritual, not a vault.",
+needTitle:"Give your capsule a title.",needMsg:"Write at least a few words first.",needDate:"Pick an opening date in the future.",
+datePast:"The opening date must be in the future.",sealedToast:"Sealed! It opens on ",freeLimit:"Free plan holds 3 capsules — Pro is unlimited.",
+wrongPass:"Wrong passphrase — the seal holds.",decryptFail:"This capsule could not be decrypted.",
+lockedFor:"Sealed until",opensIn:"opens in",openedOn:"Opened",days:"d",hours:"h",mins:"m",secs:"s",
+openNow:"Open it",peekNote:"The date has not arrived yet. The seal is a promise — you can open it early, but the moment is the point.",
+openEarly:"Open early anyway",shareLink:"Copy share link",linkCopied:"Share link copied — it carries the sealed letter.",
+pngBtn:"Export letter PNG",pngDone:"Letter PNG downloaded.",enterPass:"Enter the passphrase to open this capsule.",
+unlockBtn:"Unlock",noCrypto:"This browser cannot do WebCrypto here — sealed without encryption (soft seal).",
+themeClassic:"Classic",themeMidnight:"Midnight",themeSakura:"Sakura",themeNeon:"Neon",
+proList:"<b>Pro unlocks:</b><br>· Unlimited capsules (free: 3)<br>· All 4 envelope themes<br>· HD letter PNG 2048px (free: 1024px)<br>· JSON backup &amp; restore",
+key_ok:"Pro unlocked — welcome aboard.",key_bad:"That key did not validate. Check it and try again.",
+key_net:"Could not reach the license server — try again when online.",key_saved:"Checking your key…",
+needPro:"That is a Pro feature.",proActive:"Pro active on this device.",proOn:"Pro ✓",
+demo:"Demo",free:"Free",from:"From",to:"To",sealedOn:"Sealed",
+imported:"Backup restored.",importFail:"That file is not a Capsule Mo backup.",
+month1:"1 month",month6:"6 months",year1:"1 year",year3:"3 years",year5:"5 years",
+letterFrom:"A letter from the past",soon:"soon"},
+zh:{brandSub:"口袋時間膠囊工作室",heroTitle:'寫畀<em>明日嘅你。</em>',
+heroSub:"封一封信畀未來嘅自己。加咗口令就係真正 AES-256 加密，仲有即時倒數，數住嗰日開封。",
+sealCta:"封一個膠囊",openDemo:"打開 2021 年嗰封信",sealed:"已封存",opened:"已開封",nextOpen:"下次開封",
+shelf:"你嘅架",shelfHint:"膠囊只會留喺呢個瀏覽器，直至你分享連結為止。日期鎖係你同自己嘅約定——口令先係真正嘅 AES-256 加密。",
+empty:"未有膠囊——封第一封信畀未來。",
+drawerTitle:"封一個膠囊",drawerSub:"寫低佢 · 揀個日子 · 封好佢",
+lblTitle:"標題",lblTo:"畀邊個？",lblMsg:"你嘅信",lblDate:"開封日期",lblPass:"口令（可選——真正加密）",
+passNote:"<b>有口令</b>，封信會先用 AES-256-GCM 加密再儲存或分享——只有口令先開到。<b>冇口令</b>，膠囊只靠日期封住：有連結嘅人可以提早睇。日期本身永遠係約定，唔係保險箱。",
+sealNote:"封好嘅膠囊存喺呢個瀏覽器（localStorage）。用連結分享——對方會見到同一個倒數，有口令嘅話一樣要輸入先開到。",
+sealBtn:"封好佢",cancel:"取消",exportJson:"備份 JSON",importJson:"還原 JSON",
+foot:"Capsule Mo——口袋時間膠囊工作室。唔分享連結，訊息唔會離開你部裝置。日期鎖係儀式，唔係保險箱。",
+needTitle:"幫膠囊起個標題。",needMsg:"寫幾隻字先。",needDate:"揀一個將來嘅開封日期。",
+datePast:"開封日期一定要係將來。",sealedToast:"封好喇！開封日期：",freeLimit:"免費版最多 3 個膠囊——Pro 無上限。",
+wrongPass:"口令唔啱——封印未解。",decryptFail:"呢個膠囊解唔開。",
+lockedFor:"封存至",opensIn:"仲有",openedOn:"已開封",days:"日",hours:"時",mins:"分",secs:"秒",
+openNow:"打開佢",peekNote:"日子未到。封印係一個約定——你可以提早打開，但嗰一刻先係重點。",
+openEarly:"都係提早打開",shareLink:"複製分享連結",linkCopied:"分享連結已複製——入面就係封好嘅信。",
+pngBtn:"匯出信紙 PNG",pngDone:"信紙 PNG 已下載。",enterPass:"輸入口令先開到呢個膠囊。",
+unlockBtn:"解鎖",noCrypto:"呢個瀏覽器喺呢度用唔到 WebCrypto——只做軟封存，冇加密。",
+themeClassic:"經典",themeMidnight:"午夜",themeSakura:"櫻花",themeNeon:"霓虹",
+proList:"<b>Pro 解鎖：</b><br>· 膠囊無上限（免費：3 個）<br>· 全部 4 款信封<br>· 高清信紙 PNG 2048px（免費：1024px）<br>· JSON 備份同還原",
+key_ok:"Pro 已解鎖——歡迎。",key_bad:"呢條 key 驗證唔到，檢查下再試。",
+key_net:"連唔到授權伺服器——上返網再試。",key_saved:"驗證緊你條 key…",
+needPro:"呢個係 Pro 功能。",proActive:"呢部裝置已係 Pro。",proOn:"Pro ✓",
+demo:"示範",free:"免費",from:"寄件人",to:"收件人",sealedOn:"封存於",
+imported:"備份已還原。",importFail:"呢個唔係 Capsule Mo 備份檔。",
+month1:"1 個月",month6:"6 個月",year1:"1 年",year3:"3 年",year5:"5 年",
+letterFrom:"一封來自過去嘅信",soon:"就嚟"}
+};
+let lang="en";
+function T(k){return (I18N[lang]&&I18N[lang][k])||I18N.en[k]||k;}
+function applyLang(){
+  document.documentElement.lang=lang==="zh"?"zh-Hant":"en";
+  $("langBtn").textContent=lang==="zh"?"EN":"繁中";
+  $("brandSub").textContent=T("brandSub");$("heroTitle").innerHTML=T("heroTitle");$("heroSub").textContent=T("heroSub");
+  $("sealCtaTxt").textContent=T("sealCta");$("openDemoTxt").textContent=T("openDemo");
+  $("statSealedLbl").textContent=T("sealed");$("statOpenedLbl").textContent=T("opened");$("statSoonLbl").textContent=T("nextOpen");
+  $("shelfTitle").textContent=T("shelf");$("shelfHint").textContent=T("shelfHint");$("emptyTxt").textContent=T("empty");
+  $("drawerTitle").textContent=T("drawerTitle");$("drawerSub").textContent=T("drawerSub");
+  $("lblTitle").textContent=T("lblTitle");$("lblTo").textContent=T("lblTo");$("lblMsg").textContent=T("lblMsg");
+  $("lblDate").textContent=T("lblDate");$("lblPass").textContent=T("lblPass");
+  $("passNote").innerHTML=T("passNote");$("sealNote").textContent=T("sealNote");
+  $("sealBtnTxt").textContent=T("sealBtn");$("cancelBtn").textContent=T("cancel");
+  $("exportJsonTxt").textContent=T("exportJson");$("importJsonTxt").textContent=T("importJson");
+  $("footTxt").textContent=T("foot");$("proList").innerHTML=T("proList");
+  buildDateChips();buildThemePicks();renderAll();
+}
+
+/* ---------- themes ---------- */
+let theme="silver";
+function applyTheme(){document.body.dataset.theme=theme;try{localStorage.setItem(LS_THEME,theme);}catch(e){}}
+function cycleTheme(){theme=theme==="silver"?"white":theme==="white"?"black":"silver";applyTheme();}
+
+/* ---------- state ---------- */
+function uid(){return "c"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function demoCapsules(){
+  const now=Date.now();
+  return [
+    {id:uid(),title:lang==="zh"?"2021 年寫畀你嘅信":"A letter from 2021",to:lang==="zh"?"未來嘅你":"Future you",
+     from:lang==="zh"?"2021 年嘅你":"You, in 2021",theme:"classic",demo:true,opened:false,
+     unlock:new Date("2021-06-01T09:00:00").getTime(),sealedAt:new Date("2021-06-01T09:00:00").getTime(),
+     enc:false,pt:lang==="zh"?"如果你睇緊呢封信，即係你已經行到 2026 年喇。\n\n嗰陣你話想做啲屬於自己嘅嘢，唔使大、唔使快，最緊要係自己鍾意。\n\n記住：你唔係為咗趕時間而做，你係為咗留低啲嘢而做。\n\n—— 2021 年嘅你":"If you are reading this, you made it to 2026.\n\nBack then you said you wanted to make something of your own — not big, not fast, just yours.\n\nRemember: you are not making it to beat the clock. You are making it to leave something behind.\n\n— You, in 2021"},
+    {id:uid(),title:lang==="zh"?"2027 新年快樂":"Happy New Year 2027",to:lang==="zh"?"2027 年嘅你":"You, in 2027",
+     from:lang==="zh"?"2026 年尾嘅你":"You, at the end of 2026",theme:"midnight",demo:true,opened:false,
+     unlock:new Date("2027-01-01T00:00:00").getTime(),sealedAt:now,
+     enc:false,pt:lang==="zh"?"新年快樂！\n\n希望呢一年你有試過新嘢、有去過新地方，仲有記得抖下。\n\n—— 2026 年尾嘅你":"Happy New Year!\n\nI hope this year you tried something new, went somewhere new — and remembered to rest.\n\n— You, at the end of 2026"}
+  ];
+}
+let capsules=[];
+function loadCapsules(){
+  try{const raw=localStorage.getItem(LS_KEY);if(raw){capsules=JSON.parse(raw);return;}}catch(e){}
+  capsules=demoCapsules();saveCapsules();
+}
+function saveCapsules(){try{localStorage.setItem(LS_KEY,JSON.stringify(capsules));}catch(e){}}
+
+/* ---------- crypto: PBKDF2 + AES-GCM ---------- */
+const b64u={
+  enc:buf=>{const b=new Uint8Array(buf);let s="";for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");},
+  dec:str=>{str=str.replace(/-/g,"+").replace(/_/g,"/");while(str.length%4)str+="=";const s=atob(str);const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b.buffer;}
+};
+const hasCrypto=!!(window.crypto&&crypto.subtle);
+async function deriveKey(pass,salt){
+  const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function encryptMsg(msg,pass){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await deriveKey(pass,salt);
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(msg));
+  return {salt:b64u.enc(salt),iv:b64u.enc(iv),ct:b64u.enc(ct)};
+}
+async function decryptMsg(pack,pass){
+  const key=await deriveKey(pass,new Uint8Array(b64u.dec(pack.salt)));
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(b64u.dec(pack.iv))},key,b64u.dec(pack.ct));
+  return new TextDecoder().decode(pt);
+}
+function packCapsule(c){return b64u.enc(new TextEncoder().encode(JSON.stringify(c)));}
+function unpackCapsule(s){try{return JSON.parse(new TextDecoder().decode(b64u.dec(s)));}catch(e){return null;}}
+
+/* ---------- Pro (hardened pattern, same as Letter/Critique/Sleep/Fit Mo) ---------- */
+/* NOTE: Lemon Squeezy shut down 2026-11-16/17; Paddle migration is pending.
+   This build still ships the LS test wiring, like every other tool in the
+   series — the Pro dialogs will be swapped to Paddle together, once the
+   Paddle checkout is live. */
+const CONFIG={storeId:508220,licenseValidateUrl:"https://api.lemonsqueezy.com/v1/licenses/validate",instanceName:"capsule-mo",
+buyMonthly:"https://openx.lemonsqueezy.com/checkout/buy/934fa5b0-fe63-4707-b9cb-d303de1e127f",
+buyLifetime:"https://openx.lemonsqueezy.com/checkout/buy/d107e805-e8e9-42b0-9c1a-eb89078421be"};
+let PRO=false;
+function storedPro(){try{const s=localStorage.getItem("capsulemo_pro");return s?JSON.parse(s):null;}catch(e){return null;}}
+function savePro(k){try{localStorage.setItem("capsulemo_pro",JSON.stringify({key:k}));}catch(e){}}
+function clearPro(){try{localStorage.removeItem("capsulemo_pro");}catch(e){}}
+function getProInstance(){try{let id=localStorage.getItem("capsulemo_instance");if(!id){id="capsulemo-"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem("capsulemo_instance",id);}return id;}catch(e){return CONFIG.instanceName;}}
+function lsValid(d){return !!(d&&d.valid&&d.license_key&&d.license_key.status==="active");}
+async function validateKey(){
+  const inp=$("proKeyIn"),msg=$("proMsg"),key=inp.value.trim();
+  if(!key){msg.textContent=T("key_bad");msg.className="msg err";return;}
+  msg.textContent=T("key_saved");msg.className="msg";
+  try{const res=await fetch(CONFIG.licenseValidateUrl,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({license_key:key,instance_name:getProInstance()})});
+    let data=null;try{data=await res.json();}catch(e){}
+    if(lsValid(data)){savePro(key);PRO=true;refreshPro();msg.textContent=T("key_ok");msg.className="msg ok";setTimeout(closeProModal,900);renderAll();}
+    else{msg.textContent=T("key_bad");msg.className="msg err";}
+  }catch(err){msg.textContent=T("key_net");msg.className="msg err";}
+}
+async function revalidatePro(){
+  const s=storedPro();if(!s||!s.key)return;
+  try{const res=await fetch(CONFIG.licenseValidateUrl,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({license_key:s.key,instance_name:getProInstance()})});
+    let data=null;try{data=await res.json();}catch(e){}
+    if(!lsValid(data)){clearPro();PRO=false;refreshPro();}
+  }catch(err){/* offline grace: keep Pro until a check succeeds */}
+}
+function refreshPro(){$("proBtn").textContent=PRO?T("proOn"):"Pro";$("proBtn").classList.toggle("on",PRO);const pm=$("proMsg");if(PRO)pm.textContent=T("proActive");}
+function needPro(){openProModal();toast(T("needPro"));}
+function openProModal(){$("proModal").classList.add("open");}
+function closeProModal(){$("proModal").classList.remove("open");}
+
+/* ---------- toast / drawer ---------- */
+let toastTimer=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
+function openDrawer(){$("drawer").classList.add("open");$("scrim").classList.add("show");}
+function closeDrawer(){$("drawer").classList.remove("open");$("scrim").classList.remove("show");}
+
+/* ---------- countdown ---------- */
+function fmtDur(ms){
+  if(ms<=0)return "0"+T("secs");
+  const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),sec=s%60;
+  return d>0?`${d}${T("days")} ${h}${T("hours")} ${m}${T("mins")} ${sec}${T("secs")}`:`${h}${T("hours")} ${m}${T("mins")} ${sec}${T("secs")}`;
+}
+function fmtDate(ts){return new Date(ts).toLocaleDateString(lang==="zh"?"zh-HK":"en-GB",{year:"numeric",month:"short",day:"numeric"});}
+
+/* ---------- render shelf ---------- */
+const THEMES=[{id:"classic",free:true,color:"#8a2f2f"},{id:"midnight",free:false,color:"#c9a24b"},{id:"sakura",free:false,color:"#c65d7b"},{id:"neon",free:false,color:"#19c2a6"}];
+let selTheme="classic", selDatePreset=null;
+function themeName(id){return T("theme"+id[0].toUpperCase()+id.slice(1));}
+function renderAll(){
+  const grid=$("grid");grid.innerHTML="";
+  const now=Date.now();
+  const sealed=capsules.filter(c=>!c.opened).length;
+  const opened=capsules.filter(c=>c.opened).length;
+  $("statSealed").textContent=sealed;$("statOpened").textContent=opened;
+  const next=capsules.filter(c=>!c.opened&&c.unlock>now).sort((a,b)=>a.unlock-b.unlock)[0];
+  $("statSoon").textContent=next?fmtDur(next.unlock-now):"—";
+  $("emptyBox").style.display=capsules.length?"none":"block";
+  const sorted=[...capsules].sort((a,b)=>(a.opened?1:0)-(b.opened?1:0)||a.unlock-b.unlock);
+  for(const c of sorted){
+    const locked=c.unlock>now&&!c.opened;
+    const card=document.createElement("div");card.className="card theme-"+c.theme;card.dataset.id=c.id;
+    card.innerHTML=`<div class="env"><div class="flap"></div><div class="seal">✦</div>${c.enc?'<span class="locktag">🔒 AES</span>':""}</div>
+      <h3></h3><div class="to"></div>
+      <div class="countdown" data-cd="${c.id}">${locked?fmtDur(c.unlock-now):""}</div>
+      <div class="meta"><span>${c.opened?T("openedOn")+" "+fmtDate(c.openedAt||c.unlock):T("lockedFor")+" "+fmtDate(c.unlock)}</span>
+      <span class="badge ${c.opened?"open":"locked"}">${c.opened?T("opened"):T("sealed")}</span>${c.demo?'<span class="badge demo">'+T("demo")+"</span>":""}</div>`;
+    card.querySelector("h3").textContent=c.title;
+    card.querySelector(".to").textContent=(lang==="zh"?"畀 ":"To ")+c.to;
+    card.addEventListener("click",()=>openDetail(c.id));
+    grid.appendChild(card);
+  }
+}
+setInterval(()=>{ // live countdown tick
+  const now=Date.now();
+  document.querySelectorAll("[data-cd]").forEach(el=>{
+    const c=capsules.find(x=>x.id===el.dataset.cd);if(!c)return;
+    if(c.opened||c.unlock<=now){if(!c.opened&&c.unlock<=now)renderAll();return;}
+    el.textContent=fmtDur(c.unlock-now);
+  });
+  const next=capsules.filter(c=>!c.opened&&c.unlock>now).sort((a,b)=>a.unlock-b.unlock)[0];
+  $("statSoon").textContent=next?fmtDur(next.unlock-now):"—";
+},1000);
+
+/* ---------- compose ---------- */
+function buildDateChips(){
+  const defs=[["1m",30],["6m",182],["1y",365],["3y",1095],["5y",1825]];
+  const box=$("dateChips");box.innerHTML="";
+  for(const [k,days] of defs){
+    const b=document.createElement("button");b.type="button";b.className="chip"+(selDatePreset===k?" sel":"");
+    b.textContent=T(k==="1m"?"month1":k==="6m"?"month6":k==="1y"?"year1":k==="3y"?"year3":"year5");
+    b.addEventListener("click",()=>{selDatePreset=k;const d=new Date();d.setDate(d.getDate()+days);$("fDate").value=d.toISOString().slice(0,10);buildDateChips();});
+    box.appendChild(b);
+  }
+}
+function buildThemePicks(){
+  const box=$("themePicks");box.innerHTML="";
+  for(const t of THEMES){
+    const d=document.createElement("button");d.type="button";d.className="theme-pick"+(selTheme===t.id?" sel":"");
+    d.innerHTML=`<div class="dot" style="background:${t.color}"></div>${themeName(t.id)}${t.free?"":' <span class="pro-tag">PRO</span>'}`;
+    d.addEventListener("click",()=>{
+      if(!t.free&&!PRO){needPro();return;}
+      selTheme=t.id;buildThemePicks();
+    });
+    box.appendChild(d);
+  }
+}
+async function sealCapsule(){
+  const msg=$("composeMsg");msg.textContent="";msg.className="msg";
+  const title=$("fTitle").value.trim(),to=$("fTo").value.trim()||T("letterFrom"),text=$("fMsg").value.trim();
+  const dateVal=$("fDate").value,pass=$("fPass").value;
+  if(!title){msg.textContent=T("needTitle");msg.className="msg err";return;}
+  if(text.length<3){msg.textContent=T("needMsg");msg.className="msg err";return;}
+  if(!dateVal){msg.textContent=T("needDate");msg.className="msg err";return;}
+  const unlock=new Date(dateVal+"T09:00:00").getTime();
+  if(unlock<=Date.now()){msg.textContent=T("datePast");msg.className="msg err";return;}
+  if(!PRO&&capsules.length>=FREE_LIMIT){needPro();return;}
+  const cap={id:uid(),title,to,from:lang==="zh"?"你":"You",theme:selTheme,opened:false,unlock,sealedAt:Date.now(),enc:false,pt:text};
+  if(pass){
+    if(!hasCrypto){toast(T("noCrypto"));}
+    else{try{const pack=await encryptMsg(text,pass);cap.enc=true;cap.pt=null;cap.salt=pack.salt;cap.iv=pack.iv;cap.ct=pack.ct;}catch(e){toast(T("decryptFail"));return;}}
+  }
+  capsules.push(cap);saveCapsules();renderAll();closeDrawer();
+  $("fTitle").value="";$("fTo").value="";$("fMsg").value="";$("fPass").value="";$("fDate").value="";selDatePreset=null;buildDateChips();
+  toast(T("sealedToast")+fmtDate(unlock));
+}
+
+/* ---------- detail / open ---------- */
+let detailId=null, detailText=null;
+function openDetail(id){
+  const c=capsules.find(x=>x.id===id);if(!c)return;
+  detailId=id;detailText=null;
+  $("dTitle").textContent=c.title;
+  $("dTo").textContent=(lang==="zh"?"畀 ":"To ")+c.to+" · "+T("lockedFor")+" "+fmtDate(c.unlock);
+  const now=Date.now(),locked=c.unlock>now&&!c.opened;
+  const env=$("dEnvelope");
+  env.innerHTML=`<div class="envelope theme-${c.theme}"><div class="flap"></div>
+    <div class="letter" id="envLetter">${c.opened||!locked?"":(lang==="zh"?"封印中……":"Sealed……")}</div>
+    <div class="sealbig" style="background:${(THEMES.find(t=>t.id===c.theme)||{}).color||"#8a2f2f"}">✦</div></div>`;
+  const body=$("dBody"),acts=$("dActions");body.innerHTML="";acts.innerHTML="";$("dMsg").textContent="";$("dMsg").className="msg";
+  if(c.opened&&detailText!==null){showLetter(c,detailText);return;}
+  if(!locked){
+    if(c.enc){askPassphrase(c);}else{showLetter(c,c.pt);}
+  }else{
+    body.innerHTML=`<p style="text-align:center;color:var(--muted);line-height:1.8">${T("peekNote")}<br><b style="color:var(--ink)">${T("opensIn")} ${fmtDur(c.unlock-now)}</b></p>`;
+    const b=document.createElement("button");b.className="btn";b.textContent=T("openEarly");
+    b.addEventListener("click",()=>{if(c.enc){askPassphrase(c,true);}else{revealLetter(c,c.pt);}});
+    acts.appendChild(b);
+  }
+  const share=document.createElement("button");share.className="btn";share.textContent="🔗 "+T("shareLink");
+  share.addEventListener("click",()=>copyShareLink(c));acts.appendChild(share);
+  const png=document.createElement("button");png.className="btn";png.textContent="⬇ "+T("pngBtn");
+  png.addEventListener("click",()=>exportLetterPNG(c));acts.appendChild(png);
+  $("detailModal").classList.add("open");
+}
+function askPassphrase(c,early){
+  const body=$("dBody");
+  body.innerHTML=`<p style="color:var(--muted);line-height:1.7">${T("enterPass")}</p>
+    <div class="passrow"><input type="password" id="dPass" placeholder="••••••••" autocomplete="off"><button class="btn small" id="dUnlockBtn">${T("unlockBtn")}</button></div>`;
+  $("dUnlockBtn").addEventListener("click",async()=>{
+    const p=$("dPass").value,msg=$("dMsg");
+    try{const text=await decryptMsg(c,p);revealLetter(c,text);}
+    catch(e){msg.textContent=T("wrongPass");msg.className="msg err";}
+  });
+  $("dPass").addEventListener("keydown",e=>{if(e.key==="Enter")$("dUnlockBtn").click();});
+  setTimeout(()=>$("dPass").focus(),80);
+}
+function revealLetter(c,text){
+  detailText=text;
+  const env=$("dEnvelope").querySelector(".envelope");if(env)env.classList.add("open");
+  setTimeout(()=>{showLetter(c,text);burstConfetti();},650);
+}
+function showLetter(c,text){
+  c.opened=true;c.openedAt=Date.now();saveCapsules();
+  const body=$("dBody");
+  body.innerHTML=`<div class="letter-full"><div class="lhead">Capsule Mo ✦ ${escapeHtml(c.title)}</div>
+    <div class="lto">${T("to")} ${escapeHtml(c.to)} · ${T("sealedOn")} ${fmtDate(c.sealedAt)}</div><div class="ltext"></div>
+    <div class="lfoot">— ${escapeHtml(c.from||"")}</div></div>`;
+  body.querySelector(".ltext").textContent=text;
+  const envLetter=$("envLetter");if(envLetter)envLetter.textContent=text.slice(0,110);
+  const env=$("dEnvelope").querySelector(".envelope");if(env)env.classList.add("open");
+  renderAll();
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
+
+/* ---------- share link ---------- */
+async function copyShareLink(c){
+  const payload={v:1,title:c.title,to:c.to,from:c.from,theme:c.theme,unlock:c.unlock,sealedAt:c.sealedAt,enc:c.enc,pt:c.enc?null:c.pt,salt:c.salt,iv:c.iv,ct:c.ct};
+  const url=location.origin+location.pathname+"#capsule="+packCapsule(payload);
+  try{await navigator.clipboard.writeText(url);toast(T("linkCopied"));}
+  catch(e){prompt("Share link:",url);}
+}
+function loadSharedCapsule(){
+  const m=location.hash.match(/#capsule=([A-Za-z0-9\-_]+)/);if(!m)return;
+  const c=unpackCapsule(m[1]);if(!c||!c.title)return;
+  c.id=uid();c.opened=false;c.demo=false;
+  if(!capsules.some(x=>x.title===c.title&&x.unlock===c.unlock)){capsules.push(c);saveCapsules();renderAll();}
+  history.replaceState(null,"",location.pathname);
+  setTimeout(()=>openDetail(c.id),400);
+}
+
+/* ---------- PNG export (canvas letter card) ---------- */
+function wrapText(ctx,text,maxW){
+  const lines=[];for(const para of String(text).split("\n")){
+    let line="";for(const ch of para){const t=line+ch;if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=ch;}else line=t;}
+    lines.push(line);
+  }return lines;
+}
+function exportLetterPNG(c){
+  const size=PRO?2048:1024,scale=size/1024;
+  const cv=document.createElement("canvas");cv.width=size;cv.height=Math.round(size*1.25);
+  const ctx=cv.getContext("2d");
+  const themeBg={classic:"#f3e9d7",midnight:"#1b2236",sakura:"#fdeef2",neon:"#0d1b1e"}[c.theme]||"#f3e9d7";
+  const dark=c.theme==="midnight"||c.theme==="neon";
+  ctx.fillStyle=themeBg;ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle=dark?"rgba(255,255,255,.25)":"rgba(138,90,59,.35)";ctx.lineWidth=3*scale;
+  ctx.strokeRect(36*scale,36*scale,cv.width-72*scale,cv.height-72*scale);
+  ctx.fillStyle=dark?"#e8e9eb":"#2b2620";ctx.textAlign="left";
+  ctx.font=`${30*scale}px "Dela Gothic One",sans-serif`;
+  ctx.fillText("Capsule Mo ✦",64*scale,104*scale);
+  ctx.font=`${26*scale}px "Noto Serif TC",serif`;
+  ctx.fillStyle=dark?"#c9a24b":"#8a5a3b";
+  ctx.fillText(c.title.slice(0,34),64*scale,152*scale);
+  ctx.fillStyle=dark?"#b9bec4":"#7a6a55";ctx.font=`${20*scale}px "Noto Sans TC",sans-serif`;
+  ctx.fillText(`${T("to")} ${c.to} · ${T("lockedFor")} ${fmtDate(c.unlock)}`,64*scale,190*scale);
+  const text=detailText||c.pt||"";
+  ctx.fillStyle=dark?"#e8e9eb":"#2b2620";ctx.font=`${24*scale}px "Noto Serif TC",serif`;
+  const lines=wrapText(ctx,text,cv.width-128*scale).slice(0,26);
+  lines.forEach((ln,i)=>ctx.fillText(ln,64*scale,250*scale+i*38*scale));
+  // wax seal
+  ctx.beginPath();ctx.arc(cv.width-130*scale,cv.height-130*scale,44*scale,0,Math.PI*2);
+  ctx.fillStyle=(THEMES.find(t=>t.id===c.theme)||{}).color||"#8a2f2f";ctx.fill();
+  ctx.fillStyle="#fff";ctx.font=`${34*scale}px serif`;ctx.textAlign="center";ctx.fillText("✦",cv.width-130*scale,cv.height-118*scale);
+  cv.toBlob(b=>{if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);
+    a.download=`capsule-${c.title.replace(/[^\w\-]+/g,"-").slice(0,30)||"letter"}.png`;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(T("pngDone"));},"image/png");
+}
+
+/* ---------- confetti ---------- */
+function burstConfetti(){
+  const cv=$("confetti"),ctx=cv.getContext("2d");
+  cv.width=innerWidth;cv.height=innerHeight;
+  const colors=["#c9a24b","#8a2f2f","#c65d7b","#19c2a6","#7a6fb0"];
+  const ps=Array.from({length:90},()=>({x:innerWidth/2+(Math.random()-.5)*220,y:innerHeight*0.35,vx:(Math.random()-.5)*9,vy:-Math.random()*9-3,g:.28,s:4+Math.random()*6,c:colors[Math.floor(Math.random()*colors.length)],r:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,life:1}));
+  let frames=0;
+  (function tick(){
+    ctx.clearRect(0,0,cv.width,cv.height);frames++;
+    for(const p of ps){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.r+=p.vr;p.life-=.008;
+      ctx.save();ctx.globalAlpha=Math.max(0,p.life);ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);ctx.restore();}
+    if(frames<160)requestAnimationFrame(tick);else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+/* ---------- backup / restore ---------- */
+function exportJSON(){
+  if(!PRO){needPro();return;}
+  const blob=new Blob([JSON.stringify({app:"capsule-mo",v:1,capsules},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="capsule-mo-backup.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function importJSON(file){
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=="capsule-mo"||!Array.isArray(d.capsules))throw 0;
+    capsules=d.capsules;saveCapsules();renderAll();toast(T("imported"));}catch(e){toast(T("importFail"));}};
+  r.readAsText(file);
+}
+
+/* ---------- wiring ---------- */
+$("burgerBtn").addEventListener("click",openDrawer);
+$("drawerClose").addEventListener("click",closeDrawer);
+$("scrim").addEventListener("click",closeDrawer);
+$("cancelBtn").addEventListener("click",closeDrawer);
+$("sealCtaBtn").addEventListener("click",()=>{selDatePreset="1y";const d=new Date();d.setDate(d.getDate()+365);$("fDate").value=d.toISOString().slice(0,10);buildDateChips();openDrawer();});
+$("openDemoBtn").addEventListener("click",()=>{const demo=capsules.find(c=>c.demo&&c.unlock<=Date.now());if(demo)openDetail(demo.id);});
+$("sealBtn").addEventListener("click",sealCapsule);
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";try{localStorage.setItem(LS_LANG,lang);}catch(e){}applyLang();});
+$("themeBtn").addEventListener("click",cycleTheme);
+$("proBtn").addEventListener("click",openProModal);
+$("proClose").addEventListener("click",closeProModal);
+$("detailClose").addEventListener("click",()=>$("detailModal").classList.remove("open"));
+$("detailModal").addEventListener("click",e=>{if(e.target===$("detailModal"))$("detailModal").classList.remove("open");});
+$("proModal").addEventListener("click",e=>{if(e.target===$("proModal"))closeProModal();});
+$("validateKeyBtn").addEventListener("click",validateKey);
+$("buyMonthlyBtn").addEventListener("click",()=>window.open(CONFIG.buyMonthly,"_blank"));
+$("buyLifetimeBtn").addEventListener("click",()=>window.open(CONFIG.buyLifetime,"_blank"));
+$("exportJsonBtn").addEventListener("click",exportJSON);
+$("importJsonBtn").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value="";});
+
+/* ---------- init ---------- */
+try{lang=localStorage.getItem(LS_LANG)||"en";}catch(e){}
+try{theme=localStorage.getItem(LS_THEME)||"silver";}catch(e){}
+applyTheme();
+loadCapsules();
+const s=storedPro();if(s&&s.key){PRO=true;refreshPro();revalidatePro();}
+applyLang();
+loadSharedCapsule();
+</script>
+</body>
+</html>
