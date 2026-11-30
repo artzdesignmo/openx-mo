@@ -84,6 +84,8 @@ header .sp{flex:1}
 .wallsettings .setnote{color:var(--muted);font-size:12.5px;line-height:1.7;margin:0}
 .badge.wall{background:#e3ecf5;color:#2f5b7a}
 .badge.demo{background:#ececec;color:#5c5c5c}
+.wdone{text-align:center;padding:18px 6px;line-height:1.8;color:var(--muted)}
+.wdone b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:18px 16px 16px;box-shadow:var(--shadow);cursor:pointer;position:relative;overflow:hidden;transition:transform .15s}
 .card:hover{transform:translateY(-3px)}
 .card .env{height:118px;border-radius:10px;position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:12px;overflow:hidden}
@@ -285,6 +287,29 @@ footer a{color:var(--muted)}
   </div>
 </div>
 
+<!-- submit to wall modal -->
+<div class="modal" id="submitModal">
+  <div class="box" style="max-width:520px">
+    <button class="x" id="submitClose">✕</button>
+    <h2 id="submitTitle" style="font-size:20px">Submit to the public wall</h2>
+    <p class="hint" id="submitHint" style="margin:6px 0 16px"></p>
+    <div id="wForm">
+      <div class="field"><label id="wLblTitle">Title</label><input type="text" id="wTitle" maxlength="120" placeholder="e.g. Dear future Macao"></div>
+      <div class="field"><label id="wLblTo">To (who is it for?)</label><input type="text" id="wTo" maxlength="60" placeholder="e.g. Everyone"></div>
+      <div class="field"><label id="wLblMsg">Your letter</label><textarea id="wMsg" maxlength="1000" placeholder="Write a letter for the wall…" style="min-height:120px"></textarea></div>
+      <div class="field"><label id="wLblDate">Opens on</label><input type="date" id="wDate"></div>
+      <div class="field"><label id="wLblTheme">Envelope</label><div class="themes" id="wThemePicks"></div></div>
+      <div class="msg" id="wErr"></div>
+      <button class="btn gold" id="wSubmitBtn" style="width:100%">Send it to the wall</button>
+      <p class="hint" id="wFallback" style="margin-top:10px;text-align:center"></p>
+    </div>
+    <div id="wDone" class="wdone" style="display:none">
+      <b id="wDoneTitle"></b><span id="wDoneTxt"></span>
+      <div style="margin-top:16px"><button class="btn" id="wDoneBtn">Back to the wall</button></div>
+    </div>
+  </div>
+</div>
+
 <!-- pro modal -->
 <div class="modal" id="proModal">
   <div class="box" style="max-width:460px">
@@ -326,6 +351,15 @@ wallSetupNote:"1. Create a Google Form and link its responses to a Sheet. 2. Add
 wallNeedForm:"Paste the submission form link in settings first.",
 wallSaved:"Wall settings saved.",
 wallBadge:"Public",demoBadge:"Demo",
+needTo:"Say who it's for.",
+submitTitle:"Submit to the public wall",
+submitHint:"Your letter goes on the public wall for everyone to see — never write anything private. It appears after approval.",
+submitLblTitle:"Title",submitLblTo:"To (who is it for?)",submitLblMsg:"Your letter",submitLblDate:"Opens on",submitLblTheme:"Envelope",
+submitBtn:"Send it to the wall",
+submitDone:"Sent!",submitDoneTxt:"Thank you — your capsule is waiting for approval and will appear on the wall once it's approved.",
+submitBack:"Back to the wall",
+submitFail:"Couldn't reach Google — check your connection and try again, or use the Google Form link below.",
+submitFallback:"Prefer the Google Form? ",
 empty:"No capsules yet — seal your first letter to the future.",
 drawerTitle:"Seal a capsule",drawerSub:"Write it · pick a day · seal it",
 lblTitle:"Title",lblTo:"To (who is it for?)",lblMsg:"Your letter",lblDate:"Opens on",lblPass:"Passphrase (optional — real encryption)",
@@ -365,6 +399,15 @@ wallSetupNote:"1. 開一個 Google Form，將回覆連去一個 Sheet。2. 喺 S
 wallNeedForm:"先喺設定貼上投稿表單連結。",
 wallSaved:"公開牆設定已儲存。",
 wallBadge:"公開",demoBadge:"示範",
+needTo:"講低係畀邊個。",
+submitTitle:"投稿去公開牆",
+submitHint:"你嘅信會放上公開牆，人人睇到——唔好寫私人嘢。批核之後先會出現。",
+submitLblTitle:"標題",submitLblTo:"畀邊個",submitLblMsg:"你嘅信",submitLblDate:"開封日期",submitLblTheme:"信封",
+submitBtn:"送出投稿",
+submitDone:"已送出！",submitDoneTxt:"多謝你——你嘅膠囊等緊批核，批咗就會出現喺公開牆。",
+submitBack:"返去公開牆",
+submitFail:"連唔到 Google——檢查網絡再試過，或者用下面條 Google 表單連結投稿。",
+submitFallback:"想直接用 Google 表單？ ",
 empty:"未有膠囊——封第一封信畀未來。",
 drawerTitle:"封一個膠囊",drawerSub:"寫低佢 · 揀個日子 · 封好佢",
 lblTitle:"標題",lblTo:"畀邊個？",lblMsg:"你嘅信",lblDate:"開封日期",lblPass:"口令（可選——真正加密）",
@@ -400,6 +443,7 @@ function applyLang(){
   $("statSealedLbl").textContent=T("sealed");$("statOpenedLbl").textContent=T("opened");$("statSoonLbl").textContent=T("nextOpen");
   $("shelfTitle").textContent=T("shelf");$("shelfHint").textContent=T("shelfHint");$("dragHint").textContent=T("dragHint");$("emptyTxt").textContent=T("empty");
   $("wallSubmitTxt").textContent=T("wallSubmit");$("wallSheetLbl").textContent=T("wallSheetId");$("wallFormLbl").textContent=T("wallFormUrl");$("wallSaveBtn").textContent=T("wallSave");$("wallSetupNote").textContent=T("wallSetupNote");
+  $("submitTitle").textContent=T("submitTitle");$("submitHint").textContent=T("submitHint");$("wLblTitle").textContent=T("submitLblTitle");$("wLblTo").textContent=T("submitLblTo");$("wLblMsg").textContent=T("submitLblMsg");$("wLblDate").textContent=T("submitLblDate");$("wLblTheme").textContent=T("submitLblTheme");$("wSubmitBtn").textContent=T("submitBtn");$("wDoneBtn").textContent=T("submitBack");
   $("drawerTitle").textContent=T("drawerTitle");$("drawerSub").textContent=T("drawerSub");
   $("lblTitle").textContent=T("lblTitle");$("lblTo").textContent=T("lblTo");$("lblMsg").textContent=T("lblMsg");
   $("lblDate").textContent=T("lblDate");$("lblPass").textContent=T("lblPass");
@@ -964,14 +1008,75 @@ $("exportJsonBtn").addEventListener("click",exportJSON);
 $("importJsonBtn").addEventListener("click",()=>$("importFile").click());
 $("importFile").addEventListener("change",e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value="";});
 
+/* ---------- submit to the wall (in-app form -> Google Form) ---------- */
+const WALL_FORM_EID="1FAIpQLSfi_I6KDPhSi275lPbDSFLgHGVwidok9b1SRal-oH63xZFTqQ";
+const WALL_ENTRIES={title:"1457464992",to:"67701327",msg:"357078519",date:"1025387301",theme:"953228213"};
+const WALL_THEME_VALUE={classic:"Classic",midnight:"Midnight",sakura:"Sakura",neon:"Neon"};
+let wTheme="classic";
+function wallFormId(){
+  const cfg=wallConfig();
+  const m=cfg.form.match(/\/d\/e\/([^\/]+)/);
+  return m?m[1]:WALL_FORM_EID;
+}
+function buildWallThemePicks(){
+  const box=$("wThemePicks");box.innerHTML="";
+  for(const t of THEMES){
+    const d=document.createElement("button");d.type="button";d.className="theme-pick"+(wTheme===t.id?" sel":"");
+    d.innerHTML=`<div class="dot" style="background:${t.color}"></div>${themeName(t.id)}`;
+    d.addEventListener("click",()=>{wTheme=t.id;buildWallThemePicks();});
+    box.appendChild(d);
+  }
+}
+function openSubmitModal(){
+  $("wForm").style.display="";$("wDone").style.display="none";
+  $("wErr").textContent="";$("wErr").className="msg";
+  const tmr=new Date();tmr.setDate(tmr.getDate()+1);
+  const iso=tmr.toISOString().slice(0,10);
+  $("wDate").min=iso;
+  if(!$("wDate").value)$("wDate").value=iso;
+  buildWallThemePicks();
+  const cfg=wallConfig();
+  const fb=$("wFallback");
+  fb.innerHTML="";
+  if(cfg.form){fb.textContent=T("submitFallback");const a=document.createElement("a");a.href=cfg.form;a.target="_blank";a.rel="noopener";a.textContent="Google Form";fb.appendChild(a);}
+  $("submitModal").classList.add("open");
+}
+async function submitWall(){
+  const title=$("wTitle").value.trim(),to=$("wTo").value.trim(),msg=$("wMsg").value.trim(),dateVal=$("wDate").value;
+  const err=$("wErr");
+  const fail=m=>{err.textContent=m;err.className="msg err";};
+  if(!title)return fail(T("needTitle"));
+  if(!to)return fail(T("needTo"));
+  if(msg.length<3)return fail(T("needMsg"));
+  const unlock=dateVal?new Date(dateVal+"T00:00:00").getTime():NaN;
+  if(!dateVal||isNaN(unlock)||unlock<=Date.now())return fail(T("needDate"));
+  const btn=$("wSubmitBtn");btn.disabled=true;
+  try{
+    const d=new Date(dateVal+"T00:00:00");
+    const p=new URLSearchParams();
+    p.set("entry."+WALL_ENTRIES.title,title);
+    p.set("entry."+WALL_ENTRIES.to,to);
+    p.set("entry."+WALL_ENTRIES.msg,msg);
+    p.set("entry."+WALL_ENTRIES.date+"_year",d.getFullYear());
+    p.set("entry."+WALL_ENTRIES.date+"_month",d.getMonth()+1);
+    p.set("entry."+WALL_ENTRIES.date+"_day",d.getDate());
+    p.set("entry."+WALL_ENTRIES.theme,WALL_THEME_VALUE[wTheme]||"Classic");
+    p.set("fvv","1");p.set("pageHistory","0");p.set("fbzx",String(Math.floor(Math.random()*1e9)));
+    await fetch("https://docs.google.com/forms/d/e/"+wallFormId()+"/formResponse",{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:p.toString()});
+    $("wForm").style.display="none";$("wDone").style.display="";
+    $("wDoneTitle").textContent=T("submitDone");$("wDoneTxt").textContent=T("submitDoneTxt");
+  }catch(e){fail(T("submitFail"));}
+  btn.disabled=false;
+}
+
 /* ---------- wall wiring ---------- */
 $("tabShelf").addEventListener("click",()=>{wallMode=false;carPos=0;renderAll();});
 $("tabWall").addEventListener("click",()=>{wallMode=true;carPos=0;if(!wallLoaded)loadWall();else renderAll();});
-$("wallSubmitBtn").addEventListener("click",()=>{
-  const cfg=wallConfig();
-  if(!cfg.form){$("wallSettings").style.display="";toast(T("wallNeedForm"));return;}
-  window.open(cfg.form,"_blank","noopener");
-});
+$("wallSubmitBtn").addEventListener("click",()=>openSubmitModal());
+$("submitClose").addEventListener("click",()=>$("submitModal").classList.remove("open"));
+$("submitModal").addEventListener("click",e=>{if(e.target===$("submitModal"))$("submitModal").classList.remove("open");});
+$("wSubmitBtn").addEventListener("click",submitWall);
+$("wDoneBtn").addEventListener("click",()=>{$("submitModal").classList.remove("open");loadWall(true);});
 $("wallReloadBtn").addEventListener("click",()=>loadWall(true));
 $("wallSettingsBtn").addEventListener("click",()=>{
   const p=$("wallSettings");p.style.display=p.style.display==="none"?"":"none";
