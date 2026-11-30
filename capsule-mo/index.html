@@ -73,6 +73,17 @@ header .sp{flex:1}
 .dots .dot{width:8px;height:8px;border-radius:50%;background:var(--line);border:none;padding:0;cursor:pointer}
 .dots .dot.on{background:var(--ink)}
 .drag-hint{text-align:center;color:var(--muted);font-size:12.5px;margin:0 0 8px}
+.tabs{display:flex;gap:8px;margin:0 0 14px}
+.tab{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:20px;padding:7px 16px;font-size:14px;cursor:pointer}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wallbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.wallbar .sp{flex:1}
+.wallsettings{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2);margin-bottom:12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.wallsettings label{display:flex;flex-direction:column;gap:4px;color:var(--muted)}
+.wallsettings input{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:13px}
+.wallsettings .setnote{color:var(--muted);font-size:12.5px;line-height:1.7;margin:0}
+.badge.wall{background:#e3ecf5;color:#2f5b7a}
+.badge.demo{background:#ececec;color:#5c5c5c}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:18px 16px 16px;box-shadow:var(--shadow);cursor:pointer;position:relative;overflow:hidden;transition:transform .15s}
 .card:hover{transform:translateY(-3px)}
 .card .env{height:118px;border-radius:10px;position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:12px;overflow:hidden}
@@ -194,6 +205,22 @@ footer a{color:var(--muted)}
 <section class="shelf">
   <h2 id="shelfTitle">Your shelf</h2>
   <p class="hint" id="shelfHint">Capsules live only in this browser until you share them. The date lock is a promise you make to yourself — the passphrase, if you set one, is real AES-256 encryption.</p>
+  <div class="tabs" id="shelfTabs">
+    <button class="tab on" id="tabShelf">Your shelf</button>
+    <button class="tab" id="tabWall">Public wall</button>
+  </div>
+  <div class="wallbar" id="wallBar" style="display:none">
+    <span id="wallNote"></span><span class="sp"></span>
+    <button class="btn small" id="wallSubmitBtn">✉️ <span id="wallSubmitTxt">Submit</span></button>
+    <button class="btn small" id="wallReloadBtn" aria-label="Reload">↻</button>
+    <button class="btn small" id="wallSettingsBtn" aria-label="Settings">⚙️</button>
+  </div>
+  <div class="wallsettings" id="wallSettings" style="display:none">
+    <label><span id="wallSheetLbl">Google Sheet ID</span><input id="wallSheetId" placeholder="1AbC…xyz" autocomplete="off"></label>
+    <label><span id="wallFormLbl">Submission form link</span><input id="wallFormUrl" placeholder="https://docs.google.com/forms/d/e/…" autocomplete="off"></label>
+    <button class="btn small gold" id="wallSaveBtn" style="align-self:flex-start">Save</button>
+    <p class="setnote" id="wallSetupNote"></p>
+  </div>
   <div class="stage" id="stage">
     <div class="strip" id="grid"></div>
     <button class="snav prev" id="carPrev" aria-label="Previous">‹</button>
@@ -288,6 +315,17 @@ en:{brandSub:"Pocket Time Capsule Studio",heroTitle:'Write to <em>tomorrow.</em>
 heroSub:"Seal a letter to your future self. Real AES-256 encryption if you add a passphrase — and a live countdown until the day it opens.",
 sealCta:"Seal a capsule",openDemo:"Open the 2021 letter",sealed:"sealed",opened:"opened",nextOpen:"next opening",
 shelf:"Your shelf",shelfHint:"Capsules live only in this browser until you share them. The date lock is a promise you make to yourself — the passphrase, if you set one, is real AES-256 encryption.",dragHint:"Drag the envelopes — one after another, like a shelf you can pull.",
+wallTab:"Public wall",wallTitle:"Public wall",
+wallHint:"Anyone can submit a capsule — only ones you approve appear here. Wall letters are public, so never write anything private.",
+wallDemoNote:"Demo entries — connect your Google Sheet to show real submissions.",
+wallLoading:"Loading the public wall…",
+wallError:"Couldn't load the public wall — check the Sheet ID and that the sheet is shared as “Anyone with the link can view”.",
+wallEmpty:"No approved capsules on the wall yet.",
+wallSubmit:"Submit",wallSave:"Save",wallSheetId:"Google Sheet ID",wallFormUrl:"Submission form link",
+wallSetupNote:"1. Create a Google Form and link its responses to a Sheet. 2. Add an “Approved” column in the Sheet — mark TRUE to publish a row. 3. Share the Sheet as “Anyone with the link can view”. 4. Paste the Sheet ID and the form link here.",
+wallNeedForm:"Paste the submission form link in settings first.",
+wallSaved:"Wall settings saved.",
+wallBadge:"Public",demoBadge:"Demo",
 empty:"No capsules yet — seal your first letter to the future.",
 drawerTitle:"Seal a capsule",drawerSub:"Write it · pick a day · seal it",
 lblTitle:"Title",lblTo:"To (who is it for?)",lblMsg:"Your letter",lblDate:"Opens on",lblPass:"Passphrase (optional — real encryption)",
@@ -316,6 +354,17 @@ zh:{brandSub:"口袋時間膠囊工作室",heroTitle:'寫畀<em>明日嘅你。<
 heroSub:"封一封信畀未來嘅自己。加咗口令就係真正 AES-256 加密，仲有即時倒數，數住嗰日開封。",
 sealCta:"封一個膠囊",openDemo:"打開 2021 年嗰封信",sealed:"已封存",opened:"已開封",nextOpen:"下次開封",
 shelf:"你嘅架",shelfHint:"膠囊只會留喺呢個瀏覽器，直至你分享連結為止。日期鎖係你同自己嘅約定——口令先係真正嘅 AES-256 加密。",dragHint:"拖曳拉動，信封一封封排住嚟。",
+wallTab:"公開牆",wallTitle:"公開牆",
+wallHint:"人人都可以投稿，得你批核過嘅先會出現。公開牆嘅信係公開嘅，唔好寫私人嘢。",
+wallDemoNote:"示範內容——接駁你嘅 Google Sheet 之後，呢度會顯示真正嘅投稿。",
+wallLoading:"載入公開牆緊…",
+wallError:"載入唔到公開牆——檢查 Sheet ID，同埋個表係咪設咗「知道連結嘅人都可以檢視」。",
+wallEmpty:"公開牆暫時未有批核過嘅膠囊。",
+wallSubmit:"投稿",wallSave:"儲存",wallSheetId:"Google Sheet ID",wallFormUrl:"投稿表單連結",
+wallSetupNote:"1. 開一個 Google Form，將回覆連去一個 Sheet。2. 喺 Sheet 加一欄「Approved」，填 TRUE 先會顯示。3. 將個表設做「知道連結嘅人都可以檢視」。4. 喺呢度貼上 Sheet ID 同表單連結。",
+wallNeedForm:"先喺設定貼上投稿表單連結。",
+wallSaved:"公開牆設定已儲存。",
+wallBadge:"公開",demoBadge:"示範",
 empty:"未有膠囊——封第一封信畀未來。",
 drawerTitle:"封一個膠囊",drawerSub:"寫低佢 · 揀個日子 · 封好佢",
 lblTitle:"標題",lblTo:"畀邊個？",lblMsg:"你嘅信",lblDate:"開封日期",lblPass:"口令（可選——真正加密）",
@@ -350,6 +399,7 @@ function applyLang(){
   $("sealCtaTxt").textContent=T("sealCta");$("openDemoTxt").textContent=T("openDemo");
   $("statSealedLbl").textContent=T("sealed");$("statOpenedLbl").textContent=T("opened");$("statSoonLbl").textContent=T("nextOpen");
   $("shelfTitle").textContent=T("shelf");$("shelfHint").textContent=T("shelfHint");$("dragHint").textContent=T("dragHint");$("emptyTxt").textContent=T("empty");
+  $("wallSubmitTxt").textContent=T("wallSubmit");$("wallSheetLbl").textContent=T("wallSheetId");$("wallFormLbl").textContent=T("wallFormUrl");$("wallSaveBtn").textContent=T("wallSave");$("wallSetupNote").textContent=T("wallSetupNote");
   $("drawerTitle").textContent=T("drawerTitle");$("drawerSub").textContent=T("drawerSub");
   $("lblTitle").textContent=T("lblTitle");$("lblTo").textContent=T("lblTo");$("lblMsg").textContent=T("lblMsg");
   $("lblDate").textContent=T("lblDate");$("lblPass").textContent=T("lblPass");
@@ -474,16 +524,20 @@ function renderAll(){
   $("statSealed").textContent=sealed;$("statOpened").textContent=opened;
   const next=capsules.filter(c=>!c.opened&&c.unlock>now).sort((a,b)=>a.unlock-b.unlock)[0];
   $("statSoon").textContent=next?fmtDur(next.unlock-now):"—";
-  $("emptyBox").style.display=capsules.length?"none":"block";
-  const sorted=[...capsules].sort((a,b)=>(a.opened?1:0)-(b.opened?1:0)||a.unlock-b.unlock);
-  for(const c of sorted){
-    const locked=c.unlock>now&&!c.opened;
+  const list=(wallMode?[...wallEntries]:[...capsules]).sort((a,b)=>(a.opened?1:0)-(b.opened?1:0)||a.unlock-b.unlock);
+  const isEmpty=list.length===0;
+  $("emptyBox").style.display=isEmpty?"block":"none";
+  if(isEmpty)$("emptyTxt").textContent=wallMode?(wallLoading?T("wallLoading"):wallError?T("wallError"):T("wallEmpty")):T("empty");
+  for(const c of list){
+    const isOpen=c.opened||c.unlock<=now;
+    const locked=!isOpen;
     const card=document.createElement("div");card.className="card cap-card theme-"+c.theme;card.dataset.id=c.id;
+    if(wallMode)card.dataset.wall="1";
     card.innerHTML=`<div class="env"><div class="flap"></div><div class="seal">✦</div>${c.enc?'<span class="locktag">🔒 AES</span>':""}</div>
       <h3></h3><div class="to"></div>
       <div class="countdown" data-cd="${c.id}">${locked?fmtDur(c.unlock-now):""}</div>
-      <div class="meta"><span>${c.opened?T("openedOn")+" "+fmtDate(c.openedAt||c.unlock):T("lockedFor")+" "+fmtDate(c.unlock)}</span>
-      <span class="badge ${c.opened?"open":"locked"}">${c.opened?T("opened"):T("sealed")}</span>${c.demo?'<span class="badge demo">'+T("demo")+"</span>":""}</div>`;
+      <div class="meta"><span>${isOpen?T("openedOn")+" "+fmtDate(c.openedAt||c.unlock):T("lockedFor")+" "+fmtDate(c.unlock)}</span>
+      <span class="badge ${isOpen?"open":"locked"}">${isOpen?T("opened"):T("sealed")}</span>${wallMode?'<span class="badge '+(c.demo?"demo":"wall")+'">'+(c.demo?T("demoBadge"):T("wallBadge"))+"</span>":(c.demo?'<span class="badge demo">'+T("demo")+"</span>":"")}</div>`;
     card.querySelector("h3").textContent=c.title;
     card.querySelector(".to").textContent=(lang==="zh"?"畀 ":"To ")+c.to;
     grid.appendChild(card);
@@ -494,8 +548,120 @@ function renderAll(){
   $("stage").style.display=hasCaps?"":"none";
   $("dots").style.display=hasCaps?"":"none";
   $("dragHint").style.display=hasCaps?"":"none";
+  syncWallUI();
   buildDots();carLayout(true);
 }
+function syncWallUI(){
+  $("tabShelf").classList.toggle("on",!wallMode);
+  $("tabWall").classList.toggle("on",wallMode);
+  $("tabShelf").textContent=T("shelf")+" ("+capsules.length+")";
+  $("tabWall").textContent=T("wallTab")+" ("+wallEntries.length+")";
+  $("shelfTitle").textContent=wallMode?T("wallTitle"):T("shelf");
+  $("shelfHint").textContent=wallMode?T("wallHint"):T("shelfHint");
+  $("wallBar").style.display=wallMode?"":"none";
+  const cfg=wallConfig();
+  $("wallNote").textContent=wallMode&&!cfg.sheet?T("wallDemoNote"):"";
+  $("wallSubmitBtn").style.display=wallMode?"":"none";
+}
+/* ---------- public wall (Google Form + Sheet) ---------- */
+const LS_WALL_SHEET="capsulemo_wall_sheet", LS_WALL_FORM="capsulemo_wall_form";
+let wallMode=false, wallEntries=[], wallLoaded=false, wallLoading=false, wallError="";
+const unlockRendered=new Set();
+function wallConfig(){
+  let sheet="",form="";
+  try{sheet=localStorage.getItem(LS_WALL_SHEET)||"";form=localStorage.getItem(LS_WALL_FORM)||"";}catch(e){}
+  return {sheet:sheet.trim(),form:form.trim()};
+}
+function demoWallEntries(){
+  const now=Date.now();
+  return [
+    {id:"wall-demo-1",title:lang==="zh"?"畀 2030 年嘅你":"To you in 2030",to:lang==="zh"?"未來嘅澳門":"Future Macao",from:"Demo",theme:"sakura",unlock:now+86400000*400,sealedAt:now,msg:lang==="zh"?"希望到時呢座城仲係咁好行，仲有咁多好食嘅嘢。":"I hope the city is still this walkable, and the food still this good.",demo:true},
+    {id:"wall-demo-2",title:lang==="zh"?"畀下一位園丁":"To the next gardener",to:lang==="zh"?"接手嘅人":"Whoever comes next",from:"Demo",theme:"classic",unlock:now-86400000*5,sealedAt:now-86400000*40,msg:lang==="zh"?"花園留畀你，記得淋水。":"The garden is yours now. Remember to water it.",demo:true}
+  ];
+}
+function findCap(id){
+  return capsules.find(x=>x.id===id)||wallEntries.find(x=>x.id===id)||null;
+}
+function parseWallDate(cell){
+  if(!cell)return null;
+  const raw=cell.v!==undefined&&cell.v!==null?String(cell.v):"";
+  const m=raw.match(/Date\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d+),\s*(\d+))?\)/);
+  if(m)return new Date(+m[1],+m[2],+m[3],+(m[4]||0),+(m[5]||0)).getTime();
+  let d=new Date(raw);if(!isNaN(d))return d.getTime();
+  if(cell.f){d=new Date(String(cell.f));if(!isNaN(d))return d.getTime();}
+  return null;
+}
+function parseWallTable(table){
+  const cols=(table.cols||[]).map(c=>String(c.label||"").toLowerCase());
+  const find=(...keys)=>cols.findIndex(l=>keys.some(k=>l.includes(k)));
+  const iTitle=find("title","標題"),iTo=find("to","畀","給"),iMsg=find("message","內容","信","letter"),
+        iDate=find("open date","開封","unlock","date"),iTheme=find("theme","主題"),
+        iAppr=find("approved","批核"),iSealed=find("timestamp","時間戳記");
+  if(iTitle<0||iDate<0)return [];
+  const out=[];
+  (table.rows||[]).forEach((r,ri)=>{
+    const c=r.c||[];
+    const val=i=>{if(i<0)return "";const cell=c[i];if(!cell)return "";if(cell.f!==undefined&&cell.f!==null)return String(cell.f);if(cell.v!==undefined&&cell.v!==null)return String(cell.v);return "";};
+    if(iAppr>=0){
+      const a=val(iAppr).trim().toLowerCase();
+      if(!["true","是","✓","1","y","yes"].includes(a))return;
+    }
+    const title=val(iTitle).trim();
+    const unlock=parseWallDate(c[iDate]);
+    if(!title||!unlock)return;
+    const th=(val(iTheme)||"classic").trim().toLowerCase();
+    const sealed=parseWallDate(c[iSealed]);
+    out.push({id:"wall-"+ri,title,to:val(iTo).trim(),from:"",theme:["classic","midnight","sakura","neon"].includes(th)?th:"classic",unlock,sealedAt:sealed||unlock,msg:val(iMsg),demo:false});
+  });
+  return out;
+}
+async function loadWall(force){
+  const cfg=wallConfig();
+  if(!cfg.sheet){wallEntries=demoWallEntries();wallLoaded=true;wallLoading=false;wallError="";renderAll();return;}
+  if(wallLoading&&!force)return;
+  wallLoading=true;wallError="";renderAll();
+  try{
+    const url="https://docs.google.com/spreadsheets/d/"+encodeURIComponent(cfg.sheet)+"/gviz/tq?tqx=out:json&headers=1";
+    const res=await fetch(url);
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    const txt=await res.text();
+    const json=JSON.parse(txt.substring(txt.indexOf("{"),txt.lastIndexOf("}")+1));
+    wallEntries=parseWallTable(json.table||{cols:[],rows:[]});
+    wallLoaded=true;wallError="";
+  }catch(e){wallError=String(e&&e.message||e);wallEntries=[];}
+  wallLoading=false;renderAll();
+}
+function openWallDetail(w){
+  $("dTitle").textContent=w.title;
+  $("dTo").textContent=(lang==="zh"?"畀 ":"To ")+w.to+" · "+T("lockedFor")+" "+fmtDate(w.unlock);
+  const now=Date.now(),locked=w.unlock>now;
+  const env=$("dEnvelope");
+  env.innerHTML=`<div class="envelope theme-${w.theme}"><div class="flap"></div>
+    <div class="letter" id="envLetter">${locked?"":(lang==="zh"?"已開封":"Opened")}</div>
+    <div class="sealbig" style="background:${(THEMES.find(t=>t.id===w.theme)||{}).color||"#8a2f2f"}">✦</div></div>`;
+  const body=$("dBody"),acts=$("dActions");body.innerHTML="";acts.innerHTML="";$("dMsg").textContent="";$("dMsg").className="msg";
+  if(!locked){showWallLetter(w);}
+  else{
+    body.innerHTML=`<p style="text-align:center;color:var(--muted);line-height:1.8">${T("peekNote")}<br><b style="color:var(--ink)">${T("opensIn")} ${fmtDur(w.unlock-now)}</b></p>`;
+    const b=document.createElement("button");b.className="btn";b.textContent=T("openEarly");
+    b.addEventListener("click",()=>revealWallLetter(w));acts.appendChild(b);
+  }
+  $("detailModal").classList.add("open");
+}
+function revealWallLetter(w){
+  const env=$("dEnvelope").querySelector(".envelope");if(env)env.classList.add("open");
+  setTimeout(()=>{showWallLetter(w);burstConfetti();},650);
+}
+function showWallLetter(w){
+  const body=$("dBody");
+  body.innerHTML=`<div class="letter-full"><div class="lhead">Capsule Mo ✦ ${escapeHtml(w.title)}</div>
+    <div class="lto">${T("to")} ${escapeHtml(w.to)} · ${T("sealedOn")} ${fmtDate(w.sealedAt)}</div><div class="ltext"></div>
+    <div class="lfoot">— ${escapeHtml(w.from||"")}</div></div>`;
+  body.querySelector(".ltext").textContent=w.msg;
+  const envLetter=$("envLetter");if(envLetter)envLetter.textContent=w.msg.slice(0,110);
+  const env=$("dEnvelope").querySelector(".envelope");if(env)env.classList.add("open");
+}
+
 /* ---------- 3D envelope carousel — OpenX showcase style ---------- */
 let carPos=0,carCards=[];
 function carLayout(snap){
@@ -551,7 +717,11 @@ function buildDots(){
         if(cel){
           const ci=carCards.indexOf(cel);
           if(ci>=0){
-            if(Math.abs(ci-Math.round(carPos))<0.5){const id=cel.dataset.id;if(id)openDetail(id);}
+            if(Math.abs(ci-Math.round(carPos))<0.5){
+              const id=cel.dataset.id;
+              if(cel.dataset.wall){const w=wallEntries.find(x=>x.id===id);if(w)openWallDetail(w);}
+              else if(id)openDetail(id);
+            }
             else carGo(ci);
           }
         }
@@ -581,8 +751,8 @@ function buildDots(){
 setInterval(()=>{ // live countdown tick
   const now=Date.now();
   document.querySelectorAll("[data-cd]").forEach(el=>{
-    const c=capsules.find(x=>x.id===el.dataset.cd);if(!c)return;
-    if(c.opened||c.unlock<=now){if(!c.opened&&c.unlock<=now)renderAll();return;}
+    const c=findCap(el.dataset.cd);if(!c)return;
+    if(c.opened||c.unlock<=now){if(!c.opened&&c.unlock<=now&&!unlockRendered.has(c.id)){unlockRendered.add(c.id);renderAll();}return;}
     el.textContent=fmtDur(c.unlock-now);
   });
   const next=capsules.filter(c=>!c.opened&&c.unlock>now).sort((a,b)=>a.unlock-b.unlock)[0];
@@ -793,6 +963,24 @@ $("buyLifetimeBtn").addEventListener("click",()=>window.open(CONFIG.buyLifetime,
 $("exportJsonBtn").addEventListener("click",exportJSON);
 $("importJsonBtn").addEventListener("click",()=>$("importFile").click());
 $("importFile").addEventListener("change",e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value="";});
+
+/* ---------- wall wiring ---------- */
+$("tabShelf").addEventListener("click",()=>{wallMode=false;carPos=0;renderAll();});
+$("tabWall").addEventListener("click",()=>{wallMode=true;carPos=0;if(!wallLoaded)loadWall();else renderAll();});
+$("wallSubmitBtn").addEventListener("click",()=>{
+  const cfg=wallConfig();
+  if(!cfg.form){$("wallSettings").style.display="";toast(T("wallNeedForm"));return;}
+  window.open(cfg.form,"_blank","noopener");
+});
+$("wallReloadBtn").addEventListener("click",()=>loadWall(true));
+$("wallSettingsBtn").addEventListener("click",()=>{
+  const p=$("wallSettings");p.style.display=p.style.display==="none"?"":"none";
+  if(p.style.display!=="none"){const cfg=wallConfig();$("wallSheetId").value=cfg.sheet;$("wallFormUrl").value=cfg.form;}
+});
+$("wallSaveBtn").addEventListener("click",()=>{
+  try{localStorage.setItem(LS_WALL_SHEET,$("wallSheetId").value.trim());localStorage.setItem(LS_WALL_FORM,$("wallFormUrl").value.trim());}catch(e){}
+  $("wallSettings").style.display="none";wallLoaded=false;loadWall(true);toast(T("wallSaved"));
+});
 
 /* ---------- init ---------- */
 try{lang=localStorage.getItem(LS_LANG)||"en";}catch(e){}
