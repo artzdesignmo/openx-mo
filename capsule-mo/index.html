@@ -62,7 +62,17 @@ header .sp{flex:1}
 .shelf{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
 .shelf h2{font-size:20px;margin:6px 0 4px}
 .shelf .hint{color:var(--muted);font-size:13px;margin-bottom:16px;line-height:1.6}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.stage{position:relative;height:400px;perspective:1400px;overflow:hidden}
+.strip{position:absolute;inset:0;cursor:grab;touch-action:pan-y}
+.strip.grabbing{cursor:grabbing}
+.card.cap-card{position:absolute;left:50%;top:12px;width:280px;margin-left:-140px;will-change:transform,opacity;transition:none}
+.card.cap-card.snap{transition:transform .45s cubic-bezier(.2,.7,.3,1),opacity .45s}
+.snav{position:absolute;top:50%;transform:translateY(-50%);z-index:200;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;box-shadow:var(--shadow)}
+.snav.prev{left:6px}.snav.next{right:6px}
+.dots{display:flex;justify-content:center;gap:8px;margin:2px 0 10px}
+.dots .dot{width:8px;height:8px;border-radius:50%;background:var(--line);border:none;padding:0;cursor:pointer}
+.dots .dot.on{background:var(--ink)}
+.drag-hint{text-align:center;color:var(--muted);font-size:12.5px;margin:0 0 8px}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:18px 16px 16px;box-shadow:var(--shadow);cursor:pointer;position:relative;overflow:hidden;transition:transform .15s}
 .card:hover{transform:translateY(-3px)}
 .card .env{height:118px;border-radius:10px;position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:12px;overflow:hidden}
@@ -143,11 +153,11 @@ footer a{color:var(--muted)}
   header .brand span{display:none}
   header .brand b{font-size:16px;white-space:nowrap}
   .hero{padding-top:18px}
-  .grid{grid-template-columns:1fr 1fr}
+  .stage{height:360px}
+  .card.cap-card{width:232px;margin-left:-116px}
   .card .env{height:96px}
   .countdown{font-size:13px}
 }
-@media (max-width:380px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-theme="silver">
@@ -184,7 +194,13 @@ footer a{color:var(--muted)}
 <section class="shelf">
   <h2 id="shelfTitle">Your shelf</h2>
   <p class="hint" id="shelfHint">Capsules live only in this browser until you share them. The date lock is a promise you make to yourself — the passphrase, if you set one, is real AES-256 encryption.</p>
-  <div class="grid" id="grid"></div>
+  <div class="stage" id="stage">
+    <div class="strip" id="grid"></div>
+    <button class="snav prev" id="carPrev" aria-label="Previous">‹</button>
+    <button class="snav next" id="carNext" aria-label="Next">›</button>
+  </div>
+  <div class="dots" id="dots"></div>
+  <p class="drag-hint" id="dragHint"></p>
   <div class="empty" id="emptyBox" style="display:none">
     <span id="emptyTxt">No capsules yet — seal your first letter to the future.</span>
   </div>
@@ -271,7 +287,7 @@ const I18N={
 en:{brandSub:"Pocket Time Capsule Studio",heroTitle:'Write to <em>tomorrow.</em>',
 heroSub:"Seal a letter to your future self. Real AES-256 encryption if you add a passphrase — and a live countdown until the day it opens.",
 sealCta:"Seal a capsule",openDemo:"Open the 2021 letter",sealed:"sealed",opened:"opened",nextOpen:"next opening",
-shelf:"Your shelf",shelfHint:"Capsules live only in this browser until you share them. The date lock is a promise you make to yourself — the passphrase, if you set one, is real AES-256 encryption.",
+shelf:"Your shelf",shelfHint:"Capsules live only in this browser until you share them. The date lock is a promise you make to yourself — the passphrase, if you set one, is real AES-256 encryption.",dragHint:"Drag the envelopes — one after another, like a shelf you can pull.",
 empty:"No capsules yet — seal your first letter to the future.",
 drawerTitle:"Seal a capsule",drawerSub:"Write it · pick a day · seal it",
 lblTitle:"Title",lblTo:"To (who is it for?)",lblMsg:"Your letter",lblDate:"Opens on",lblPass:"Passphrase (optional — real encryption)",
@@ -299,7 +315,7 @@ letterFrom:"A letter from the past",soon:"soon"},
 zh:{brandSub:"口袋時間膠囊工作室",heroTitle:'寫畀<em>明日嘅你。</em>',
 heroSub:"封一封信畀未來嘅自己。加咗口令就係真正 AES-256 加密，仲有即時倒數，數住嗰日開封。",
 sealCta:"封一個膠囊",openDemo:"打開 2021 年嗰封信",sealed:"已封存",opened:"已開封",nextOpen:"下次開封",
-shelf:"你嘅架",shelfHint:"膠囊只會留喺呢個瀏覽器，直至你分享連結為止。日期鎖係你同自己嘅約定——口令先係真正嘅 AES-256 加密。",
+shelf:"你嘅架",shelfHint:"膠囊只會留喺呢個瀏覽器，直至你分享連結為止。日期鎖係你同自己嘅約定——口令先係真正嘅 AES-256 加密。",dragHint:"拖曳拉動，信封一封封排住嚟。",
 empty:"未有膠囊——封第一封信畀未來。",
 drawerTitle:"封一個膠囊",drawerSub:"寫低佢 · 揀個日子 · 封好佢",
 lblTitle:"標題",lblTo:"畀邊個？",lblMsg:"你嘅信",lblDate:"開封日期",lblPass:"口令（可選——真正加密）",
@@ -333,7 +349,7 @@ function applyLang(){
   $("brandSub").textContent=T("brandSub");$("heroTitle").innerHTML=T("heroTitle");$("heroSub").textContent=T("heroSub");
   $("sealCtaTxt").textContent=T("sealCta");$("openDemoTxt").textContent=T("openDemo");
   $("statSealedLbl").textContent=T("sealed");$("statOpenedLbl").textContent=T("opened");$("statSoonLbl").textContent=T("nextOpen");
-  $("shelfTitle").textContent=T("shelf");$("shelfHint").textContent=T("shelfHint");$("emptyTxt").textContent=T("empty");
+  $("shelfTitle").textContent=T("shelf");$("shelfHint").textContent=T("shelfHint");$("dragHint").textContent=T("dragHint");$("emptyTxt").textContent=T("empty");
   $("drawerTitle").textContent=T("drawerTitle");$("drawerSub").textContent=T("drawerSub");
   $("lblTitle").textContent=T("lblTitle");$("lblTo").textContent=T("lblTo");$("lblMsg").textContent=T("lblMsg");
   $("lblDate").textContent=T("lblDate");$("lblPass").textContent=T("lblPass");
@@ -462,7 +478,7 @@ function renderAll(){
   const sorted=[...capsules].sort((a,b)=>(a.opened?1:0)-(b.opened?1:0)||a.unlock-b.unlock);
   for(const c of sorted){
     const locked=c.unlock>now&&!c.opened;
-    const card=document.createElement("div");card.className="card theme-"+c.theme;card.dataset.id=c.id;
+    const card=document.createElement("div");card.className="card cap-card theme-"+c.theme;card.dataset.id=c.id;
     card.innerHTML=`<div class="env"><div class="flap"></div><div class="seal">✦</div>${c.enc?'<span class="locktag">🔒 AES</span>':""}</div>
       <h3></h3><div class="to"></div>
       <div class="countdown" data-cd="${c.id}">${locked?fmtDur(c.unlock-now):""}</div>
@@ -470,10 +486,98 @@ function renderAll(){
       <span class="badge ${c.opened?"open":"locked"}">${c.opened?T("opened"):T("sealed")}</span>${c.demo?'<span class="badge demo">'+T("demo")+"</span>":""}</div>`;
     card.querySelector("h3").textContent=c.title;
     card.querySelector(".to").textContent=(lang==="zh"?"畀 ":"To ")+c.to;
-    card.addEventListener("click",()=>openDetail(c.id));
     grid.appendChild(card);
   }
+  carCards=Array.from(grid.children);
+  if(carPos>=carCards.length)carPos=0;
+  const hasCaps=carCards.length>0;
+  $("stage").style.display=hasCaps?"":"none";
+  $("dots").style.display=hasCaps?"":"none";
+  $("dragHint").style.display=hasCaps?"":"none";
+  buildDots();carLayout(true);
 }
+/* ---------- 3D envelope carousel — OpenX showcase style ---------- */
+let carPos=0,carCards=[];
+function carLayout(snap){
+  const n=carCards.length;if(!n)return;
+  const cw=carCards[0].offsetWidth;
+  carCards.forEach((c,i)=>{
+    let d=i-carPos;
+    if(d>n/2)d-=n;else if(d<-n/2)d+=n;
+    const ad=Math.abs(d),a=d*0.42;
+    const x=d*cw*0.62,y=(1-Math.cos(a))*90,ry=d*19,tz=-ad*80,s=1-Math.min(ad*0.08,0.3);
+    c.classList.toggle("snap",!!snap);
+    c.style.transform="translateX("+x.toFixed(1)+"px) translateY("+y.toFixed(1)+"px) translateZ("+tz.toFixed(0)+"px) rotateY("+ry.toFixed(1)+"deg) scale("+s.toFixed(3)+")";
+    c.style.opacity=ad>2.4?0:String(1-Math.min(ad*0.16,0.6));
+    c.style.zIndex=String(100-Math.round(ad*10));
+  });
+  const ri=((Math.round(carPos)%n)+n)%n;
+  Array.prototype.forEach.call($("dots").children,(b,i)=>b.classList.toggle("on",i===ri));
+}
+function carGo(i){const n=carCards.length;if(!n)return;carPos=((Math.round(i)%n)+n)%n;carLayout(true);}
+function buildDots(){
+  const box=$("dots");box.innerHTML="";
+  carCards.forEach((c,i)=>{const b=document.createElement("button");b.className="dot";b.setAttribute("aria-label","Capsule "+(i+1));b.addEventListener("click",()=>carGo(i));box.appendChild(b);});
+}
+(function(){
+  const strip=$("grid");
+  $("carPrev").addEventListener("click",e=>{e.stopPropagation();carGo(Math.round(carPos)-1);});
+  $("carNext").addEventListener("click",e=>{e.stopPropagation();carGo(Math.round(carPos)+1);});
+  document.addEventListener("keydown",e=>{
+    const r=strip.getBoundingClientRect();
+    if(r.bottom<0||r.top>innerHeight)return;
+    if(e.key==="ArrowLeft")carGo(Math.round(carPos)-1);
+    if(e.key==="ArrowRight")carGo(Math.round(carPos)+1);
+  });
+  let sx=null,dragging=false,moved=0,startPos=0;
+  strip.addEventListener("pointerdown",e=>{
+    if(e.target.closest(".snav"))return;
+    sx=e.clientX;dragging=true;moved=0;startPos=carPos;strip.classList.add("grabbing");
+    try{strip.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  strip.addEventListener("pointermove",e=>{
+    if(!dragging||sx===null)return;
+    const dx=e.clientX-sx;moved=Math.max(moved,Math.abs(dx));
+    const cw=carCards.length?carCards[0].offsetWidth:280;
+    carPos=startPos-dx/(cw*1.8);carLayout(false);
+  });
+  function endDrag(e){
+    if(!dragging)return;dragging=false;strip.classList.remove("grabbing");
+    const dx=e?e.clientX-sx:0;sx=null;
+    if(moved<8){
+      if(e){
+        const el=document.elementFromPoint(e.clientX,e.clientY);
+        const cel=el&&el.closest?el.closest(".cap-card"):null;
+        if(cel){
+          const ci=carCards.indexOf(cel);
+          if(ci>=0){
+            if(Math.abs(ci-Math.round(carPos))<0.5){const id=cel.dataset.id;if(id)openDetail(id);}
+            else carGo(ci);
+          }
+        }
+      }
+      carLayout(true);return;
+    }
+    let target=Math.round(carPos);
+    if(Math.abs(dx)>40)target=Math.round(carPos)+(dx<0?1:-1);
+    carGo(target);
+  }
+  strip.addEventListener("pointerup",endDrag);
+  strip.addEventListener("pointercancel",()=>{dragging=false;strip.classList.remove("grabbing");sx=null;carGo(Math.round(carPos));});
+  let wheelT=null;
+  strip.addEventListener("wheel",e=>{
+    const ax=Math.abs(e.deltaX),ay=Math.abs(e.deltaY);
+    if(ax>ay&&ax>2&&!dragging){
+      e.preventDefault();
+      const cw=carCards.length?carCards[0].offsetWidth:280;
+      carPos+=e.deltaX/(cw*1.8);carLayout(false);
+      clearTimeout(wheelT);
+      wheelT=setTimeout(()=>carGo(Math.round(carPos)),140);
+    }
+  },{passive:false});
+  addEventListener("resize",()=>carLayout(true));
+})();
+
 setInterval(()=>{ // live countdown tick
   const now=Date.now();
   document.querySelectorAll("[data-cd]").forEach(el=>{
