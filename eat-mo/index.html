@@ -437,6 +437,15 @@ function applyI18n() {
 function applyTheme() {
   document.documentElement.setAttribute("data-theme", state.theme);
   store.set("eatmo_theme", state.theme);
+  syncSceneBackground();
+}
+// transmission refracts the scene background, so the 3D scenes need the same
+// background colour as the page theme — otherwise the glass refracts nothing
+const THEME_BG = { silver: 0xEAEDEF, white: 0xffffff, black: 0x131315 };
+function syncSceneBackground() {
+  const bg = new THREE.Color(THEME_BG[state.theme] || 0xEAEDEF);
+  if (scene) scene.background = bg;
+  if (rackScene) rackScene.background = bg;
 }
 function renderAll() { renderMeals(); renderDrawer(); renderHud(); renderRackLabel(); }
 
@@ -449,7 +458,10 @@ const pointerNDC = new THREE.Vector2();
 
 function glassMaterial(tint) {
   return new THREE.MeshPhysicalMaterial({
-    color: tint, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.30,
+    color: tint, metalness: 0, roughness: 0.03,
+    // real glass (v4): transmission + thickness refracts what is behind the ball;
+    // no opacity fade — opacity washes out reflections and flattens the sphere
+    transmission: 1, thickness: 1.6, ior: 1.5,
     clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.FrontSide, depthWrite: false,
     // thin-film rainbow sheen (option 1) — strongest at the rim / grazing angles
     iridescence: 0.8, iridescenceIOR: 1.35, iridescenceThicknessRange: [120, 380]
@@ -532,6 +544,7 @@ function initStage() {
   scene = new THREE.Scene();
   if (!envTex) envTex = makeStudioEnv();
   scene.environment = envTex;
+  syncSceneBackground();
   camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
   fitMainCamera();
   clock = new THREE.Clock();
@@ -548,12 +561,12 @@ function initStage() {
   ballGroup.add(makeIridShell(1));
   coreMesh = new THREE.Mesh(
     new THREE.SphereGeometry(0.52, 32, 32),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.6), transparent: true, opacity: 0.62, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.6), transparent: true, opacity: 0.5, depthWrite: false })
   );
   ballGroup.add(coreMesh);
   innerCore = new THREE.Mesh(
     new THREE.SphereGeometry(0.26, 24, 24),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.8), transparent: true, opacity: 0.75, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.8), transparent: true, opacity: 0.62, depthWrite: false })
   );
   ballGroup.add(innerCore);
   haloMesh = new THREE.Mesh(
@@ -815,6 +828,7 @@ function initRack() {
   rackRenderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
   rackScene = new THREE.Scene();
   if (envTex) rackScene.environment = envTex;
+  syncSceneBackground();
   rackCamera = new THREE.PerspectiveCamera(40, (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight), 0.1, 100);
   rackCamera.position.set(0, 0.7, 8);
   rackCamera.lookAt(0, 0.2, 0);
@@ -1008,6 +1022,7 @@ window.__eatmo = {
   selectMeal, selectBall, addItem, resetBall, openRack,
   webgl: () => webglOK,
   iridescence: () => (ballMesh ? ballMesh.material.iridescence : 0),
+  transmission: () => (ballMesh ? ballMesh.material.transmission : 0),
   ballVisible: () => !!(ballGroup && ballGroup.visible),
   crackCount: () => (crackGroup ? crackGroup.children.length : 0),
   rackBallCount: () => rackBalls.length,
