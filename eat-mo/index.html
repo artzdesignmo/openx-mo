@@ -953,6 +953,9 @@ function initRack() {
   rackInitDone = true;
 }
 function fitRackCamera() {
+  // skip while hidden: a hidden rack has no canvas size, and fitting then
+  // would store the window-size fallback and squash the balls flat (v6.8)
+  if (!$("rack").classList.contains("show")) return;
   const rc = $("rackCanvas");
   const w = rc.clientWidth || window.innerWidth, h = rc.clientHeight || window.innerHeight;
   const aspect = w / h;
@@ -1038,11 +1041,15 @@ function openRack() {
   rackTarget = BALLS.findIndex(b => b.id === state.ballId);
   if (rackTarget < 0) rackTarget = 0;
   rackOffset = rackTarget;
+  // show FIRST: while the rack is display:none the canvas has no size and
+  // initRack/fitRackCamera fall back to the window size — the 800px-tall
+  // render then gets squashed into the ~536px-tall canvas and the balls
+  // look flat (v6.8 bug). Measuring after show gives the real canvas size.
+  $("rack").classList.add("show");
   initRack();
   if (!rackRenderer) { toast(T("fbTitle")); return; }
   fitRackCamera();
   renderRackLabel();
-  $("rack").classList.add("show");
 }
 function closeRack() { $("rack").classList.remove("show"); }
 
@@ -1106,6 +1113,7 @@ window.__eatmo = {
   selRingHidden: () => !!(selRing && !selRing.visible),
   rackSlogan: () => { const el = document.getElementById('rackSlogan'); return el ? el.textContent : ''; },
   mainSlogan: () => { const el = document.getElementById('mainSlogan'); return el ? el.textContent : ''; },
+  rackAspectOk: () => { const c = document.getElementById('rackCanvas'); return !!rackCamera && !!c && Math.abs(rackCamera.aspect - c.clientWidth / c.clientHeight) < 0.01; },
   rackBallScreen: (id) => {
     if (!rackInitDone) return null;
     const m = rackBalls.find(b => b.userData.ballId === id);
