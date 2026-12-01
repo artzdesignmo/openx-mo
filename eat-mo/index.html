@@ -161,7 +161,7 @@ header>*{pointer-events:auto}
 </aside>
 
 <div id="rack">
-  <div id="rackHint">Drag to browse the rack · Tap a ball to choose it · Tap the chosen ball again to crack it</div>
+  <div id="rackHint">Drag to browse · Tap a ball to centre it · Tap the centre ball to crack it</div>
   <canvas id="rackCanvas"></canvas>
   <div id="rackBar">
     <div id="rackName"><b>Clear Crystal</b><span>Free · the classic ball</span></div>
@@ -218,7 +218,7 @@ en: {
   limitFree: (n, max) => `${n} / ${max} items — Pro unlocks unlimited`,
   limitPro: n => `${n} items — Pro · unlimited`,
   reset: "Reset to defaults", foot: "Your lists live only in this browser. Nothing is uploaded.",
-  rackHint: "Drag to browse the rack · Tap a ball to choose it · Tap the chosen ball again to crack it",
+  rackHint: "Drag to browse · Tap a ball to centre it · Tap the centre ball to crack it",
   useBall: "Use this ball", done: "Done", freeTag: "Free", proTag: "Pro",
   ballBlurb: { free: "the classic ball", pro: "Pro ball" },
   resultTitle: "The ball has spoken", again: "Draw again", close: "Close",
@@ -241,7 +241,7 @@ zh: {
   limitFree: (n, max) => `${n} / ${max} 項 —— Pro 解鎖無上限`,
   limitPro: n => `${n} 項 —— Pro · 無上限`,
   reset: "恢復預設清單", foot: "你嘅清單只會留喺呢個瀏覽器，唔會上傳。",
-  rackHint: "左右拖動睇球架 · 撳水晶球揀佢 · 再撳已揀嘅球就會裂開",
+  rackHint: "左右拖動瀏覽 · 撳水晶球移到中間 · 再撳中間嗰粒就會裂開",
   useBall: "用呢個球", done: "完成", freeTag: "免費", proTag: "Pro",
   ballBlurb: { free: "經典水晶球", pro: "Pro 水晶球" },
   resultTitle: "水晶球話你知", again: "再抽一次", close: "關閉",
@@ -442,15 +442,15 @@ function renderAll() { renderMeals(); renderDrawer(); renderHud(); renderRackLab
 
 /* ================= main 3D stage ================= */
 let renderer = null, scene = null, camera = null, clock = null;
-let ballGroup = null, ballMesh = null, coreMesh = null, innerCore = null, haloMesh = null, hlSprite = null, sparkles = null, coreLight = null;
+let ballGroup = null, ballMesh = null, coreMesh = null, innerCore = null, haloMesh = null, hlSprite = null, sparkles = null, coreLight = null, shadowMesh = null;
 let crackGroup = null, shards = [], shakeT = 0, flashT = 0, webglOK = false;
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2();
 
 function glassMaterial(tint) {
   return new THREE.MeshPhysicalMaterial({
-    color: tint, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.34,
-    clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.FrontSide, depthWrite: false
+    color: tint, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.30,
+    clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.FrontSide, depthWrite: false
   });
 }
 function makeSparkles(count, radius) {
@@ -521,23 +521,12 @@ function initStage() {
   sparkles = makeSparkles(130, 0.9); ballGroup.add(sparkles);
   crackGroup = new THREE.Group(); ballGroup.add(crackGroup);
 
-  // pedestal + shadow
-  const ped = new THREE.Group(); ped.position.y = -0.62; scene.add(ped);
-  const base = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.28, 1.5, 0.26, 64),
-    new THREE.MeshStandardMaterial({ color: 0xb9b9b4, metalness: 0.7, roughness: 0.35 })
-  );
-  ped.add(base);
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(1.28, 0.045, 16, 80),
-    new THREE.MeshStandardMaterial({ color: 0x8a867e, metalness: 0.8, roughness: 0.3 })
-  );
-  ring.rotation.x = Math.PI / 2; ring.position.y = 0.13; ped.add(ring);
-  const shadow = new THREE.Mesh(
+  // soft ground shadow — the ball floats, no pedestal
+  shadowMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(4.6, 4.6),
     new THREE.MeshBasicMaterial({ map: radialShadowTexture(), transparent: true, depthWrite: false })
   );
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.76; scene.add(shadow);
+  shadowMesh.rotation.x = -Math.PI / 2; shadowMesh.position.y = -1.3; scene.add(shadowMesh);
 
   canvas.addEventListener("pointerdown", onStageTap);
   window.addEventListener("resize", onResize);
@@ -547,7 +536,7 @@ function initStage() {
 function fitMainCamera() {
   const aspect = window.innerWidth / window.innerHeight;
   camera.aspect = aspect;
-  // portrait phones: pull back so the ball + pedestal fit the narrow width
+  // portrait phones: pull back so the floating ball fits the narrow width
   const d = Math.max(6.4, 4.6 / aspect);
   camera.position.set(0, 1.1, d);
   camera.lookAt(0, 0.35, 0);
@@ -570,7 +559,10 @@ function onStageTap(ev) {
 function animate() {
   const t = clock.getElapsedTime();
   if (ballGroup.visible) {
-    ballGroup.position.y = 0.55 + Math.sin(t * 0.9) * 0.05;
+    const bob = Math.sin(t * 1.0) * 0.1;
+    ballGroup.position.y = 0.55 + bob;
+    ballGroup.scale.setScalar(1 + Math.sin(t * 1.0 + 1.4) * 0.012);
+    if (shadowMesh) { shadowMesh.scale.setScalar(1 - bob * 0.6); shadowMesh.material.opacity = Math.max(0.65, Math.min(1, 0.9 - bob * 1.4)); }
     ballGroup.rotation.y = t * 0.12;
     if (shakeT > 0) {
       shakeT -= 0.016;
@@ -595,6 +587,11 @@ function animate() {
   }
   if (rackRenderer && $("rack").classList.contains("show")) {
     rackGroup.rotation.y = Math.sin(t * 0.2) * 0.04;
+    if (Math.abs(rackTarget - rackOffset) > 0.0005) {
+      rackOffset += (rackTarget - rackOffset) * 0.16;
+      if (Math.abs(rackTarget - rackOffset) < 0.002) rackOffset = rackTarget;
+      layoutRack();
+    }
     rackRenderer.render(rackScene, rackCamera);
   }
   renderer.render(scene, camera);
@@ -639,7 +636,7 @@ function addCracks(tapN, hitDir) {
   }
   // darken the glass as it cracks
   const k = 1 - tapN * 0.09;
-  ballMesh.material.opacity = 0.34 * k + 0.08;
+  ballMesh.material.opacity = 0.30 * k + 0.08;
   coreMesh.material.opacity = 0.62 * k;
   innerCore.material.opacity = 0.75 * k;
 }
@@ -693,7 +690,7 @@ function resetBall() {
   clearRackCracks();
   const tint = ballDef(state.ballId).color;
   ballMesh.material.color.setHex(tint);
-  ballMesh.material.opacity = 0.34;
+  ballMesh.material.opacity = 0.30;
   coreMesh.material.color.copy(new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.6));
   coreMesh.material.opacity = 0.62;
   innerCore.material.color.copy(new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.8));
@@ -754,18 +751,8 @@ function showFallback() {
 
 /* ================= ball rack ================= */
 let rackRenderer = null, rackScene = null, rackCamera = null, rackGroup = null;
-let rackBalls = [], selRing = null, rackOffset = 0, rackOffsetClamp = 0.35, rackSelectedId = null, rackInitDone = false;
-const RACK_RODS = [{ R: 3.4, rodY: 1.9 }, { R: 3.0, rodY: 0.1 }];
-const RACK_ARC = 2.6;
-
-function rackBallPos(rodIdx, slot) {
-  const rod = RACK_RODS[rodIdx];
-  const th = (slot - 2.5) * 0.36 + rackOffset;
-  const theta = Math.max(-1.25, Math.min(1.25, th));
-  const px = rod.R * Math.sin(theta);
-  const py = rod.rodY - rod.R + rod.R * Math.cos(theta);
-  return { px, py, theta };
-}
+let rackBalls = [], selRing = null, rackOffset = 0, rackTarget = 0, rackSelectedId = null, rackInitDone = false;
+const RACK_SPACING = 1.15;
 function initRack() {
   if (rackInitDone) return;
   const canvas = $("rackCanvas");
@@ -780,37 +767,17 @@ function initRack() {
   rackScene.add(new THREE.AmbientLight(0xffffff, 0.85));
   const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(3, 5, 4); rackScene.add(key);
   rackGroup = new THREE.Group(); rackScene.add(rackGroup);
-  // two arc rods
-  RACK_RODS.forEach(rod => {
-    const torus = new THREE.Mesh(
-      new THREE.TorusGeometry(rod.R, 0.05, 12, 80, RACK_ARC),
-      new THREE.MeshStandardMaterial({ color: 0x8a867e, metalness: 0.85, roughness: 0.3 })
-    );
-    torus.rotation.z = Math.PI / 2 - RACK_ARC / 2;
-    torus.position.set(0, rod.rodY - rod.R, 0);
-    rackGroup.add(torus);
-    // rod end caps
-    [-1, 1].forEach(s => {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 16), new THREE.MeshStandardMaterial({ color: 0xb98a2f, metalness: 0.7, roughness: 0.35 }));
-      const th = s * RACK_ARC / 2;
-      cap.position.set(rod.R * Math.sin(th), rod.rodY - rod.R + rod.R * Math.cos(th), 0);
-      rackGroup.add(cap);
-    });
-  });
-  // balls
+  // carousel balls — no rods, no strings; OpenX showcase style
   BALLS.forEach((def, i) => {
-    const rodIdx = i % 2, slot = Math.floor(i / 2);
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.34, 48, 48), glassMaterial(def.color));
     mesh.userData.ballId = def.id;
-    mesh.userData.rodIdx = rodIdx; mesh.userData.slot = slot;
+    mesh.userData.index = i;
     const crackG = new THREE.Group(); crackG.scale.setScalar(0.345); mesh.add(crackG);
     mesh.userData.crackGroup = crackG;
     const core = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 24),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(def.color).lerp(new THREE.Color(0xffffff), 0.6), transparent: true, opacity: 0.7, depthWrite: false }));
     mesh.add(core);
-    const strGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.34, 0), new THREE.Vector3(0, 0.62, 0)]);
-    const str = new THREE.Line(strGeo, new THREE.LineBasicMaterial({ color: 0x8a867e, transparent: true, opacity: 0.85 }));
-    mesh.add(str);
+    mesh.userData.core = core;
     rackGroup.add(mesh);
     rackBalls.push(mesh);
   });
@@ -820,7 +787,7 @@ function initRack() {
   );
   rackGroup.add(selRing);
   layoutRack();
-  // drag + tap
+  // drag + tap — drag slides the carousel, tap a side ball to centre it
   let downX = 0, downY = 0, lastX = 0, dragging = false, moved = 0;
   canvas.addEventListener("pointerdown", ev => {
     downX = lastX = ev.clientX; downY = ev.clientY; dragging = true; moved = 0;
@@ -831,13 +798,19 @@ function initRack() {
     const dx = ev.clientX - lastX; lastX = ev.clientX;
     moved += Math.abs(dx);
     if (Math.abs(ev.clientX - downX) > 4) {
-      rackOffset = Math.max(-rackOffsetClamp, Math.min(rackOffsetClamp, rackOffset + dx * 0.0016));
+      rackTarget = Math.max(0, Math.min(BALLS.length - 1, rackTarget - dx * 0.005));
+      rackOffset = rackTarget;
       layoutRack();
     }
   });
   canvas.addEventListener("pointerup", ev => {
     dragging = false; canvas.classList.remove("dragging");
-    if (moved > 8 || Math.abs(ev.clientX - downX) > 8) return;
+    if (moved > 8 || Math.abs(ev.clientX - downX) > 8) {
+      rackTarget = Math.max(0, Math.min(BALLS.length - 1, Math.round(rackTarget)));
+      rackSelectedId = BALLS[rackTarget].id;
+      renderRackLabel();
+      return;
+    }
     const r = canvas.getBoundingClientRect();
     pointerNDC.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(pointerNDC, rackCamera);
@@ -852,21 +825,32 @@ function fitRackCamera() {
   const aspect = w / h;
   rackRenderer.setSize(w, h);
   rackCamera.aspect = aspect;
-  // portrait: pull back a little and let the drag range reach every ball
-  rackCamera.position.set(0, 0.7, aspect < 0.8 ? 9.5 : 8);
+  // portrait: pull back so the centre ball and its neighbours fit
+  rackCamera.position.set(0, 0.7, aspect < 0.8 ? 10 : 8);
   rackCamera.lookAt(0, 0.2, 0);
   rackCamera.updateProjectionMatrix();
-  rackOffsetClamp = aspect < 0.8 ? 1.0 : 0.35;
-  rackOffset = Math.max(-rackOffsetClamp, Math.min(rackOffsetClamp, rackOffset));
+  rackTarget = Math.max(0, Math.min(BALLS.length - 1, rackTarget));
+  rackOffset = rackTarget;
   layoutRack();
 }
 function layoutRack() {
-  rackBalls.forEach(mesh => {
-    const { px, py } = rackBallPos(mesh.userData.rodIdx, mesh.userData.slot);
-    mesh.position.set(px, py - 0.62, 0);
+  // OpenX showcase style: centre ball front, neighbours turn away, sink and fade
+  rackBalls.forEach((mesh, i) => {
+    const d = i - rackOffset;
+    const ad = Math.abs(d);
+    mesh.position.set(d * RACK_SPACING, -ad * 0.16, -ad * 0.85);
+    mesh.rotation.y = -d * 0.5;
+    mesh.scale.setScalar(Math.max(0.55, 1 - ad * 0.11));
+    const fade = Math.max(0.25, 1 - ad * 0.16);
+    mesh.material.opacity = 0.06 + 0.24 * fade;
+    if (mesh.userData.core) mesh.userData.core.material.opacity = 0.7 * fade;
   });
-  const sel = rackBalls.find(m => m.userData.ballId === (rackSelectedId || state.ballId));
-  if (sel && selRing) selRing.position.copy(sel.position);
+  const sel = rackBalls[Math.round(rackOffset)];
+  if (sel && selRing) {
+    selRing.position.copy(sel.position);
+    selRing.scale.setScalar(sel.scale.x);
+    selRing.visible = true;
+  }
 }
 function clearRackCracks() {
   rackBalls.forEach(m => {
@@ -892,10 +876,18 @@ function renderRackLabel() {
   el.querySelector("span").textContent = `${tag} · ${def.free ? T("ballBlurb").free : T("ballBlurb").pro}`;
 }
 function onRackBallTap(id) {
+  const idx = BALLS.findIndex(b => b.id === id);
+  if (idx < 0) return;
+  if (idx !== Math.round(rackTarget)) {
+    // side ball: bring it to the centre
+    rackTarget = idx;
+    rackSelectedId = id;
+    renderRackLabel();
+    return;
+  }
   rackSelectedId = id;
-  layoutRack(); renderRackLabel();
   if (id === state.ballId) {
-    // tapping the chosen ball again cracks it
+    // tapping the centred chosen ball cracks it
     tapBall(null);
     renderRackLabel();
     if (state.exploded) closeRack();
@@ -906,6 +898,9 @@ function onRackBallTap(id) {
 }
 function openRack() {
   rackSelectedId = state.ballId;
+  rackTarget = BALLS.findIndex(b => b.id === state.ballId);
+  if (rackTarget < 0) rackTarget = 0;
+  rackOffset = rackTarget;
   initRack();
   if (!rackRenderer) { toast(T("fbTitle")); return; }
   fitRackCamera();
@@ -960,6 +955,7 @@ window.__eatmo = {
   ballVisible: () => !!(ballGroup && ballGroup.visible),
   crackCount: () => (crackGroup ? crackGroup.children.length : 0),
   rackBallCount: () => rackBalls.length,
+  rackCentre: () => BALLS[Math.round(rackTarget)].id,
   rackBallScreen: (id) => {
     if (!rackInitDone) return null;
     const m = rackBalls.find(b => b.userData.ballId === id);
