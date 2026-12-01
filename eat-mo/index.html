@@ -867,7 +867,8 @@ function showFallback() {
 /* ================= ball rack ================= */
 let rackRenderer = null, rackScene = null, rackCamera = null, rackGroup = null;
 let rackBalls = [], selRing = null, rackOffset = 0, rackTarget = 0, rackSelectedId = null, rackInitDone = false;
-const RACK_SPACING = 1.15;
+const RACK_SCALE = 2.5; // v6.5: rack balls 2.5x bigger (user request) — spacing, arc depth and drop scale with it
+const RACK_SPACING = 1.15 * RACK_SCALE;
 function initRack() {
   if (rackInitDone) return;
   const canvas = $("rackCanvas");
@@ -956,9 +957,9 @@ function layoutRack() {
   rackBalls.forEach((mesh, i) => {
     const d = i - rackOffset;
     const ad = Math.abs(d);
-    mesh.position.set(d * RACK_SPACING, -ad * 0.16, -ad * 0.85);
+    mesh.position.set(d * RACK_SPACING, -ad * 0.16 * RACK_SCALE, -ad * 0.85 * RACK_SCALE);
     mesh.rotation.y = -d * 0.5;
-    mesh.scale.setScalar(Math.max(0.55, 1 - ad * 0.11));
+    mesh.scale.setScalar(RACK_SCALE * Math.max(0.55, 1 - ad * 0.11));
     const fade = Math.max(0.25, 1 - ad * 0.16);
     mesh.material.opacity = 0.06 + 0.24 * fade;
     if (mesh.userData.core) mesh.userData.core.material.opacity = 0.7 * fade;
@@ -1082,6 +1083,8 @@ window.__eatmo = {
   crackCount: () => (crackGroup ? crackGroup.children.length : 0),
   rackBallCount: () => rackBalls.length,
   rackCentre: () => BALLS[Math.round(rackTarget)].id,
+  rackCentreScale: () => { const s = rackBalls[Math.round(rackOffset)]; return s ? s.scale.x : 0; },
+  rackSpacing: () => RACK_SPACING,
   rackBallScreen: (id) => {
     if (!rackInitDone) return null;
     const m = rackBalls.find(b => b.userData.ballId === id);
