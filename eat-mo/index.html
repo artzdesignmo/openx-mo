@@ -879,7 +879,7 @@ function showFallback() {
 }
 
 /* ================= ball rack ================= */
-let rackRenderer = null, rackScene = null, rackCamera = null, rackGroup = null;
+let rackRenderer = null, rackScene = null, rackCamera = null, rackGroup = null, rackBackdropGroup = null;
 let rackBalls = [], selRing = null, rackOffset = 0, rackTarget = 0, rackSelectedId = null, rackInitDone = false;
 const RACK_SCALE = 2.5; // v6.5: rack balls 2.5x bigger (user request) — spacing, arc depth and drop scale with it
 const RACK_SPACING = 1.15 * RACK_SCALE;
@@ -898,6 +898,24 @@ function initRack() {
   rackCamera.lookAt(0, 0.2, 0);
   rackScene.add(new THREE.AmbientLight(0xffffff, 0.85));
   const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(3, 5, 4); rackScene.add(key);
+  // same coloured light spots as behind the main ball (v6.9): without them
+  // the rack balls refract only the grey page and look pale and flat, while
+  // the main ball gets its coloured patches from these spots. Kept small and
+  // pushed back (z -4.5, scale ~3.5) so they read as bokeh behind the balls
+  // like on the main page — the first pass (scale 5.5 at z -3.2) made giant
+  // pink/blue clouds that drowned the balls
+  rackBackdropGroup = new THREE.Group();
+  [
+    [0xc9a8ff, 0, 0.2, -4.5, 3.8, 0.5], // lavender, centre behind the arc
+    [0xff9ecf, -4.5, 1.3, -4.5, 3.5, 0.5], // rose, upper left
+    [0x9ed8ff, 4.5, 1.3, -4.5, 3.5, 0.5], // sky, upper right
+    [0xffe9a8, -4, -1.2, -4.7, 3.2, 0.45], // gold, lower left
+    [0xa8ffc9, 4, -1.2, -4.7, 3.2, 0.45], // mint, lower right
+  ].forEach(([c, px, py, pz, sc, op]) => {
+    const s = makeLightSpot(c, op); s.position.set(px, py, pz); s.scale.set(sc, sc, 1);
+    rackBackdropGroup.add(s);
+  });
+  rackScene.add(rackBackdropGroup);
   rackGroup = new THREE.Group(); rackScene.add(rackGroup);
   // carousel balls — no rods, no strings; OpenX showcase style
   BALLS.forEach((def, i) => {
@@ -907,10 +925,11 @@ function initRack() {
     mesh.add(makeIridShell(0.34));
     const crackG = new THREE.Group(); crackG.scale.setScalar(0.345); mesh.add(crackG);
     mesh.userData.crackGroup = crackG;
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 24),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(def.color).lerp(new THREE.Color(0xffffff), 0.6), transparent: true, opacity: 0.7, depthWrite: false }));
-    mesh.add(core);
-    mesh.userData.core = core;
+    // no solid core (v6.9): the main ball's cores were hidden in v6.3, but the
+    // rack balls kept a 0.7-opacity coloured disc inside — that flat disc is
+    // why they looked like jelly while the main ball looks like clear glass.
+    // (Star dust skipped too: makeSparkles' fixed point size would render
+    // ~3x too big inside the small rack balls.)
     rackGroup.add(mesh);
     rackBalls.push(mesh);
   });
@@ -981,7 +1000,6 @@ function layoutRack() {
     mesh.scale.setScalar(RACK_SCALE * Math.max(0.55, 1 - ad * 0.11));
     const fade = Math.max(0.25, 1 - ad * 0.16);
     mesh.material.opacity = 0.06 + 0.24 * fade;
-    if (mesh.userData.core) mesh.userData.core.material.opacity = 0.7 * fade;
   });
   const sel = rackBalls[Math.round(rackOffset)];
   if (sel && selRing) {
@@ -1114,6 +1132,8 @@ window.__eatmo = {
   rackSlogan: () => { const el = document.getElementById('rackSlogan'); return el ? el.textContent : ''; },
   mainSlogan: () => { const el = document.getElementById('mainSlogan'); return el ? el.textContent : ''; },
   rackAspectOk: () => { const c = document.getElementById('rackCanvas'); return !!rackCamera && !!c && Math.abs(rackCamera.aspect - c.clientWidth / c.clientHeight) < 0.01; },
+  rackNoCore: () => rackBalls.every(m => !m.userData.core),
+  rackBackdropSpots: () => (rackBackdropGroup ? rackBackdropGroup.children.length : 0),
   rackBallScreen: (id) => {
     if (!rackInitDone) return null;
     const m = rackBalls.find(b => b.userData.ballId === id);
