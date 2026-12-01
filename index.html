@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>OpenX-Mo Lab</title>
-<meta name="description" content="OpenX: an open-source lab. Thirty-nine works and counting.">
+<meta name="description" content="OpenX: an open-source lab. Forty works and counting.">
 <meta name="google-site-verification" content="Qh4KYAjy1jTUiyWdttHTTai6sjADAoYXMya--ITaWaI" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -165,7 +165,7 @@ body.grid-mode #dots{display:none}
 
 <section class="hero" id="top">
   <h1 class="display" data-i18n-html="heroTitle">OpenX<br>Lab</h1>
-  <p class="tag" data-i18n="tagline">Thirty-nine works and counting — tools, toys and instruments, written in the openx-mo.</p>
+  <p class="tag" data-i18n="tagline">Forty works and counting — tools, toys and instruments, written in the openx-mo.</p>
 </section>
 
 <nav id="catBar" aria-label="Categories"></nav>
@@ -514,12 +514,20 @@ var PROJECTS = [
           desc: { en: 'Write a letter to your future self, pick an opening date, and seal it behind a wax stamp with a live countdown. Add a passphrase and the letter is encrypted with AES-256-GCM (PBKDF2, 150,000 iterations) in your browser before it is stored or shared — a wrong passphrase fails loudly. One share link carries the whole sealed capsule: the recipient sees the same countdown and the same passphrase gate. On the day, the envelope flips open, the letter slides out, confetti falls. The date lock is honest: the passphrase is real cryptography, the date is a promise. Free: 3 capsules, Classic envelope, 1024px letter PNG; Pro unlocks unlimited capsules, all 4 envelopes, 2048px export and JSON backup. Single HTML file, local-first, zero dependencies.', zh: '寫封信畀未來嘅自己，揀個開封日期，蓋上火漆印，等即時倒數行到嗰日。加口令嘅話，封信會先喺瀏覽器用 AES-256-GCM 加密（PBKDF2，15 萬次迭代）再儲存或分享——口令錯就打唔開。一條分享連結就係成個膠囊：對方見到同一個倒數，同一個口令關卡。嗰日一到，信封翻開，信滑出嚟，彩帶落下。日期鎖寫得好誠實：口令係真加密，日期係約定。免費：3 個膠囊、經典信封、1024px 信紙 PNG；Pro 解鎖無上限膠囊、全部 4 款信封、2048px 匯出同 JSON 備份。單一 HTML，本地優先，零依賴。' },
           demo: 'https://openx-mo.vercel.app/capsule-mo/',
           art: '<svg class="cover-art" viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="400" fill="#eaedef"/><rect x="52" y="96" width="216" height="150" fill="#f3e9d7"/><rect x="52" y="96" width="216" height="150" fill="none" stroke="#d9c49a" stroke-width="1"/><path d="M52 96 L160 190 L268 96" fill="#e7d6b8"/><path d="M52 96 L160 190 L268 96" fill="none" stroke="#d9c49a" stroke-width="1"/><circle cx="160" cy="186" r="26" fill="#8a2f2f"/><circle cx="160" cy="186" r="26" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2"/><text x="160" y="194" font-size="18" fill="#ffffff" text-anchor="middle">✦</text><rect x="96" y="252" width="128" height="6" fill="#d5d9dc"/><rect x="116" y="264" width="88" height="6" fill="#d5d9dc"/><text x="20" y="368" font-size="48" fill="#111" font-family="Dela Gothic One, sans-serif">CAPSULE</text><text x="20" y="390" font-size="13" fill="#8a867e" font-family="monospace">POCKET TIME CAPSULE STUDIO</text></svg>'
+        },
+        {
+          id: 'eat-mo', cat: 'business', state: 'live', cover: 'cover-proj',
+          title: { en: 'Eat Mo', zh: 'Eat Mo' },
+          sub: { en: 'Pocket crystal ball — tap it five times, it bursts and picks your lunch.', zh: '口袋水晶球 · 撳 5 下爆開，幫你揀午餐' },
+          desc: { en: 'Lunch is the hardest meeting of the day. A translucent Three.js crystal ball on a silver pedestal: tap it once and a crack runs across the glass, tap again and it cracks further, and on the fifth tap the ball bursts into glass shards and confetti — and your lunch is decided. Four meals with their own editable lists (lunch, breakfast, afternoon tea, dinner) and a rack of twelve coloured crystal balls hanging from two arc rods: drag to browse, tap a ball to choose it, tap the chosen ball again and it cracks right there. Free: lunch and the Clear Crystal; Pro unlocks the other three meals, all 12 balls and unlimited lists. Single HTML file, local-first, zero dependencies.', zh: '每日最難開嘅會就係「中午食咩」。半透明 Three.js 水晶球企喺銀色底座上面：撳一下，裂紋爬滿玻璃；再撳，裂得更勁；第五下成粒爆開做玻璃碎加彩帶，午餐就咁定咗。午餐、早餐、下午茶、晚餐四個時段各自有得自己輸入嘅清單；12 隻唔同顏色嘅水晶球掛喺兩條弧形桿上面，左右拖動揀，撳中意嗰粒，再撳多次就地裂開。免費：午餐加透明水晶球；Pro 解鎖其餘三餐、全部 12 隻球同無上限清單。單一 HTML，本地優先，零依賴。' },
+          demo: 'https://openx-mo.vercel.app/eat-mo/',
+          art: '<svg class="cover-art" viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="400" fill="#eaedef"/><ellipse cx="160" cy="330" rx="110" ry="16" fill="#d5d9dc" opacity="0.7"/><path d="M70 300 L250 300 L232 336 L88 336 Z" fill="#b9b9b4"/><rect x="66" y="292" width="188" height="10" rx="5" fill="#8a867e"/><circle cx="160" cy="180" r="96" fill="#d7e5e8"/><circle cx="160" cy="180" r="96" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.8"/><circle cx="160" cy="180" r="52" fill="#f6f8f9"/><circle cx="160" cy="180" r="26" fill="#ffffff"/><circle cx="128" cy="128" r="18" fill="#ffffff" opacity="0.7"/><path d="M96 210 L150 160 M150 160 L210 190 M150 160 L140 240" stroke="#1c1c1e" stroke-width="2" fill="none"/><text x="20" y="368" font-size="48" fill="#111" font-family="Dela Gothic One, sans-serif">EAT</text><text x="20" y="390" font-size="13" fill="#8a867e" font-family="monospace">POCKET CRYSTAL BALL</text></svg>'
         }
       ];
 
 var STR={
-en:{heroTitle:'OpenX<br>Lab',tagline:'Thirty-nine works and counting — tools, toys and instruments, written in the openx-mo.',star:'mo',visit:'Visit',foot:'Curated by Mountain Grey Design · New Lab every month.',prev:'‹ Prev',next:'Next ›',catAll:'All',catDigital:'Digital',catBusiness:'Business',catTech:'Tech',catArt:'Art',catHobby:'Hobbies',catDesign:'Design',catCreative:'Creative'},
-zh:{heroTitle:'OpenX<br>實驗室',tagline:'三十九件作品，仲會繼續加——工具、玩具同樂器，全部喺 openx-mo 寫成。',star:'mo',visit:'去玩',foot:'Mountain Grey Design 策展 · 每月一個新 Lab。',prev:'‹ 上一頁',next:'下一頁 ›',catAll:'全部',catDigital:'數碼',catBusiness:'商業應用',catTech:'科技',catArt:'藝術',catHobby:'興趣愛好',catDesign:'設計',catCreative:'創意'}
+en:{heroTitle:'OpenX<br>Lab',tagline:'Forty works and counting — tools, toys and instruments, written in the openx-mo.',star:'mo',visit:'Visit',foot:'Curated by Mountain Grey Design · New Lab every month.',prev:'‹ Prev',next:'Next ›',catAll:'All',catDigital:'Digital',catBusiness:'Business',catTech:'Tech',catArt:'Art',catHobby:'Hobbies',catDesign:'Design',catCreative:'Creative'},
+zh:{heroTitle:'OpenX<br>實驗室',tagline:'四十件作品，仲會繼續加——工具、玩具同樂器，全部喺 openx-mo 寫成。',star:'mo',visit:'去玩',foot:'Mountain Grey Design 策展 · 每月一個新 Lab。',prev:'‹ 上一頁',next:'下一頁 ›',catAll:'全部',catDigital:'數碼',catBusiness:'商業應用',catTech:'科技',catArt:'藝術',catHobby:'興趣愛好',catDesign:'設計',catCreative:'創意'}
 };
 function t(k){return STR[lang][k]||k;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
