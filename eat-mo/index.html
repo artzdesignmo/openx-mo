@@ -463,6 +463,8 @@ function glassMaterial(tint) {
     // no opacity fade — opacity washes out reflections and flattens the sphere
     transmission: 1, thickness: 1.6, ior: 1.5,
     clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.FrontSide, depthWrite: false,
+    // faceted cut crystal (v5): flat shading so each facet catches light on its own
+    flatShading: true,
     // thin-film rainbow sheen (option 1) — strongest at the rim / grazing angles
     iridescence: 0.8, iridescenceIOR: 1.35, iridescenceThicknessRange: [120, 380]
   });
@@ -492,7 +494,8 @@ const iridMat = new THREE.ShaderMaterial({
     }`
 });
 function makeIridShell(radius) {
-  return new THREE.Mesh(new THREE.SphereGeometry(radius * 1.015, 64, 64), iridMat);
+  // same faceted cut as the ball, so the rainbow rim follows the facets
+  return new THREE.Mesh(new THREE.IcosahedronGeometry(radius * 1.015, 1), iridMat);
 }
 function makeSparkles(count, radius) {
   const pos = new Float32Array(count * 3);
@@ -556,7 +559,9 @@ function initStage() {
 
   ballGroup = new THREE.Group(); ballGroup.position.y = 0.55; scene.add(ballGroup);
   const tint = ballDef(state.ballId).color;
-  ballMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), glassMaterial(tint));
+  // faceted cut crystal (v5): icosahedron detail 1 — 80 triangular facets,
+  // vertices all on the sphere, so the silhouette stays round
+  ballMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), glassMaterial(tint));
   ballGroup.add(ballMesh);
   ballGroup.add(makeIridShell(1));
   coreMesh = new THREE.Mesh(
@@ -837,7 +842,7 @@ function initRack() {
   rackGroup = new THREE.Group(); rackScene.add(rackGroup);
   // carousel balls — no rods, no strings; OpenX showcase style
   BALLS.forEach((def, i) => {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.34, 48, 48), glassMaterial(def.color));
+    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 1), glassMaterial(def.color));
     mesh.userData.ballId = def.id;
     mesh.userData.index = i;
     mesh.add(makeIridShell(0.34));
@@ -1023,6 +1028,7 @@ window.__eatmo = {
   webgl: () => webglOK,
   iridescence: () => (ballMesh ? ballMesh.material.iridescence : 0),
   transmission: () => (ballMesh ? ballMesh.material.transmission : 0),
+  faceted: () => !!(ballMesh && ballMesh.material.flatShading),
   ballVisible: () => !!(ballGroup && ballGroup.visible),
   crackCount: () => (crackGroup ? crackGroup.children.length : 0),
   rackBallCount: () => rackBalls.length,
