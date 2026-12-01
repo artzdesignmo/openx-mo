@@ -604,6 +604,10 @@ function initStage() {
     new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.8), transparent: true, opacity: 0.1, depthWrite: false })
   );
   ballGroup.add(innerCore);
+  // hidden (v6.3, user request): the two centre glow discs are off entirely —
+  // visible=false survives taps/resets, which only touch opacity, never this
+  coreMesh.visible = false;
+  innerCore.visible = false;
   // soft glow shell just outside the glass (v6.2: radius 1.07 -> 1.03 so the
   // outer ring hugs the ball instead of floating as a separate circle)
   haloMesh = new THREE.Mesh(
@@ -737,11 +741,12 @@ function addCracks(tapN, hitDir) {
     const pts = crackWalk(p, 3 + Math.floor(Math.random() * 2));
     addCrackLine(pts); mirrorCrackToRack(pts);
   }
-  // darken the glass as it cracks
+  // darken the glass as it cracks (cores stay hidden — opacity kept at 0.1
+  // so a future re-show stays dim, matching v4.1)
   const k = 1 - tapN * 0.09;
   ballMesh.material.opacity = 0.30 * k + 0.08;
-  coreMesh.material.opacity = 0.62 * k;
-  innerCore.material.opacity = 0.75 * k;
+  coreMesh.material.opacity = 0.1 * k;
+  innerCore.material.opacity = 0.1 * k;
 }
 function pickItem() {
   const list = curList();
@@ -795,9 +800,9 @@ function resetBall() {
   ballMesh.material.color.setHex(tint);
   ballMesh.material.opacity = 0.30;
   coreMesh.material.color.copy(new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.6));
-  coreMesh.material.opacity = 0.62;
+  coreMesh.material.opacity = 0.1;
   innerCore.material.color.copy(new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.8));
-  innerCore.material.opacity = 0.75;
+  innerCore.material.opacity = 0.1;
   haloMesh.material.color.setHex(tint);
   coreLight.color.copy(new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.3));
   ballGroup.visible = true;
@@ -1063,6 +1068,7 @@ window.__eatmo = {
   faceted: () => !!(ballMesh && ballMesh.material.flatShading),
   backdropSpots: () => (backdropGroup ? backdropGroup.children.length : 0),
   haloRadius: () => (haloMesh ? haloMesh.geometry.parameters.radius : 0),
+  coresHidden: () => !!(coreMesh && innerCore && !coreMesh.visible && !innerCore.visible),
   ballVisible: () => !!(ballGroup && ballGroup.visible),
   crackCount: () => (crackGroup ? crackGroup.children.length : 0),
   rackBallCount: () => rackBalls.length,
