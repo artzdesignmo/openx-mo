@@ -451,18 +451,21 @@ function renderAll() { renderMeals(); renderDrawer(); renderHud(); renderRackLab
 
 /* ================= main 3D stage ================= */
 let renderer = null, scene = null, camera = null, clock = null;
-let ballGroup = null, ballMesh = null, coreMesh = null, innerCore = null, haloMesh = null, hlSprite = null, sparkles = null, coreLight = null, shadowMesh = null, envTex = null;
+let ballGroup = null, ballMesh = null, coreMesh = null, innerCore = null, haloMesh = null, hlSprite = null, sparkles = null, coreLight = null, shadowMesh = null, envTex = null, backdropGroup = null;
 let crackGroup = null, shards = [], shakeT = 0, flashT = 0, webglOK = false;
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2();
 
 function glassMaterial(tint) {
   return new THREE.MeshPhysicalMaterial({
-    color: tint, metalness: 0, roughness: 0.03,
+    color: tint, metalness: 0, roughness: 0.08,
     // real glass (v4): transmission + thickness refracts what is behind the ball;
     // no opacity fade — opacity washes out reflections and flattens the sphere
     transmission: 1, thickness: 1.6, ior: 1.5,
     clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.FrontSide, depthWrite: false,
+    // stronger studio reflections (v6) so the facets pick up the coloured
+    // strips instead of drowning in the white top light on light themes
+    envMapIntensity: 1.8,
     // faceted cut crystal (v5): flat shading so each facet catches light on its own
     flatShading: true,
     // thin-film rainbow sheen (option 1) — strongest at the rim / grazing angles
@@ -490,7 +493,7 @@ const iridMat = new THREE.ShaderMaterial({
     void main() {
       float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);
       float band = fract(vP.y * 0.9 + vP.x * 0.5 + uTime * 0.03);
-      gl_FragColor = vec4(rainbow(band), fr * 0.5);
+      gl_FragColor = vec4(rainbow(band), fr * 0.7);
     }`
 });
 function makeIridShell(radius) {
@@ -536,6 +539,20 @@ function makeStudioEnv() {
   pmrem.dispose();
   return tex;
 }
+// soft coloured light spots behind the ball (v6): on white/silver themes the
+// glass refracts a flat white field and the ball vanishes into the page.
+// These sit behind the ball so the transmission pass refracts real colour
+// into the ball — and they read as ambient bokeh around it
+function makeLightSpot(hex, opacity) {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const x = c.getContext("2d");
+  const col = new THREE.Color(hex);
+  const css = (a) => `rgba(${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)},${a})`;
+  const g = x.createRadialGradient(128, 128, 6, 128, 128, 128);
+  g.addColorStop(0, css(0.85)); g.addColorStop(0.45, css(0.4)); g.addColorStop(1, css(0));
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity, depthWrite: false }));
+}
 function initStage() {
   const canvas = $("stage");
   try {
@@ -556,6 +573,19 @@ function initStage() {
   const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(3, 5, 4); scene.add(key);
   const rim = new THREE.DirectionalLight(0xffffff, 0.5); rim.position.set(-4, 2, -3); scene.add(rim);
   coreLight = new THREE.PointLight(0xffffff, 12, 8); coreLight.position.set(0, 0.6, 0.6); scene.add(coreLight);
+
+  backdropGroup = new THREE.Group();
+  [
+    [0xc9a8ff, 0, 0.55, -2.6, 2.2, 0.6], // lavender, dead centre behind the ball (v6.1)
+    [0xff9ecf, -1.3, 1.3, -2.5, 2.6, 0.55], // rose, upper left
+    [0x9ed8ff, 1.35, 1.15, -2.5, 2.6, 0.55], // sky, upper right
+    [0xffe9a8, -1.2, -0.8, -2.8, 2.4, 0.5], // gold, lower left
+    [0xa8ffc9, 1.3, -0.85, -2.8, 2.4, 0.5], // mint, lower right
+  ].forEach(([c, px, py, pz, sc, op]) => {
+    const s = makeLightSpot(c, op); s.position.set(px, py, pz); s.scale.set(sc, sc, 1);
+    backdropGroup.add(s);
+  });
+  scene.add(backdropGroup);
 
   ballGroup = new THREE.Group(); ballGroup.position.y = 0.55; scene.add(ballGroup);
   const tint = ballDef(state.ballId).color;
@@ -1029,6 +1059,7 @@ window.__eatmo = {
   iridescence: () => (ballMesh ? ballMesh.material.iridescence : 0),
   transmission: () => (ballMesh ? ballMesh.material.transmission : 0),
   faceted: () => !!(ballMesh && ballMesh.material.flatShading),
+  backdropSpots: () => (backdropGroup ? backdropGroup.children.length : 0),
   ballVisible: () => !!(ballGroup && ballGroup.visible),
   crackCount: () => (crackGroup ? crackGroup.children.length : 0),
   rackBallCount: () => rackBalls.length,
