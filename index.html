@@ -119,9 +119,9 @@ body.grid-mode #dots{display:none}
 .chip .n{opacity:.55;font-weight:500;margin-left:5px}
 /* favourites: heart on every card (Pro) */
 .gcell{position:relative}
-.fav{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);z-index:5;transition:transform .15s;color:var(--ink)}
+.fav{position:absolute;top:10px;right:10px;width:32px;height:32px;display:grid;place-items:center;z-index:5;transition:transform .15s;color:var(--muted)}
 .fav:hover{transform:scale(1.12)}
-.fav svg{width:18px;height:18px}
+.fav svg{width:18px;height:18px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
 .fav.on{color:#e5484d}
 .fav.on svg{fill:currentColor}
 .empty{grid-column:1/-1;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--muted);font-size:14px;line-height:1.8;padding:20px}
