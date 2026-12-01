@@ -117,6 +117,26 @@ body.grid-mode #dots{display:none}
 .chip:hover{border-color:var(--ink)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip .n{opacity:.55;font-weight:500;margin-left:5px}
+/* favourites: heart on every card (Pro) */
+.gcell{position:relative}
+.fav{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);z-index:5;transition:transform .15s;color:var(--ink)}
+.fav:hover{transform:scale(1.12)}
+.fav svg{width:18px;height:18px}
+.fav.on{color:#e5484d}
+.fav.on svg{fill:currentColor}
+.empty{grid-column:1/-1;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--muted);font-size:14px;line-height:1.8;padding:20px}
+.strip .empty{position:absolute;inset:0;min-height:0}
+/* Pro unlock modal */
+.pro-modal{position:fixed;inset:0;z-index:300;display:none;place-items:center;background:rgba(0,0,0,.45);backdrop-filter:blur(4px)}
+.pro-modal.open{display:grid}
+.pro-card{position:relative;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:28px 26px;width:min(92vw,380px);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.pro-card h3{font-size:22px;margin:0 0 8px}
+.pro-card p{font-size:14px;color:var(--muted);line-height:1.6;margin:0 0 16px}
+.pro-card input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:14px;margin-bottom:12px;text-align:center}
+.pro-card .pill-btn{width:100%}
+.pro-plans{display:inline-block;margin-top:14px;font-size:13px;font-weight:600;border-bottom:1.5px solid var(--ink);padding-bottom:1px}
+.pro-x{position:absolute;top:8px;right:14px;font-size:24px;line-height:1;color:var(--muted)}
+.pro-err{color:#e5484d;font-size:13px;min-height:18px;margin:10px 0 0}
 </style>
 <!-- Vercel Web Analytics -->
 <script>
@@ -193,6 +213,18 @@ body.grid-mode #dots{display:none}
   <div><div class="f-t display">OPENX</div><div class="f-s" data-i18n-html="foot">Curated by Mountain Grey Design · New Lab every month.</div></div>
   <div class="f-l"><a href="pricing.html">Pricing</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund.html">Refund</a><a href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener">☕ Coffee</a><a href="mailto:mountain.grey.design@gmail.com" title="Email us" aria-label="Email us" style="display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8a867e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a></div>
 </footer>
+
+<div id="proModal" class="pro-modal" aria-hidden="true" role="dialog" aria-label="OpenX Pro">
+  <div class="pro-card">
+    <button class="pro-x" id="proClose" aria-label="close">×</button>
+    <h3 class="display">OpenX Pro</h3>
+    <p id="proMsg"></p>
+    <input id="proKey" type="text" autocomplete="off" spellcheck="false" placeholder="OX1-XXXX-XXXX">
+    <button class="pill-btn" id="proUnlockBtn" data-i18n="proUnlock">Unlock</button>
+    <a class="pro-plans" href="pricing.html" data-i18n="proPlans">See Pro plans</a>
+    <p class="pro-err" id="proErr"></p>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -526,8 +558,8 @@ var PROJECTS = [
       ];
 
 var STR={
-en:{heroTitle:'OpenX<br>Lab',tagline:'Forty works and counting — tools, toys and instruments, written in the openx-mo.',star:'mo',visit:'Visit',foot:'Curated by Mountain Grey Design · New Lab every month.',prev:'‹ Prev',next:'Next ›',catAll:'All',catDigital:'Digital',catBusiness:'Business',catTech:'Tech',catArt:'Art',catHobby:'Hobbies',catDesign:'Design',catCreative:'Creative'},
-zh:{heroTitle:'OpenX<br>實驗室',tagline:'四十件作品，仲會繼續加——工具、玩具同樂器，全部喺 openx-mo 寫成。',star:'mo',visit:'去玩',foot:'Mountain Grey Design 策展 · 每月一個新 Lab。',prev:'‹ 上一頁',next:'下一頁 ›',catAll:'全部',catDigital:'數碼',catBusiness:'商業應用',catTech:'科技',catArt:'藝術',catHobby:'興趣愛好',catDesign:'設計',catCreative:'創意'}
+en:{heroTitle:'OpenX<br>Lab',tagline:'Forty works and counting — tools, toys and instruments, written in the openx-mo.',star:'mo',visit:'Visit',foot:'Curated by Mountain Grey Design · New Lab every month.',prev:'‹ Prev',next:'Next ›',catAll:'All',catDigital:'Digital',catBusiness:'Business',catTech:'Tech',catArt:'Art',catHobby:'Hobbies',catDesign:'Design',catCreative:'Creative',catFav:'Favourites',favEmpty:'No favourites yet — tap the heart on any lab to save it here.',favEmptyPro:'Favourites is a Pro feature — unlock Pro to save the labs you love.',proFavMsg:'Favourites is a Pro feature. Enter your Pro key to unlock it.',proUnlock:'Unlock',proPlans:'See Pro plans',proBad:'That key did not check out — please try again.',favAdd:'Save to favourites',favRemove:'Remove from favourites',favUnlock:'Unlock Pro'},
+zh:{heroTitle:'OpenX<br>實驗室',tagline:'四十件作品，仲會繼續加——工具、玩具同樂器，全部喺 openx-mo 寫成。',star:'mo',visit:'去玩',foot:'Mountain Grey Design 策展 · 每月一個新 Lab。',prev:'‹ 上一頁',next:'下一頁 ›',catAll:'全部',catDigital:'數碼',catBusiness:'商業應用',catTech:'科技',catArt:'藝術',catHobby:'興趣愛好',catDesign:'設計',catCreative:'創意',catFav:'喜好項目',favEmpty:'未有喜好項目——喺任何作品撳心形就加到呢度。',favEmptyPro:'喜好項目係 Pro 功能——解鎖 Pro 先可以收藏鍾意嘅作品。',proFavMsg:'喜好項目係 Pro 功能，輸入你嘅 Pro key 解鎖。',proUnlock:'解鎖',proPlans:'睇 Pro 收費',proBad:'呢條 key 驗唔到，再試過。',favAdd:'加入喜好項目',favRemove:'由喜好項目移除',favUnlock:'解鎖 Pro'}
 };
 function t(k){return STR[lang][k]||k;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
@@ -535,12 +567,58 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 var strip=document.getElementById('strip'),track=document.getElementById('sctrack');
 var cards=[],pos=0,N=PROJECTS.length,RAD=57.2958;
 var PER=30,part=0;
-var CATS=['all','digital','business','tech','art','hobby','design','creative'];
+var CATS=['all','fav','digital','business','tech','art','hobby','design','creative'];
 var cat='all';
 try{cat=localStorage.getItem('openx-cat')||'all';if(CATS.indexOf(cat)<0)cat='all';}catch(e){}
-function filtered(){return cat==='all'?PROJECTS:PROJECTS.filter(function(p){return p.cat===cat;});}
+function filtered(){if(cat==='fav')return PROJECTS.filter(function(p){return isFav(p.id);});return cat==='all'?PROJECTS:PROJECTS.filter(function(p){return p.cat===cat;});}
 function catLabel(k){return t('cat'+k.charAt(0).toUpperCase()+k.slice(1));}
-function catCount(k){return k==='all'?PROJECTS.length:PROJECTS.filter(function(p){return p.cat===k;}).length;}
+function catCount(k){if(k==='fav')return favs.length;return k==='all'?PROJECTS.length:PROJECTS.filter(function(p){return p.cat===k;}).length;}
+/* favourites (Pro): heart on every card, saved on this device */
+var FAV_KEY='openx-favs',PRO_KEY='openx-pro-key',VALIDATE_URL='https://openx-mo.vercel.app/api/pro/validate';
+var favs=[];
+try{favs=JSON.parse(localStorage.getItem(FAV_KEY)||'[]');if(!Array.isArray(favs))favs=[];}catch(e){favs=[];}
+var pro=false,pendingFav=null;
+function saveFavs(){try{localStorage.setItem(FAV_KEY,JSON.stringify(favs));}catch(e){}}
+function isFav(id){return favs.indexOf(id)>=0;}
+function toggleFav(id){
+  if(!pro){pendingFav=id;openProModal();return;}
+  var i=favs.indexOf(id);
+  if(i>=0)favs.splice(i,1);else favs.push(id);
+  saveFavs();refreshFavs();
+}
+function refreshFavs(){
+  document.querySelectorAll('.fav').forEach(function(b){
+    var on=isFav(b.getAttribute('data-id'));
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-pressed',on?'true':'false');
+    b.setAttribute('aria-label',on?t('favRemove'):t('favAdd'));
+  });
+  renderCatBar();
+  if(cat==='fav'){part=0;pos=0;build();buildGrid();}
+}
+function favBtn(p){
+  var b=document.createElement('button');
+  b.className='fav'+(isFav(p.id)?' on':'');
+  b.setAttribute('data-id',p.id);
+  b.setAttribute('aria-pressed',isFav(p.id)?'true':'false');
+  b.setAttribute('aria-label',isFav(p.id)?t('favRemove'):t('favAdd'));
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+  b.addEventListener('pointerdown',function(e){e.stopPropagation();});
+  b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();toggleFav(p.id);});
+  return b;
+}
+function renderEmpty(){
+  var dt=document.getElementById('dots');dt.innerHTML='';
+  renderPager();
+  var msg=pro?t('favEmpty'):t('favEmptyPro');
+  var html='<div class="empty"><div>'+esc(msg)+'</div>'+(pro?'':'<div><button class="pill-btn emptyUnlock" style="margin-top:14px">'+esc(t('favUnlock'))+'</button></div>')+'</div>';
+  track.innerHTML=html;
+  Array.prototype.forEach.call(track.querySelectorAll('.emptyUnlock'),function(b){b.addEventListener('click',openProModal);});
+  document.getElementById('pName').textContent=catLabel('fav');
+  document.getElementById('pSub').textContent='';
+  document.getElementById('pDesc').textContent=msg;
+  document.getElementById('pVisit').style.display='none';
+}
 function renderCatBar(){
   var el=document.getElementById('catBar');if(!el)return;el.innerHTML='';
   CATS.forEach(function(k){
@@ -592,9 +670,11 @@ var P=params();
 function build(){
   track.innerHTML='';cards=[];
   var list=VP();N=list.length;
+  if(!N){renderEmpty();return;}
   list.forEach(function(p,i){
     var d=document.createElement('div');d.className='scard snap';
     d.innerHTML=p.art;
+    d.appendChild(favBtn(p));
     track.appendChild(d);cards.push(d);
   });
   var dt=document.getElementById('dots');dt.innerHTML='';
@@ -606,6 +686,8 @@ function build(){
   layout(true);
 }
 function layout(snap){
+  if(!cards.length)return;
+  document.getElementById('pVisit').style.display='';
   var cw=cards[0].offsetWidth;
   cards.forEach(function(c,i){
     var d=i-pos;
@@ -738,11 +820,20 @@ var view='grid';
 try{view=localStorage.getItem('openx-view')||'grid';}catch(e){}
 function buildGrid(){
   var g=document.getElementById('gridView');if(!g)return;g.innerHTML='';
-  VP().forEach(function(p){
+  var list=VP();
+  if(!list.length){
+    var msg=pro?t('favEmpty'):t('favEmptyPro');
+    g.innerHTML='<div class="empty"><div>'+esc(msg)+'</div>'+(pro?'':'<div><button class="pill-btn emptyUnlock" style="margin-top:14px">'+esc(t('favUnlock'))+'</button></div>')+'</div>';
+    Array.prototype.forEach.call(g.querySelectorAll('.emptyUnlock'),function(b){b.addEventListener('click',openProModal);});
+    return;
+  }
+  list.forEach(function(p){
+    var cell=document.createElement('div');cell.className='gcell';
     var d=document.createElement('a');d.className='gcard';
     d.href=p.demo;d.target='_blank';d.rel='noopener';
     d.innerHTML='<span class="g-art">'+p.art+'</span><span class="g-t">'+esc(p.title[lang])+'</span><span class="g-s">'+esc(p.sub[lang])+'</span>';
-    g.appendChild(d);
+    cell.appendChild(d);cell.appendChild(favBtn(p));
+    g.appendChild(cell);
   });
 }
 function applyView(){
@@ -753,6 +844,49 @@ function applyView(){
   try{localStorage.setItem('openx-view',view);}catch(e){}
 }
 document.getElementById('viewToggleTop').addEventListener('click',function(){view=view==='grid'?'carousel':'grid';applyView();});
+/* Pro unlock modal (favourites gate): key checked against the same
+   validate endpoint the tools use; stored key re-checked on load */
+var proModal=document.getElementById('proModal');
+function openProModal(){
+  document.getElementById('proMsg').textContent=t('proFavMsg');
+  document.getElementById('proErr').textContent='';
+  document.getElementById('proKey').value='';
+  proModal.classList.add('open');proModal.setAttribute('aria-hidden','false');
+  document.getElementById('proKey').focus();
+}
+function closeProModal(){proModal.classList.remove('open');proModal.setAttribute('aria-hidden','true');}
+document.getElementById('proClose').addEventListener('click',closeProModal);
+proModal.addEventListener('click',function(e){if(e.target===proModal)closeProModal();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeProModal();});
+document.getElementById('proUnlockBtn').addEventListener('click',function(){
+  var key=document.getElementById('proKey').value.trim();
+  var err=document.getElementById('proErr');
+  if(!key){err.textContent=t('proBad');return;}
+  err.textContent='…';
+  fetch(VALIDATE_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:key})})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if(d&&d.valid===true){
+      pro=true;
+      try{localStorage.setItem(PRO_KEY,key);}catch(e){}
+      err.textContent='';closeProModal();
+      if(pendingFav){if(favs.indexOf(pendingFav)<0)favs.push(pendingFav);saveFavs();pendingFav=null;}
+      refreshFavs();
+    }else{err.textContent=t('proBad');}
+  })
+  .catch(function(){err.textContent=t('proBad');});
+});
+(function revalidatePro(){
+  var k=null;try{k=localStorage.getItem(PRO_KEY);}catch(e){}
+  if(!k)return;
+  fetch(VALIDATE_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if(d&&d.valid===true){pro=true;refreshFavs();}
+    else{try{localStorage.removeItem(PRO_KEY);}catch(e){}}
+  })
+  .catch(function(){/* offline: stay locked, key kept for next load */});
+})();
 applyLang();applyView();
 })();
 </script>
