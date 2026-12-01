@@ -561,12 +561,12 @@ function initStage() {
   ballGroup.add(makeIridShell(1));
   coreMesh = new THREE.Mesh(
     new THREE.SphereGeometry(0.52, 32, 32),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.6), transparent: true, opacity: 0.5, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.6), transparent: true, opacity: 0.1, depthWrite: false })
   );
   ballGroup.add(coreMesh);
   innerCore = new THREE.Mesh(
     new THREE.SphereGeometry(0.26, 24, 24),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.8), transparent: true, opacity: 0.62, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.8), transparent: true, opacity: 0.1, depthWrite: false })
   );
   ballGroup.add(innerCore);
   haloMesh = new THREE.Mesh(
