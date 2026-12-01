@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="silver">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Eat Mo — What to eat? | OpenX</title>
+<meta name="description" content="A pocket crystal ball for the office. Tap it five times, watch it crack, and let it pick lunch, breakfast, afternoon tea or dinner for you.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#EAEDEF;--panel:#F6F8F9;--panel2:#fff;--ink:#1c1c1e;--muted:#6b6f73;--line:#D5D9DC;--accent:#8a867e;--gold:#b98a2f;--red:#c0392b;--green:#2e7d4f;--shadow:0 10px 40px rgba(0,0,0,.14)}
+html[data-theme="white"]{--bg:#fff;--panel:#f6f6f6;--panel2:#fff;--ink:#1c1c1e;--muted:#6b6f73;--line:#e2e2e2;--accent:#8a867e}
+html[data-theme="black"]{--bg:#131315;--panel:#1e1e21;--panel2:#232327;--ink:#f2f2f2;--muted:#9a9aa0;--line:#2c2c30;--accent:#a8a49c;--shadow:0 10px 40px rgba(0,0,0,.5)}
+html,body{height:100%}
+body{font-family:"Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,.dela{font-family:"Dela Gothic One","Noto Sans TC",sans-serif;font-weight:400}
+button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font-family:inherit}
+#stage{position:fixed;inset:0;display:block;touch-action:manipulation}
+#fallback{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;z-index:5}
+#fallback .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px;max-width:420px;box-shadow:var(--shadow)}
+/* ---------- header ---------- */
+header{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 16px;pointer-events:none}
+header>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand h1{font-size:22px;letter-spacing:.5px;white-space:nowrap}
+.brand small{display:block;font-size:11px;color:var(--muted);letter-spacing:.4px;white-space:nowrap}
+.iconbtn{width:38px;height:38px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.iconbtn svg{width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn:hover{border-color:var(--accent)}
+.iconbtn.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(185,138,47,.25)}
+.spacer{flex:1}
+.probtn{height:38px;padding:0 14px;border-radius:19px;background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;letter-spacing:.5px;flex:none}
+.probtn.on{background:var(--gold);color:#fff}
+.coffee{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none}
+.coffee svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* ---------- meal tabs ---------- */
+#meals{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:8px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:0 4px 16px rgba(0,0,0,.08);max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
+#meals::-webkit-scrollbar{display:none}
+.meal{flex:none;padding:8px 16px;border-radius:18px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap}
+.meal.on{background:var(--ink);color:var(--bg)}
+.meal .tag{font-size:10px;vertical-align:2px;margin-left:4px;padding:1px 5px;border-radius:8px;background:var(--gold);color:#fff;font-weight:700}
+.meal.on .tag{background:var(--gold)}
+/* ---------- bottom hint ---------- */
+#hud{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:15;text-align:center;pointer-events:none;width:min(92vw,560px)}
+#hint{font-size:14px;color:var(--muted);margin-bottom:8px}
+#dots{display:flex;gap:8px;justify-content:center;margin-bottom:6px}
+#dots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--accent);display:block}
+#dots i.hit{background:var(--accent)}
+#countline{font-size:12px;color:var(--muted);letter-spacing:.5px}
+/* ---------- drawer ---------- */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;opacity:0;pointer-events:none;transition:opacity .25s}
+#scrim.show{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(360px,88vw);background:var(--panel);border-right:1px solid var(--line);z-index:31;transform:translateX(-102%);transition:transform .28s ease;display:flex;flex-direction:column}
+#drawer.show{transform:none}
+#drawer header{position:static;pointer-events:auto;padding:16px 16px 8px}
+#drawer header h2{font-size:18px}
+#drawer .body{flex:1;overflow-y:auto;padding:8px 16px 16px}
+#drawer .foot{padding:12px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.6}
+.addrow{display:flex;gap:8px;margin:10px 0}
+.addrow input{flex:1;min-width:0;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);padding:0 12px;font-size:14px;outline:none}
+.addrow input:focus{border-color:var(--accent)}
+.btn{height:40px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{height:32px;padding:0 12px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:6px 6px 6px 12px;font-size:14px}
+.chip b{font-weight:500}
+.chip button{width:20px;height:20px;border-radius:50%;background:var(--line);color:var(--ink);font-size:13px;line-height:1;display:grid;place-items:center}
+.limitline{font-size:12px;color:var(--muted);margin:10px 0 4px}
+.linklike{color:var(--gold);text-decoration:underline;text-underline-offset:2px;font-size:13px}
+/* ---------- rack overlay ---------- */
+#rack{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column}
+#rack.show{display:flex}
+#rackCanvas{flex:1;min-height:0;touch-action:none;cursor:grab}
+#rackCanvas.dragging{cursor:grabbing}
+#rackBar{display:flex;align-items:center;gap:10px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+#rackName{flex:1;min-width:0;font-size:14px}
+#rackName b{font-weight:700}
+#rackName span{color:var(--muted);font-size:12px;display:block}
+#rackHint{font-size:12px;color:var(--muted);text-align:center;padding:8px 16px 0}
+/* ---------- modals ---------- */
+.modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.4)}
+.modal.show{display:grid}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);width:min(440px,94vw);max-height:88vh;overflow-y:auto;padding:24px;text-align:center}
+.sheet h2{font-size:20px;margin-bottom:6px}
+.sheet p{color:var(--muted);font-size:14px;line-height:1.7}
+#resultItem{font-size:34px;line-height:1.3;margin:14px 0 4px;word-break:break-word}
+#resultMeta{font-size:13px;color:var(--muted);margin-bottom:18px}
+.rowbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.passrow{display:flex;gap:8px;margin:16px 0 8px}
+.passrow input{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);padding:0 12px;font-size:14px;outline:none}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.plan{border:1px solid var(--line);border-radius:12px;padding:12px 6px;background:var(--panel2)}
+.plan b{display:block;font-size:15px}
+.plan span{font-size:12px;color:var(--muted)}
+.plan button{margin-top:8px;width:100%}
+.msg{font-size:13px;min-height:20px;margin-top:6px}
+.msg.ok{color:var(--green)}
+.msg.err{color:var(--red)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(8px);z-index:60;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:88vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#confetti{position:fixed;inset:0;z-index:55;pointer-events:none}
+@media (max-width:560px){
+  header{padding:10px;gap:6px}
+  .iconbtn{width:34px;height:34px}
+  .iconbtn svg{width:18px;height:18px}
+  .coffee{width:34px;height:34px}
+  .probtn{height:34px;padding:0 10px;font-size:12px}
+  .brand h1{font-size:16px}
+  .brand small{display:none}
+  #meals{top:60px}
+  #resultItem{font-size:28px}
+}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="fallback"><div class="card">
+  <h2 class="dela" id="fbTitle">Crystal ball needs WebGL</h2>
+  <p id="fbText" style="color:var(--muted);font-size:14px;line-height:1.7;margin:10px 0 16px">Your browser could not start 3D. You can still draw — tap below and the ball will pick for you.</p>
+  <button class="btn" id="fbDraw">Draw for me</button>
+  <p id="fbResult" style="margin-top:14px;font-size:20px"></p>
+</div></div>
+
+<header>
+  <button class="iconbtn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="brand"><div><h1>Eat Mo</h1><small id="brandSub">What to eat today?</small></div></div>
+  <div class="spacer"></div>
+  <button class="iconbtn" id="ballBtn" aria-label="Choose crystal ball" title="Choose crystal ball"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="6"/><path d="M8 18h8M9.5 21h5M12 16v2"/></svg></button>
+  <button class="iconbtn" id="langBtn" aria-label="Language">中</button>
+  <button class="iconbtn" id="themeBtn" aria-label="Theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  <button class="probtn" id="proBtn">Pro</button>
+  <a class="coffee" href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener" aria-label="Buy me a coffee"><svg viewBox="0 0 24 24"><path d="M17 9h1.5a3.5 3.5 0 0 1 0 7H17M5 9h12v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9z"/><path d="M7 5.5c0-1 .8-1 .8-2M11 5.5c0-1 .8-1 .8-2"/></svg></a>
+</header>
+
+<nav id="meals" aria-label="Meals"></nav>
+
+<div id="hud">
+  <div id="hint">Tap the crystal ball — 5 taps to crack it open</div>
+  <div id="dots"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="countline"></div>
+</div>
+
+<div id="scrim"></div>
+<aside id="drawer" aria-label="List editor">
+  <header><h2 class="dela" id="drawerTitle">Lunch list</h2><div class="spacer"></div>
+    <button class="iconbtn" id="drawerClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="body">
+    <div class="addrow"><input id="addInput" maxlength="40" placeholder="Add a place or a dish…"><button class="btn" id="addBtn">Add</button></div>
+    <div class="limitline" id="limitLine"></div>
+    <div class="chips" id="chips"></div>
+    <div style="margin-top:16px"><button class="linklike" id="resetList">Reset to defaults</button></div>
+  </div>
+  <div class="foot" id="drawerFoot">Your lists live only in this browser. Nothing is uploaded.</div>
+</aside>
+
+<div id="rack">
+  <div id="rackHint">Drag to browse the rack · Tap a ball to choose it · Tap the chosen ball again to crack it</div>
+  <canvas id="rackCanvas"></canvas>
+  <div id="rackBar">
+    <div id="rackName"><b>Clear Crystal</b><span>Free · the classic ball</span></div>
+    <button class="btn ghost" id="rackUse">Use this ball</button>
+    <button class="btn" id="rackClose">Done</button>
+  </div>
+</div>
+
+<div class="modal" id="resultModal"><div class="sheet">
+  <h2 class="dela" id="resultTitle">The ball has spoken</h2>
+  <div id="resultItem" class="dela">—</div>
+  <div id="resultMeta"></div>
+  <div class="rowbtns"><button class="btn" id="againBtn">Draw again</button><button class="btn ghost" id="resultClose">Close</button></div>
+</div></div>
+
+<div class="modal" id="proModal"><div class="sheet">
+  <h2 class="dela">OpenX Pro</h2>
+  <p id="proBlurb">Pro unlocks breakfast, afternoon tea and dinner, all 12 crystal balls and unlimited list items.</p>
+  <div class="passrow"><input type="text" id="proKeyIn" placeholder="Paste your license key" autocomplete="off"><button class="btn small" id="validateKeyBtn">Validate</button></div>
+  <div class="msg" id="proMsg"></div>
+  <div class="plans">
+    <div class="plan"><b>Monthly</b><span>US$9.99 / mo</span><button class="btn small" data-plan="monthly">Buy</button></div>
+    <div class="plan"><b>Yearly</b><span>US$88 / yr</span><button class="btn small" data-plan="yearly">Buy</button></div>
+    <div class="plan"><b>Lifetime</b><span>US$166 once</span><button class="btn small" data-plan="lifetime">Buy</button></div>
+  </div>
+  <div class="rowbtns"><button class="btn ghost" id="proClose">Close</button></div>
+</div></div>
+
+<canvas id="confetti"></canvas>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ================= config ================= */
+const $ = id => document.getElementById(id);
+const FREE_MAX = 8;
+const CONFIG = {
+  validateUrl: "https://openx-mo.vercel.app/api/pro/validate",
+  paddleToken: "PASTE_PADDLE_CLIENT_TOKEN_HERE", /* live_… — Paddle Dashboard → Developer Tools → Authentication → Client-side token */
+  prices: { monthly: "pri_01m7kvp83vcm8er25hqqzey728", yearly: "pri_01m7kvmzv61za2am9qq5qnfp1e", lifetime: "pri_01m7kvkyw12hxegjqpkbawgcbf" }
+};
+if (window.Paddle && CONFIG.paddleToken.indexOf("PASTE_") !== 0) {
+  try { Paddle.Environment.set("production"); Paddle.Initialize({ token: CONFIG.paddleToken }); } catch (e) {}
+}
+
+/* ================= i18n ================= */
+const I18N = {
+en: {
+  sub: "What to eat today?", hint: "Tap the crystal ball — 5 taps to crack it open",
+  hintEmpty: "This list is empty — add something first, then tap the ball",
+  meals: { lunch: "Lunch", breakfast: "Breakfast", tea: "Afternoon Tea", dinner: "Dinner" },
+  listTitle: m => m + " list", addPh: "Add a place or a dish…", add: "Add",
+  limitFree: (n, max) => `${n} / ${max} items — Pro unlocks unlimited`,
+  limitPro: n => `${n} items — Pro · unlimited`,
+  reset: "Reset to defaults", foot: "Your lists live only in this browser. Nothing is uploaded.",
+  rackHint: "Drag to browse the rack · Tap a ball to choose it · Tap the chosen ball again to crack it",
+  useBall: "Use this ball", done: "Done", freeTag: "Free", proTag: "Pro",
+  ballBlurb: { free: "the classic ball", pro: "Pro ball" },
+  resultTitle: "The ball has spoken", again: "Draw again", close: "Close",
+  resultMeta: (meal, ball) => `${meal} · ${ball}`,
+  proBlurb: "Pro unlocks breakfast, afternoon tea and dinner, all 12 crystal balls and unlimited list items.",
+  key_ok: "Pro unlocked — welcome aboard.", key_bad: "That key did not validate. Check it and try again.",
+  key_net: "Could not reach the license server. Check your connection and try again.",
+  key_saved: "Checking your key…", checkoutSoon: "Checkout opens soon — Pro keys are coming to Eat Mo.",
+  proActive: "Pro is active on this device.", needPro: "That is a Pro feature — unlock OpenX Pro to use it.",
+  added: "Added", removed: "Removed", empty: "Type something first", dup: "Already on the list",
+  full: "Free lists hold 8 items — go Pro for unlimited", resetDone: "List reset to defaults",
+  fbTitle: "Crystal ball needs WebGL", fbText: "Your browser could not start 3D. You can still draw — tap below and the ball will pick for you.",
+  fbDraw: "Draw for me", picked: "Picked"
+},
+zh: {
+  sub: "今日食咩好？", hint: "撳水晶球 —— 撳 5 下就會裂開",
+  hintEmpty: "呢個清單係空嘅 —— 加啲嘢先，再撳水晶球",
+  meals: { lunch: "午餐", breakfast: "早餐", tea: "下午茶", dinner: "晚餐" },
+  listTitle: m => m + "清單", addPh: "加餐廳或者食物…", add: "加入",
+  limitFree: (n, max) => `${n} / ${max} 項 —— Pro 解鎖無上限`,
+  limitPro: n => `${n} 項 —— Pro · 無上限`,
+  reset: "恢復預設清單", foot: "你嘅清單只會留喺呢個瀏覽器，唔會上傳。",
+  rackHint: "左右拖動睇球架 · 撳水晶球揀佢 · 再撳已揀嘅球就會裂開",
+  useBall: "用呢個球", done: "完成", freeTag: "免費", proTag: "Pro",
+  ballBlurb: { free: "經典水晶球", pro: "Pro 水晶球" },
+  resultTitle: "水晶球話你知", again: "再抽一次", close: "關閉",
+  resultMeta: (meal, ball) => `${meal} · ${ball}`,
+  proBlurb: "Pro 解鎖早餐、下午茶同晚餐、全部 12 隻水晶球，仲有無上限清單。",
+  key_ok: "Pro 已解鎖，歡迎加入。", key_bad: "呢條 key 驗證唔到，再檢查一次。",
+  key_net: "連唔到授權伺服器，檢查網絡再試一次。",
+  key_saved: "驗證緊你嘅 key…", checkoutSoon: "結帳功能即將開通 —— Pro key 好快嚟到 Eat Mo。",
+  proActive: "呢部裝置已啟用 Pro。", needPro: "呢個係 Pro 功能 —— 解鎖 OpenX Pro 先用得。",
+  added: "已加入", removed: "已移除", empty: "先打啲嘢", dup: "已經喺清單入面",
+  full: "免費清單最多 8 項 —— Pro 無上限", resetDone: "已恢復預設清單",
+  fbTitle: "水晶球需要 WebGL", fbText: "你嘅瀏覽器開唔到 3D，不過一樣抽得 —— 撳下面，等個球幫你揀。",
+  fbDraw: "幫我抽", picked: "抽中"
+}};
+const BALL_NAMES = {
+  clear: { en: "Clear Crystal", zh: "透明水晶" }, rose: { en: "Rose Quartz", zh: "粉晶" },
+  amber: { en: "Amber", zh: "琥珀" }, citrine: { en: "Citrine", zh: "黃水晶" },
+  jade: { en: "Jade", zh: "翡翠" }, sapphire: { en: "Sapphire", zh: "藍寶石" },
+  amethyst: { en: "Amethyst", zh: "紫水晶" }, ruby: { en: "Ruby", zh: "紅寶石" },
+  emerald: { en: "Emerald", zh: "綠寶石" }, opal: { en: "Opal", zh: "蛋白石" },
+  onyx: { en: "Onyx", zh: "黑瑪瑙" }, pearl: { en: "Pearl", zh: "珍珠" }
+};
+const T = k => I18N[state.lang][k];
+const mealName = id => I18N[state.lang].meals[id];
+const ballName = id => BALL_NAMES[id][state.lang];
+
+/* ================= data ================= */
+const MEALS = [
+  { id: "lunch", free: true }, { id: "breakfast", free: false },
+  { id: "tea", free: false }, { id: "dinner", free: false }
+];
+const BALLS = [
+  { id: "clear", color: 0xd7e5e8, free: true }, { id: "rose", color: 0xf6c9d4 },
+  { id: "amber", color: 0xf2b04d }, { id: "citrine", color: 0xf5d76e },
+  { id: "jade", color: 0x7fc8a9 }, { id: "sapphire", color: 0x7aa5f2 },
+  { id: "amethyst", color: 0xb388e8 }, { id: "ruby", color: 0xe86a7a },
+  { id: "emerald", color: 0x4fbf7f }, { id: "opal", color: 0xdfe8f0 },
+  { id: "onyx", color: 0x3a3a40 }, { id: "pearl", color: 0xf5f0e6 }
+];
+const DEFAULTS = {
+en: {
+  lunch: ["Cha Chaan Teng", "Wonton Noodles", "Hainanese Chicken Rice", "Char Siu Rice", "Vietnamese Pho", "Salad Bowl"],
+  breakfast: ["Toast & Eggs", "Congee", "Dim Sum", "Yogurt Bowl", "Pancakes", "Coffee & Croissant"],
+  tea: ["Bubble Tea", "Egg Tart", "Cake Slice", "Fruit Cup", "Milk Tea", "Cookies"],
+  dinner: ["Hot Pot", "Sushi", "Pasta", "Claypot Rice", "Burger", "Noodle Soup"]
+},
+zh: {
+  lunch: ["茶餐廳", "雲吞麵", "海南雞飯", "叉燒飯", "越南河粉", "沙律輕食"],
+  breakfast: ["多士配蛋", "粥", "點心", "乳酪碗", "班戟", "咖啡配牛角包"],
+  tea: ["珍珠奶茶", "葡撻", "蛋糕", "水果杯", "奶茶", "曲奇"],
+  dinner: ["打邊爐", "壽司", "意粉", "煲仔飯", "漢堡", "湯麵"]
+}};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const state = {
+  lang: store.get("eatmo_lang", "en") === "zh" ? "zh" : "en",
+  theme: ["white", "silver", "black"].includes(store.get("eatmo_theme", "silver")) ? store.get("eatmo_theme", "silver") : "silver",
+  meal: store.get("eatmo_meal", "lunch"),
+  ballId: store.get("eatmo_ball", "clear"),
+  lists: store.get("eatmo_lists_v1", null),
+  taps: 0, exploded: false, PRO: false
+};
+if (!state.lists) { state.lists = JSON.parse(JSON.stringify(DEFAULTS[state.lang])); store.set("eatmo_lists_v1", state.lists); }
+if (!MEALS.some(m => m.id === state.meal)) state.meal = "lunch";
+if (!BALLS.some(b => b.id === state.ballId)) state.ballId = "clear";
+const ballDef = id => BALLS.find(b => b.id === id);
+const curList = () => state.lists[state.meal] || [];
+const isFreeMeal = id => MEALS.find(m => m.id === id).free;
+
+/* ================= toast ================= */
+let toastTimer = null;
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+/* ================= Pro ================= */
+function storedPro() { const s = store.get("eatmo_pro", null); return s && s.key ? s : null; }
+function savePro(k) { store.set("eatmo_pro", { key: k, at: Date.now() }); }
+function clearPro() { try { localStorage.removeItem("eatmo_pro"); } catch (e) {} }
+function refreshPro() {
+  $("proBtn").textContent = state.PRO ? "Pro ✓" : "Pro";
+  $("proBtn").classList.toggle("on", state.PRO);
+  const pm = $("proMsg"); if (state.PRO) pm.textContent = T("proActive");
+  renderMeals(); renderLimit();
+}
+async function validateKey() {
+  const inp = $("proKeyIn"), msg = $("proMsg"), key = inp.value.trim();
+  if (!key) { msg.textContent = T("key_bad"); msg.className = "msg err"; return; }
+  msg.textContent = T("key_saved"); msg.className = "msg";
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (data && data.valid === true) {
+      savePro(key); state.PRO = true; refreshPro();
+      msg.textContent = T("key_ok"); msg.className = "msg ok";
+      setTimeout(() => $("proModal").classList.remove("show"), 900);
+      renderAll();
+    } else { msg.textContent = T("key_bad"); msg.className = "msg err"; }
+  } catch (err) { msg.textContent = T("key_net"); msg.className = "msg err"; }
+}
+async function revalidatePro() {
+  const s = storedPro(); if (!s || !s.key) return;
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: s.key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (!(data && data.valid === true)) { clearPro(); state.PRO = false; refreshPro(); }
+    else { state.PRO = true; refreshPro(); }
+  } catch (err) { state.PRO = true; refreshPro(); /* offline grace: keep Pro until a check succeeds */ }
+}
+function needPro() { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); }
+function openCheckout(plan) {
+  const priceId = CONFIG.prices[plan]; if (!priceId) return;
+  if (!window.Paddle || CONFIG.paddleToken.indexOf("PASTE_") === 0) {
+    const m = $("proMsg"); if (m) { m.textContent = T("checkoutSoon"); m.className = "msg err"; } return;
+  }
+  Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
+}
+
+/* ================= meals & lists ================= */
+function renderMeals() {
+  const nav = $("meals"); nav.innerHTML = "";
+  MEALS.forEach(m => {
+    const b = document.createElement("button");
+    b.className = "meal" + (state.meal === m.id ? " on" : "");
+    b.dataset.meal = m.id;
+    b.innerHTML = mealName(m.id) + (m.free ? "" : ' <span class="tag">PRO</span>');
+    b.onclick = () => selectMeal(m.id);
+    nav.appendChild(b);
+  });
+}
+function selectMeal(id) {
+  if (!isFreeMeal(id) && !state.PRO) { needPro(); return; }
+  state.meal = id; store.set("eatmo_meal", id);
+  resetBall(); renderMeals(); renderDrawer(); renderHud();
+}
+function renderChips() {
+  const box = $("chips"); box.innerHTML = "";
+  curList().forEach((item, i) => {
+    const c = document.createElement("span"); c.className = "chip";
+    const b = document.createElement("b"); b.textContent = item;
+    const x = document.createElement("button"); x.textContent = "×"; x.setAttribute("aria-label", "Remove " + item);
+    x.onclick = () => { state.lists[state.meal].splice(i, 1); saveLists(); renderChips(); renderLimit(); renderHud(); toast(T("removed")); };
+    c.appendChild(b); c.appendChild(x); box.appendChild(c);
+  });
+  if (!curList().length) { const p = document.createElement("p"); p.style.cssText = "color:var(--muted);font-size:14px"; p.textContent = T("hintEmpty"); box.appendChild(p); }
+}
+function renderLimit() {
+  const n = curList().length;
+  $("limitLine").textContent = state.PRO ? T("limitPro")(n) : T("limitFree")(n, FREE_MAX);
+}
+function renderDrawer() {
+  $("drawerTitle").textContent = T("listTitle")(mealName(state.meal));
+  $("addInput").placeholder = T("addPh");
+  renderChips(); renderLimit();
+}
+function saveLists() { store.set("eatmo_lists_v1", state.lists); }
+function addItem(raw) {
+  const text = (raw || "").trim();
+  if (!text) { toast(T("empty")); return; }
+  if (curList().includes(text)) { toast(T("dup")); return; }
+  if (!state.PRO && curList().length >= FREE_MAX) { toast(T("full")); needPro(); return; }
+  state.lists[state.meal].push(text); saveLists();
+  renderChips(); renderLimit(); renderHud(); toast(T("added"));
+}
+function renderHud() {
+  $("hint").textContent = curList().length ? T("hint") : T("hintEmpty");
+  $("countline").textContent = `${mealName(state.meal)} · ${curList().length} ${state.lang === "zh" ? "項" : "items"} · ${ballName(state.ballId)}`;
+  const dots = $("dots").children;
+  for (let i = 0; i < dots.length; i++) dots[i].classList.toggle("hit", i < state.taps);
+}
+function applyI18n() {
+  document.documentElement.lang = state.lang === "zh" ? "zh-Hant" : "en";
+  $("brandSub").textContent = T("sub");
+  $("langBtn").textContent = state.lang === "zh" ? "EN" : "中";
+  $("addBtn").textContent = T("add");
+  $("resetList").textContent = T("reset");
+  $("drawerFoot").textContent = T("foot");
+  $("rackHint").textContent = T("rackHint");
+  $("rackUse").textContent = T("useBall");
+  $("rackClose").textContent = T("done");
+  $("resultTitle").textContent = T("resultTitle");
+  $("againBtn").textContent = T("again");
+  $("resultClose").textContent = T("close");
+  $("proBlurb").textContent = T("proBlurb");
+  $("fbTitle").textContent = T("fbTitle");
+  $("fbText").textContent = T("fbText");
+  $("fbDraw").textContent = T("fbDraw");
+  renderMeals(); renderDrawer(); renderHud(); renderRackLabel();
+}
+function applyTheme() {
+  document.documentElement.setAttribute("data-theme", state.theme);
+  store.set("eatmo_theme", state.theme);
+}
+function renderAll() { renderMeals(); renderDrawer(); renderHud(); renderRackLabel(); }
+
+/* ================= main 3D stage ================= */
+let renderer = null, scene = null, camera = null, clock = null;
+let ballGroup = null, ballMesh = null, coreMesh = null, innerCore = null, haloMesh = null, hlSprite = null, sparkles = null, coreLight = null;
+let crackGroup = null, shards = [], shakeT = 0, flashT = 0, webglOK = false;
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+
+function glassMaterial(tint) {
+  return new THREE.MeshPhysicalMaterial({
+    color: tint, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.34,
+    clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.FrontSide, depthWrite: false
+  });
+}
+function makeSparkles(count, radius) {
+  const pos = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const v = new THREE.Vector3().randomDirection().multiplyScalar(radius * (0.25 + Math.random() * 0.7));
+    pos.set([v.x, v.y, v.z], i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.PointsMaterial({ color: 0xffffff, size: 0.045, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+  return new THREE.Points(g, m);
+}
+function radialShadowTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const x = c.getContext("2d");
+  const g = x.createRadialGradient(128, 128, 10, 128, 128, 128);
+  g.addColorStop(0, "rgba(0,0,0,0.32)"); g.addColorStop(0.6, "rgba(0,0,0,0.12)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); return t;
+}
+function initStage() {
+  const canvas = $("stage");
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  } catch (e) { showFallback(); return; }
+  if (!renderer.getContext()) { showFallback(); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+  fitMainCamera();
+  clock = new THREE.Clock();
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(3, 5, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.5); rim.position.set(-4, 2, -3); scene.add(rim);
+  coreLight = new THREE.PointLight(0xffffff, 12, 8); coreLight.position.set(0, 0.6, 0.6); scene.add(coreLight);
+
+  ballGroup = new THREE.Group(); ballGroup.position.y = 0.55; scene.add(ballGroup);
+  const tint = ballDef(state.ballId).color;
+  ballMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), glassMaterial(tint));
+  ballGroup.add(ballMesh);
+  coreMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.52, 32, 32),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.6), transparent: true, opacity: 0.62, depthWrite: false })
+  );
+  ballGroup.add(coreMesh);
+  innerCore = new THREE.Mesh(
+    new THREE.SphereGeometry(0.26, 24, 24),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.8), transparent: true, opacity: 0.75, depthWrite: false })
+  );
+  ballGroup.add(innerCore);
+  haloMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1.07, 48, 48),
+    new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.07, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  ballGroup.add(haloMesh);
+  // soft specular bloom, kept out of the spinning group so it stays put
+  const hc = document.createElement("canvas"); hc.width = hc.height = 128;
+  const hx = hc.getContext("2d");
+  const hg = hx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  hg.addColorStop(0, "rgba(255,255,255,0.9)"); hg.addColorStop(0.5, "rgba(255,255,255,0.25)"); hg.addColorStop(1, "rgba(255,255,255,0)");
+  hx.fillStyle = hg; hx.fillRect(0, 0, 128, 128);
+  hlSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+  hlSprite.scale.set(1.1, 1.3, 1);
+  scene.add(hlSprite);
+  sparkles = makeSparkles(130, 0.9); ballGroup.add(sparkles);
+  crackGroup = new THREE.Group(); ballGroup.add(crackGroup);
+
+  // pedestal + shadow
+  const ped = new THREE.Group(); ped.position.y = -0.62; scene.add(ped);
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.28, 1.5, 0.26, 64),
+    new THREE.MeshStandardMaterial({ color: 0xb9b9b4, metalness: 0.7, roughness: 0.35 })
+  );
+  ped.add(base);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.28, 0.045, 16, 80),
+    new THREE.MeshStandardMaterial({ color: 0x8a867e, metalness: 0.8, roughness: 0.3 })
+  );
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.13; ped.add(ring);
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.6, 4.6),
+    new THREE.MeshBasicMaterial({ map: radialShadowTexture(), transparent: true, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.76; scene.add(shadow);
+
+  canvas.addEventListener("pointerdown", onStageTap);
+  window.addEventListener("resize", onResize);
+  webglOK = true;
+  renderer.setAnimationLoop(animate);
+}
+function fitMainCamera() {
+  const aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = aspect;
+  // portrait phones: pull back so the ball + pedestal fit the narrow width
+  const d = Math.max(6.4, 4.6 / aspect);
+  camera.position.set(0, 1.1, d);
+  camera.lookAt(0, 0.35, 0);
+  camera.updateProjectionMatrix();
+}
+function onResize() {
+  if (!renderer) return;
+  fitMainCamera();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (rackRenderer) { fitRackCamera(); }
+}
+function onStageTap(ev) {
+  if (state.exploded) return;
+  const r = $("stage").getBoundingClientRect();
+  pointerNDC.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObject(ballMesh, false);
+  if (hits.length) tapBall(hits[0].point.clone().normalize());
+}
+function animate() {
+  const t = clock.getElapsedTime();
+  if (ballGroup.visible) {
+    ballGroup.position.y = 0.55 + Math.sin(t * 0.9) * 0.05;
+    ballGroup.rotation.y = t * 0.12;
+    if (shakeT > 0) {
+      shakeT -= 0.016;
+      ballGroup.position.x = (Math.random() - 0.5) * 0.05 * (shakeT / 0.15);
+      ballGroup.position.z = (Math.random() - 0.5) * 0.05 * (shakeT / 0.15);
+    } else { ballGroup.position.x = 0; ballGroup.position.z = 0; }
+    sparkles.rotation.y = -t * 0.25; sparkles.rotation.x = t * 0.08;
+    coreLight.intensity = 11 + Math.sin(t * 2.2) * 3 + (flashT > 0 ? flashT * 60 : 0);
+    if (hlSprite) { hlSprite.visible = true; hlSprite.position.set(ballGroup.position.x - 0.42, ballGroup.position.y + 0.52, 0.78); }
+  } else if (hlSprite) { hlSprite.visible = false; }
+  if (flashT > 0) flashT -= 0.016;
+  for (let i = shards.length - 1; i >= 0; i--) {
+    const s = shards[i];
+    s.life -= 0.016;
+    s.mesh.position.addScaledVector(s.vel, 0.016);
+    s.vel.y -= 5.5 * 0.016;
+    s.mesh.rotation.x += s.spin.x * 0.016; s.mesh.rotation.y += s.spin.y * 0.016;
+    const k = Math.max(0, Math.min(1, s.life / 0.45));
+    s.mesh.scale.setScalar(Math.max(0.001, k));
+    s.mesh.material.opacity = 0.85 * k;
+    if (s.life <= 0) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); shards.splice(i, 1); }
+  }
+  if (rackRenderer && $("rack").classList.contains("show")) {
+    rackGroup.rotation.y = Math.sin(t * 0.2) * 0.04;
+    rackRenderer.render(rackScene, rackCamera);
+  }
+  renderer.render(scene, camera);
+}
+
+/* ================= cracks & explosion ================= */
+function crackWalk(startDir, steps) {
+  const pts = [];
+  let dir = startDir.clone();
+  let tangent = new THREE.Vector3(0, 1, 0).cross(dir);
+  if (tangent.lengthSq() < 0.01) tangent = new THREE.Vector3(1, 0, 0).cross(dir);
+  tangent.normalize();
+  let pos = dir.clone().multiplyScalar(1.008);
+  pts.push(pos.clone());
+  let heading = Math.random() * Math.PI * 2;
+  for (let i = 0; i < steps; i++) {
+    heading += (Math.random() - 0.5) * 1.3;
+    const stepLen = 0.16 + Math.random() * 0.12;
+    const axis = new THREE.Vector3().crossVectors(dir, tangent).normalize();
+    const q = new THREE.Quaternion().setFromAxisAngle(axis, Math.cos(heading) * stepLen);
+    const q2 = new THREE.Quaternion().setFromAxisAngle(dir, Math.sin(heading) * stepLen);
+    dir = dir.clone().applyQuaternion(q).applyQuaternion(q2).normalize();
+    pos = dir.clone().multiplyScalar(1.008);
+    pts.push(pos.clone());
+  }
+  return pts;
+}
+function addCrackLine(points) {
+  const g = new THREE.BufferGeometry().setFromPoints(points);
+  const line = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x1c1c1e, transparent: true, opacity: 0.9 }));
+  crackGroup.add(line);
+}
+function addCracks(tapN, hitDir) {
+  const start = hitDir ? hitDir.clone() : new THREE.Vector3().randomDirection();
+  const main = crackWalk(start, 6 + Math.floor(Math.random() * 3));
+  addCrackLine(main); mirrorCrackToRack(main);
+  const branches = tapN >= 2 ? 2 : 1;
+  for (let b = 0; b < branches; b++) {
+    const p = main[2 + Math.floor(Math.random() * (main.length - 3))].clone().normalize();
+    const pts = crackWalk(p, 3 + Math.floor(Math.random() * 2));
+    addCrackLine(pts); mirrorCrackToRack(pts);
+  }
+  // darken the glass as it cracks
+  const k = 1 - tapN * 0.09;
+  ballMesh.material.opacity = 0.34 * k + 0.08;
+  coreMesh.material.opacity = 0.62 * k;
+  innerCore.material.opacity = 0.75 * k;
+}
+function pickItem() {
+  const list = curList();
+  return list[Math.floor(Math.random() * list.length)];
+}
+function tapBall(hitDir) {
+  if (state.exploded || !webglOK) return;
+  if (!curList().length) { toast(T("hintEmpty")); openDrawer(); return; }
+  state.taps++;
+  shakeT = 0.15;
+  if (state.taps < 5) { addCracks(state.taps, hitDir); renderHud(); return; }
+  state.exploded = true;
+  renderHud();
+  explode();
+}
+function explode() {
+  closeRack();
+  const tint = ballDef(state.ballId).color;
+  ballGroup.visible = false;
+  flashT = 0.5;
+  const center = new THREE.Vector3(0, 0.55, 0);
+  for (let i = 0; i < 38; i++) {
+    const size = 0.07 + Math.random() * 0.1;
+    const mesh = new THREE.Mesh(
+      new THREE.TetrahedronGeometry(size),
+      new THREE.MeshPhysicalMaterial({ color: tint, transparent: true, opacity: 0.85, roughness: 0.1, clearcoat: 1 })
+    );
+    mesh.position.copy(center).add(new THREE.Vector3().randomDirection().multiplyScalar(Math.random() * 0.5));
+    const vel = new THREE.Vector3().randomDirection().multiplyScalar(2 + Math.random() * 2.6);
+    vel.y = Math.abs(vel.y) * 0.9 + 1.2;
+    shards.push({ mesh, vel, spin: new THREE.Vector3(Math.random() * 9, Math.random() * 9, Math.random() * 9), life: 1.1 + Math.random() * 0.5 });
+    scene.add(mesh);
+  }
+  setTimeout(() => {
+    const item = pickItem();
+    $("resultItem").textContent = item;
+    $("resultMeta").textContent = T("resultMeta")(mealName(state.meal), ballName(state.ballId));
+    $("resultModal").classList.add("show");
+    confettiBurst();
+  }, 850);
+}
+function resetBall() {
+  state.taps = 0; state.exploded = false;
+  if (!webglOK) { renderHud(); return; }
+  while (crackGroup.children.length) {
+    const c = crackGroup.children.pop();
+    c.geometry.dispose(); c.material.dispose();
+  }
+  clearRackCracks();
+  const tint = ballDef(state.ballId).color;
+  ballMesh.material.color.setHex(tint);
+  ballMesh.material.opacity = 0.34;
+  coreMesh.material.color.copy(new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.6));
+  coreMesh.material.opacity = 0.62;
+  innerCore.material.color.copy(new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.8));
+  innerCore.material.opacity = 0.75;
+  haloMesh.material.color.setHex(tint);
+  coreLight.color.copy(new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.3));
+  ballGroup.visible = true;
+  renderHud();
+}
+function selectBall(id) {
+  if (!ballDef(id)) return;
+  const def = ballDef(id);
+  if (!def.free && !state.PRO) { needPro(); return; }
+  state.ballId = id; store.set("eatmo_ball", id);
+  resetBall(); renderHud(); renderRackLabel();
+}
+
+/* ================= confetti ================= */
+const confettiPieces = [];
+function confettiBurst() {
+  const cv = $("confetti"), ctx = cv.getContext("2d");
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  const colors = ["#f2b04d", "#e86a7a", "#7fc8a9", "#7aa5f2", "#b388e8", "#f5d76e", "#b98a2f"];
+  for (let i = 0; i < 130; i++) {
+    confettiPieces.push({
+      x: window.innerWidth / 2 + (Math.random() - 0.5) * 220, y: window.innerHeight / 2 - 40,
+      vx: (Math.random() - 0.5) * 9, vy: -4 - Math.random() * 8,
+      w: 6 + Math.random() * 6, h: 4 + Math.random() * 5, rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 0.3, color: colors[i % colors.length], life: 1
+    });
+  }
+  const start = performance.now();
+  (function tick(now) {
+    const el = (now - start) / 1000;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    let alive = false;
+    confettiPieces.forEach(p => {
+      p.vy += 0.22; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      if (p.y < cv.height + 30) alive = true;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, 1 - el / 2.6);
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    });
+    if (alive && el < 3) requestAnimationFrame(tick);
+    else { ctx.clearRect(0, 0, cv.width, cv.height); confettiPieces.length = 0; }
+  })(start);
+}
+
+/* ================= fallback (no WebGL) ================= */
+function showFallback() {
+  $("stage").style.display = "none";
+  $("fallback").style.display = "grid";
+  $("fbDraw").onclick = () => {
+    if (!curList().length) { $("fbResult").textContent = T("hintEmpty"); return; }
+    $("fbResult").textContent = T("picked") + "： " + pickItem();
+  };
+}
+
+/* ================= ball rack ================= */
+let rackRenderer = null, rackScene = null, rackCamera = null, rackGroup = null;
+let rackBalls = [], selRing = null, rackOffset = 0, rackOffsetClamp = 0.35, rackSelectedId = null, rackInitDone = false;
+const RACK_RODS = [{ R: 3.4, rodY: 1.9 }, { R: 3.0, rodY: 0.1 }];
+const RACK_ARC = 2.6;
+
+function rackBallPos(rodIdx, slot) {
+  const rod = RACK_RODS[rodIdx];
+  const th = (slot - 2.5) * 0.36 + rackOffset;
+  const theta = Math.max(-1.25, Math.min(1.25, th));
+  const px = rod.R * Math.sin(theta);
+  const py = rod.rodY - rod.R + rod.R * Math.cos(theta);
+  return { px, py, theta };
+}
+function initRack() {
+  if (rackInitDone) return;
+  const canvas = $("rackCanvas");
+  try { rackRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
+  catch (e) { return; }
+  rackRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  rackRenderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
+  rackScene = new THREE.Scene();
+  rackCamera = new THREE.PerspectiveCamera(40, (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight), 0.1, 100);
+  rackCamera.position.set(0, 0.7, 8);
+  rackCamera.lookAt(0, 0.2, 0);
+  rackScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+  const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(3, 5, 4); rackScene.add(key);
+  rackGroup = new THREE.Group(); rackScene.add(rackGroup);
+  // two arc rods
+  RACK_RODS.forEach(rod => {
+    const torus = new THREE.Mesh(
+      new THREE.TorusGeometry(rod.R, 0.05, 12, 80, RACK_ARC),
+      new THREE.MeshStandardMaterial({ color: 0x8a867e, metalness: 0.85, roughness: 0.3 })
+    );
+    torus.rotation.z = Math.PI / 2 - RACK_ARC / 2;
+    torus.position.set(0, rod.rodY - rod.R, 0);
+    rackGroup.add(torus);
+    // rod end caps
+    [-1, 1].forEach(s => {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 16), new THREE.MeshStandardMaterial({ color: 0xb98a2f, metalness: 0.7, roughness: 0.35 }));
+      const th = s * RACK_ARC / 2;
+      cap.position.set(rod.R * Math.sin(th), rod.rodY - rod.R + rod.R * Math.cos(th), 0);
+      rackGroup.add(cap);
+    });
+  });
+  // balls
+  BALLS.forEach((def, i) => {
+    const rodIdx = i % 2, slot = Math.floor(i / 2);
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.34, 48, 48), glassMaterial(def.color));
+    mesh.userData.ballId = def.id;
+    mesh.userData.rodIdx = rodIdx; mesh.userData.slot = slot;
+    const crackG = new THREE.Group(); crackG.scale.setScalar(0.345); mesh.add(crackG);
+    mesh.userData.crackGroup = crackG;
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 24),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(def.color).lerp(new THREE.Color(0xffffff), 0.6), transparent: true, opacity: 0.7, depthWrite: false }));
+    mesh.add(core);
+    const strGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.34, 0), new THREE.Vector3(0, 0.62, 0)]);
+    const str = new THREE.Line(strGeo, new THREE.LineBasicMaterial({ color: 0x8a867e, transparent: true, opacity: 0.85 }));
+    mesh.add(str);
+    rackGroup.add(mesh);
+    rackBalls.push(mesh);
+  });
+  selRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.46, 0.022, 12, 64),
+    new THREE.MeshBasicMaterial({ color: 0xb98a2f })
+  );
+  rackGroup.add(selRing);
+  layoutRack();
+  // drag + tap
+  let downX = 0, downY = 0, lastX = 0, dragging = false, moved = 0;
+  canvas.addEventListener("pointerdown", ev => {
+    downX = lastX = ev.clientX; downY = ev.clientY; dragging = true; moved = 0;
+    canvas.classList.add("dragging"); canvas.setPointerCapture(ev.pointerId);
+  });
+  canvas.addEventListener("pointermove", ev => {
+    if (!dragging) return;
+    const dx = ev.clientX - lastX; lastX = ev.clientX;
+    moved += Math.abs(dx);
+    if (Math.abs(ev.clientX - downX) > 4) {
+      rackOffset = Math.max(-rackOffsetClamp, Math.min(rackOffsetClamp, rackOffset + dx * 0.0016));
+      layoutRack();
+    }
+  });
+  canvas.addEventListener("pointerup", ev => {
+    dragging = false; canvas.classList.remove("dragging");
+    if (moved > 8 || Math.abs(ev.clientX - downX) > 8) return;
+    const r = canvas.getBoundingClientRect();
+    pointerNDC.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(pointerNDC, rackCamera);
+    const hits = raycaster.intersectObjects(rackBalls, false);
+    if (hits.length) onRackBallTap(hits[0].object.userData.ballId);
+  });
+  rackInitDone = true;
+}
+function fitRackCamera() {
+  const rc = $("rackCanvas");
+  const w = rc.clientWidth || window.innerWidth, h = rc.clientHeight || window.innerHeight;
+  const aspect = w / h;
+  rackRenderer.setSize(w, h);
+  rackCamera.aspect = aspect;
+  // portrait: pull back a little and let the drag range reach every ball
+  rackCamera.position.set(0, 0.7, aspect < 0.8 ? 9.5 : 8);
+  rackCamera.lookAt(0, 0.2, 0);
+  rackCamera.updateProjectionMatrix();
+  rackOffsetClamp = aspect < 0.8 ? 1.0 : 0.35;
+  rackOffset = Math.max(-rackOffsetClamp, Math.min(rackOffsetClamp, rackOffset));
+  layoutRack();
+}
+function layoutRack() {
+  rackBalls.forEach(mesh => {
+    const { px, py } = rackBallPos(mesh.userData.rodIdx, mesh.userData.slot);
+    mesh.position.set(px, py - 0.62, 0);
+  });
+  const sel = rackBalls.find(m => m.userData.ballId === (rackSelectedId || state.ballId));
+  if (sel && selRing) selRing.position.copy(sel.position);
+}
+function clearRackCracks() {
+  rackBalls.forEach(m => {
+    const g = m.userData.crackGroup;
+    while (g.children.length) { const c = g.children.pop(); c.geometry.dispose(); c.material.dispose(); }
+  });
+}
+function mirrorCrackToRack(points) {
+  if (!rackInitDone) return;
+  const sel = rackBalls.find(m => m.userData.ballId === state.ballId);
+  if (!sel) return;
+  const g = new THREE.BufferGeometry().setFromPoints(points);
+  sel.userData.crackGroup.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x1c1c1e, transparent: true, opacity: 0.9 })));
+}
+function renderRackLabel() {
+  const id = rackSelectedId || state.ballId;
+  const def = ballDef(id);
+  const el = $("rackName");
+  const tag = def.free ? T("freeTag") : T("proTag");
+  const taps = (id === state.ballId && state.taps > 0 && !state.exploded) ? ` · ${state.taps}/5` : "";
+  el.innerHTML = `<b></b><span></span>`;
+  el.querySelector("b").textContent = ballName(id) + taps;
+  el.querySelector("span").textContent = `${tag} · ${def.free ? T("ballBlurb").free : T("ballBlurb").pro}`;
+}
+function onRackBallTap(id) {
+  rackSelectedId = id;
+  layoutRack(); renderRackLabel();
+  if (id === state.ballId) {
+    // tapping the chosen ball again cracks it
+    tapBall(null);
+    renderRackLabel();
+    if (state.exploded) closeRack();
+    return;
+  }
+  selectBall(id);
+  renderRackLabel();
+}
+function openRack() {
+  rackSelectedId = state.ballId;
+  initRack();
+  if (!rackRenderer) { toast(T("fbTitle")); return; }
+  fitRackCamera();
+  renderRackLabel();
+  $("rack").classList.add("show");
+}
+function closeRack() { $("rack").classList.remove("show"); }
+
+/* ================= drawer & wiring ================= */
+function openDrawer() { renderDrawer(); $("drawer").classList.add("show"); $("scrim").classList.add("show"); }
+function closeDrawer() { $("drawer").classList.remove("show"); $("scrim").classList.remove("show"); }
+
+$("menuBtn").onclick = openDrawer;
+$("drawerClose").onclick = closeDrawer;
+$("scrim").onclick = closeDrawer;
+$("addBtn").onclick = () => { addItem($("addInput").value); $("addInput").value = ""; $("addInput").focus(); };
+$("addInput").addEventListener("keydown", ev => { if (ev.key === "Enter") { addItem(ev.target.value); ev.target.value = ""; } });
+$("resetList").onclick = () => {
+  state.lists[state.meal] = JSON.parse(JSON.stringify(DEFAULTS[state.lang][state.meal]));
+  saveLists(); renderChips(); renderLimit(); renderHud(); toast(T("resetDone"));
+};
+$("langBtn").onclick = () => { state.lang = state.lang === "zh" ? "en" : "zh"; store.set("eatmo_lang", state.lang); applyI18n(); };
+$("themeBtn").onclick = () => {
+  const order = ["white", "silver", "black"];
+  state.theme = order[(order.indexOf(state.theme) + 1) % order.length];
+  applyTheme();
+};
+$("ballBtn").onclick = openRack;
+$("rackClose").onclick = closeRack;
+$("rackUse").onclick = () => { if (rackSelectedId) selectBall(rackSelectedId); closeRack(); };
+$("proBtn").onclick = () => { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); };
+$("proClose").onclick = () => $("proModal").classList.remove("show");
+$("validateKeyBtn").onclick = validateKey;
+$("proKeyIn").addEventListener("keydown", ev => { if (ev.key === "Enter") validateKey(); });
+document.querySelectorAll(".plan button").forEach(b => b.onclick = () => openCheckout(b.dataset.plan));
+$("againBtn").onclick = () => { $("resultModal").classList.remove("show"); resetBall(); };
+$("resultClose").onclick = () => { $("resultModal").classList.remove("show"); resetBall(); };
+
+/* ================= init ================= */
+applyTheme();
+applyI18n();
+initStage();
+revalidatePro();
+renderAll();
+
+/* test hooks (not part of the UI) */
+window.__eatmo = {
+  state, MEALS, BALLS,
+  tap: () => tapBall(null),
+  selectMeal, selectBall, addItem, resetBall, openRack,
+  webgl: () => webglOK,
+  ballVisible: () => !!(ballGroup && ballGroup.visible),
+  crackCount: () => (crackGroup ? crackGroup.children.length : 0),
+  rackBallCount: () => rackBalls.length,
+  rackBallScreen: (id) => {
+    if (!rackInitDone) return null;
+    const m = rackBalls.find(b => b.userData.ballId === id);
+    if (!m) return null;
+    const v = new THREE.Vector3(); m.getWorldPosition(v); v.project(rackCamera);
+    const r = $("rackCanvas").getBoundingClientRect();
+    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+  },
+  shards: () => shards.length
+};
+</script>
+</body>
+</html>
