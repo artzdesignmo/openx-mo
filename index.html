@@ -124,11 +124,11 @@ body.grid-mode #dots{display:none}
 .fav svg{width:18px;height:18px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
 .fav.on{color:#e5484d}
 .fav.on svg{fill:currentColor}
-/* grid view: heart only on hover — faved hearts always show;
+/* hearts reveal on hover (grid + fan) — faved hearts always show;
    touch devices have no hover, so hearts stay visible there */
-.gcell .fav{opacity:0;transition:opacity .2s,transform .15s}
-.gcell:hover .fav,.gcell .fav:focus-visible,.gcell .fav.on{opacity:1}
-@media (hover:none){.gcell .fav{opacity:1}}
+.gcell .fav,.scard .fav{opacity:0;transition:opacity .2s,transform .15s}
+.gcell:hover .fav,.scard:hover .fav,.gcell .fav:focus-visible,.scard .fav:focus-visible,.gcell .fav.on,.scard .fav.on{opacity:1}
+@media (hover:none){.gcell .fav,.scard .fav{opacity:1}}
 .empty{grid-column:1/-1;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--muted);font-size:14px;line-height:1.8;padding:20px}
 .strip .empty{position:absolute;inset:0;min-height:0}
 /* Pro unlock modal */
@@ -775,6 +775,20 @@ strip.addEventListener('wheel',function(e){
     wheelT=setTimeout(function(){go(Math.round(pos));},140);
   }
 },{passive:false});
+/* fan auto-drift: slow right-to-left, pauses on hover/drag/off-screen/modal/menu */
+var autoPaused=false;
+function autoStep(){
+  if(autoPaused||dragging||document.hidden)return;
+  if(proModal.classList.contains('open')||menuPanel.classList.contains('open'))return;
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var r=strip.getBoundingClientRect();
+  if(r.bottom<=0||r.top>=innerHeight)return;
+  if(!cards.length)return;
+  go(Math.round(pos)+1);
+}
+strip.addEventListener('pointerenter',function(){autoPaused=true;});
+strip.addEventListener('pointerleave',function(){autoPaused=false;});
+setInterval(autoStep,4000);
 addEventListener('resize',function(){P=params();layout(true);});
 
 var menuPanel=document.getElementById('menuPanel'),menuBtn=document.getElementById('menuBtn');
