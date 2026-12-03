@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="silver">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Todo Mo — Falling Todo Studio | OpenX</title>
+<meta name="description" content="A todo list with weight. Add a task, watch it drop from the sky and pile up on the floor. Drag a task into the bin to delete it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#EAEDEF;--panel:#F6F8F9;--panel2:#fff;--ink:#1c1c1e;--muted:#6b6f73;--line:#D5D9DC;--accent:#8a867e;--gold:#b98a2f;--red:#c0392b;--green:#2e7d4f;--shadow:0 10px 40px rgba(0,0,0,.14)}
+html[data-theme="white"]{--bg:#fff;--panel:#f6f6f6;--panel2:#fff;--ink:#1c1c1e;--muted:#6b6f73;--line:#e2e2e2;--accent:#8a867e}
+html[data-theme="black"]{--bg:#131315;--panel:#1e1e21;--panel2:#232327;--ink:#f2f2f2;--muted:#9a9aa0;--line:#2c2c30;--accent:#a8a49c;--shadow:0 10px 40px rgba(0,0,0,.5)}
+html,body{height:100%}
+body{font-family:"Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,.dela{font-family:"Dela Gothic One","Noto Sans TC",sans-serif;font-weight:400}
+button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font-family:inherit;color:inherit}
+/* ---------- stage ---------- */
+#stage{position:fixed;inset:0;overflow:hidden}
+#field{position:absolute;inset:0;overflow:hidden}
+#floor{position:absolute;left:0;right:0;bottom:112px;height:2px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.18) 12%,rgba(0,0,0,.18) 88%,transparent)}
+#floor::after{content:"";position:absolute;left:0;right:0;top:2px;height:26px;background:linear-gradient(180deg,rgba(0,0,0,.05),transparent)}
+#empty{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;color:var(--muted);pointer-events:none;width:min(88vw,480px)}
+#empty .big{font-size:26px;color:var(--ink);margin-bottom:8px}
+#empty p{font-size:14px;line-height:1.7}
+/* ---------- falling todos ---------- */
+.todo{position:absolute;left:0;top:0;will-change:transform;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.todo.dragging{cursor:grabbing;z-index:30}
+.todo.dragging .shape{filter:drop-shadow(0 18px 22px rgba(0,0,0,.35));transform:scale(1.06)}
+.todo.dying{transition:transform .25s ease-in,opacity .25s ease-in;pointer-events:none}
+.todo .shape{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;filter:drop-shadow(0 8px 12px rgba(0,0,0,.22));transition:filter .15s,transform .15s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.todo .shape.sq{border-radius:18px}
+.todo .shape.ci{border-radius:50%}
+.todo .shape.tr{clip-path:polygon(50% 0%,0% 100%,100% 100%)}
+.todo .shape.di{clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%)}
+.todo .shape.hx{clip-path:polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%)}
+.todo .shape.st{clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.shapeText{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:82%;pointer-events:none}
+.shape.tr .shapeText{padding-top:34%;max-width:64%}
+.shape.st .shapeText{max-width:52%;gap:2px}
+.shape.di .shapeText{max-width:62%}
+.tTitle{font-weight:700;line-height:1.25;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.todo.done .tTitle{text-decoration:line-through}
+.tDate{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.72);color:#1c1c1e;white-space:nowrap}
+.tDate.overdue{background:var(--red);color:#fff}
+.infoBtn{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;background:#fff;color:#1c1c1e;border:1px solid var(--line);font-size:14px;font-weight:700;font-style:italic;font-family:Georgia,serif;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:2;cursor:pointer}
+.doneBadge{position:absolute;top:-7px;left:-7px;width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;font-size:15px;font-weight:700;display:none;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:2}
+.todo.done{opacity:.55}
+.todo.done .doneBadge{display:grid}
+/* ---------- header ---------- */
+header{position:fixed;top:0;left:0;right:0;z-index:45;display:flex;align-items:center;gap:10px;padding:12px 16px;pointer-events:none}
+header>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand h1{font-size:22px;letter-spacing:.5px;white-space:nowrap}
+.brand small{display:block;font-size:11px;color:var(--muted);letter-spacing:.4px;white-space:nowrap}
+#counter{font-size:12px;color:var(--muted);white-space:nowrap;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:5px 10px}
+.iconbtn{width:38px;height:38px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.06);font-weight:700;font-size:14px}
+.iconbtn svg{width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn:hover{border-color:var(--accent)}
+.spacer{flex:1}
+.probtn{height:38px;padding:0 14px;border-radius:19px;background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;letter-spacing:.5px;flex:none}
+.probtn.on{background:var(--gold);color:#fff}
+.coffee{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none}
+.coffee svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* ---------- drawer ---------- */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:46;opacity:0;pointer-events:none;transition:opacity .25s}
+#scrim.show{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(360px,92vw);background:var(--panel);border-right:1px solid var(--line);z-index:47;transform:translateX(-102%);transition:transform .28s ease;display:flex;flex-direction:column}
+#drawer.show{transform:none}
+#drawer header{position:static;pointer-events:auto;padding:16px 16px 8px}
+#drawer header h2{font-size:18px}
+#drawer .body{flex:1;overflow-y:auto;padding:8px 16px 16px}
+#drawer .foot{padding:12px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.6}
+.field{margin:12px 0}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.field label .req{color:var(--red)}
+.field input[type=text],.field input[type=date],.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);padding:10px 12px;font-size:14px;outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--accent)}
+.field textarea{min-height:74px;resize:vertical}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:14px;font-weight:700}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.optgrid{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:8px 10px;font-size:13px;display:flex;align-items:center;gap:7px}
+.opt.on{border-color:var(--ink);box-shadow:0 0 0 2px rgba(0,0,0,.12)}
+.opt .sw{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.15);flex:none}
+.opt .mini{width:22px;height:22px;flex:none}
+.opt.locked{opacity:.55}
+.opt .lock{position:absolute;top:-6px;right:-4px;font-size:11px;background:var(--panel);border:1px solid var(--line);border-radius:50%;width:18px;height:18px;display:grid;place-items:center}
+.btn{height:42px;padding:0 18px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{height:34px;padding:0 12px;font-size:13px;width:auto}
+.btn.danger{background:var(--red);color:#fff}
+.rowbtns{display:flex;gap:10px;margin-top:12px}
+.rowbtns .btn{flex:1}
+.linkrow{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap}
+.linklike{color:var(--gold);text-decoration:underline;text-underline-offset:2px;font-size:13px}
+.hintline{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}
+.limitline{font-size:12px;color:var(--muted);margin:10px 0 4px}
+/* ---------- trash ---------- */
+#trash{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;width:112px;text-align:center;transition:transform .18s ease;pointer-events:none}
+#trash svg{width:100%;height:auto;display:block;overflow:visible}
+#trash .lid{transform-origin:30px 24px;transition:transform .2s ease;transform-box:view-box}
+#trash .binBody,#trash .rim{stroke:var(--accent);fill:var(--panel);stroke-width:3;stroke-linejoin:round}
+#trash .rib{stroke:var(--accent);stroke-width:2.4;stroke-linecap:round}
+#trash .lid rect{fill:var(--panel);stroke:var(--accent);stroke-width:3}
+#trashLabel{font-size:12px;color:var(--muted);margin-top:2px}
+#trash.active{transform:scale(1.05)}
+#trash.active .binBody,#trash.active .rim{stroke-width:3.6}
+#trash.hot{transform:scale(1.08)}
+#trash.hot .lid{transform:rotate(-32deg)}
+#trash.hot .binBody,#trash.hot .rim{stroke:var(--red)}
+#trash.hot .rib{stroke:var(--red)}
+#trash.hot #trashLabel{color:var(--red);font-weight:700}
+/* ---------- modals ---------- */
+.modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.4)}
+.modal.show{display:grid}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);width:min(460px,94vw);max-height:88vh;overflow-y:auto;padding:24px}
+.sheet h2{font-size:20px;margin-bottom:6px}
+.sheet p{color:var(--muted);font-size:14px;line-height:1.7}
+.sheet .meta{font-size:13px;color:var(--muted);margin:10px 0}
+.sheet .content{white-space:pre-wrap;font-size:15px;line-height:1.7;margin:10px 0;word-break:break-word}
+.passrow{display:flex;gap:8px;margin:16px 0 8px}
+.passrow input{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);padding:0 12px;font-size:14px;outline:none}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.plan{border:1px solid var(--line);border-radius:12px;padding:12px 6px;background:var(--panel2);text-align:center}
+.plan b{display:block;font-size:15px}
+.plan span{font-size:12px;color:var(--muted)}
+.plan button{margin-top:8px;width:100%}
+.msg{font-size:13px;min-height:20px;margin-top:6px;text-align:center}
+.msg.ok{color:var(--green)}
+.msg.err{color:var(--red)}
+.prolist{margin:12px 0 4px;padding-left:20px;font-size:14px;line-height:1.9;color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(8px);z-index:60;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:88vw;text-align:center;display:flex;gap:14px;align-items:center}
+#toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+#toast button{color:#f5d76e;font-weight:700;font-size:14px}
+@media (max-width:640px){
+  header{padding:10px;gap:6px}
+  .iconbtn{width:34px;height:34px;font-size:13px}
+  .iconbtn svg{width:18px;height:18px}
+  .coffee{width:34px;height:34px}
+  .probtn{height:34px;padding:0 10px;font-size:12px}
+  .brand h1{font-size:16px}
+  .brand small{display:none}
+  #counter{display:none}
+  #drawer{width:100vw}
+  #floor{bottom:96px}
+  #trash{width:76px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom))}
+  #empty .big{font-size:21px}
+  .plans{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="field"></div>
+  <div id="floor"></div>
+  <div id="empty"><div class="big dela" id="emptyTitle">Nothing here yet</div><p id="emptyText">Tap ☰ and drop your first task — it falls from the sky and lands on the floor.</p></div>
+</div>
+
+<header>
+  <button class="iconbtn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="brand"><div><h1>Todo Mo</h1><small id="brandSub">Tasks with weight</small></div></div>
+  <span id="counter"></span>
+  <div class="spacer"></div>
+  <button class="iconbtn" id="langBtn" aria-label="Language">中</button>
+  <button class="iconbtn" id="themeBtn" aria-label="Theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  <button class="probtn" id="proBtn">Pro</button>
+  <a class="coffee" href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener" aria-label="Buy me a coffee"><svg viewBox="0 0 24 24"><path d="M17 9h1.5a3.5 3.5 0 0 1 0 7H17M5 9h12v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9z"/><path d="M7 5.5c0-1 .8-1 .8-2M11 5.5c0-1 .8-1 .8-2"/></svg></a>
+</header>
+
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Add a todo">
+  <header><h2 class="dela" id="drawerTitle">Add a todo</h2><div class="spacer"></div>
+    <button class="iconbtn" id="drawerClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="body">
+    <div class="limitline" id="limitLine"></div>
+    <div class="field"><label id="lbTitle">Title <span class="req">*</span></label><input type="text" id="fTitle" maxlength="60" placeholder="Buy milk"></div>
+    <div class="field"><label id="lbContent">Content</label><textarea id="fContent" maxlength="500" placeholder="Details, notes, links…"></textarea></div>
+    <div class="field"><label id="lbDate">Date</label><input type="date" id="fDate"></div>
+    <div class="field"><label id="lbSize">Size</label><div class="seg" id="sizeSeg"></div></div>
+    <div class="field"><label id="lbShape">Shape</label><div class="optgrid" id="shapeGrid"></div></div>
+    <div class="field"><label id="lbColour">Colour</label><div class="optgrid" id="colourGrid"></div></div>
+    <button class="btn" id="addBtn">Drop it ↓</button>
+    <p class="hintline" id="drawerHint">New tasks drop from the top of the screen and pile up on the floor. Drag one into the bin to delete it — tap ⓘ on a task to see its details.</p>
+    <div class="linkrow">
+      <button class="linklike" id="clearDoneBtn">Clear done</button>
+      <button class="linklike" id="exportBtn">Export JSON · Pro</button>
+      <button class="linklike" id="importBtn">Import JSON · Pro</button>
+      <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+    </div>
+  </div>
+  <div class="foot" id="drawerFoot">Your tasks live only in this browser. Nothing is uploaded.</div>
+</aside>
+
+<div id="trash" aria-label="Trash bin">
+  <svg viewBox="0 0 120 118" aria-hidden="true">
+    <g class="lid"><rect x="52" y="8" width="16" height="9" rx="3"/><rect x="22" y="17" width="76" height="10" rx="5"/></g>
+    <rect class="rim" x="18" y="30" width="84" height="10" rx="4"/>
+    <path class="binBody" d="M24 42 L96 42 L88 102 Q87 110 79 110 L41 110 Q33 110 32 102 Z"/>
+    <line class="rib" x1="45" y1="52" x2="47" y2="98"/>
+    <line class="rib" x1="60" y1="52" x2="60" y2="98"/>
+    <line class="rib" x1="75" y1="52" x2="73" y2="98"/>
+  </svg>
+  <div id="trashLabel">Trash</div>
+</div>
+
+<div class="modal" id="detailModal"><div class="sheet">
+  <h2 class="dela" id="dTitle">—</h2>
+  <div class="meta" id="dMeta"></div>
+  <div class="content" id="dContent"></div>
+  <div id="dView">
+    <div class="rowbtns"><button class="btn" id="dEditBtn">Edit</button><button class="btn ghost" id="dDoneBtn">Mark done</button></div>
+    <div class="rowbtns"><button class="btn danger" id="dDeleteBtn">Delete</button><button class="btn ghost" id="dCloseBtn">Close</button></div>
+  </div>
+  <div id="dEdit" style="display:none">
+    <div class="field"><label id="lbETitle">Title <span class="req">*</span></label><input type="text" id="mTitle" maxlength="60"></div>
+    <div class="field"><label id="lbEContent">Content</label><textarea id="mContent" maxlength="500"></textarea></div>
+    <div class="field"><label id="lbEDate">Date</label><input type="date" id="mDate"></div>
+    <div class="field"><label id="lbESize">Size</label><div class="seg" id="mSizeSeg"></div></div>
+    <div class="field"><label id="lbEShape">Shape</label><div class="optgrid" id="mShapeGrid"></div></div>
+    <div class="field"><label id="lbEColour">Colour</label><div class="optgrid" id="mColourGrid"></div></div>
+    <div class="rowbtns"><button class="btn" id="dSaveBtn">Save</button><button class="btn ghost" id="dCancelBtn">Cancel</button></div>
+  </div>
+</div></div>
+
+<div class="modal" id="proModal"><div class="sheet">
+  <h2 class="dela">OpenX Pro</h2>
+  <p id="proBlurb">Pro unlocks unlimited tasks, all 6 shapes, all 10 colours, large size and JSON export / import.</p>
+  <ul class="prolist" id="proList"></ul>
+  <div class="passrow"><input type="text" id="proKeyIn" placeholder="Paste your license key" autocomplete="off"><button class="btn small" id="validateKeyBtn">Validate</button></div>
+  <div class="msg" id="proMsg"></div>
+  <div class="plans">
+    <div class="plan"><b id="planMName">Monthly</b><span>US$9.99 / mo</span><button class="btn small" data-plan="monthly">Buy</button></div>
+    <div class="plan"><b id="planYName">Yearly</b><span>US$88 / yr</span><button class="btn small" data-plan="yearly">Buy</button></div>
+    <div class="plan"><b id="planLName">Lifetime</b><span>US$166 once</span><button class="btn small" data-plan="lifetime">Buy</button></div>
+  </div>
+  <div class="rowbtns"><button class="btn ghost" id="proClose">Close</button></div>
+</div></div>
+
+<div id="toast"><span id="toastText"></span><button id="toastAction" style="display:none">Undo</button></div>
+
+<script>
+/* ================= config ================= */
+const $ = id => document.getElementById(id);
+const FREE_MAX = 6;
+const FREE_SHAPES = ["sq", "ci", "tr"];
+const FREE_COLOURS = 6;
+const CONFIG = {
+  validateUrl: "https://openx-mo.vercel.app/api/pro/validate",
+  paddleToken: "PASTE_PADDLE_CLIENT_TOKEN_HERE", /* live_… — Paddle Dashboard → Developer Tools → Authentication → Client-side token */
+  prices: { monthly: "pri_01m7kvp83vcm8er25hqqzey728", yearly: "pri_01m7kvmzv61za2am9qq5qnfp1e", lifetime: "pri_01m7kvkyw12hxegjqpkbawgcbf" }
+};
+if (window.Paddle && CONFIG.paddleToken.indexOf("PASTE_") !== 0) {
+  try { Paddle.Environment.set("production"); Paddle.Initialize({ token: CONFIG.paddleToken }); } catch (e) {}
+}
+const SHAPES = [
+  { id: "sq", en: "Square", zh: "方形" },
+  { id: "ci", en: "Circle", zh: "圓形" },
+  { id: "tr", en: "Triangle", zh: "三角形" },
+  { id: "di", en: "Diamond", zh: "菱形" },
+  { id: "hx", en: "Hexagon", zh: "六邊形" },
+  { id: "st", en: "Star", zh: "星形" }
+];
+const COLOURS = [
+  { c: "#E86A7A", ink: "#ffffff", en: "Coral", zh: "珊瑚" },
+  { c: "#F2B04D", ink: "#3d2b00", en: "Amber", zh: "琥珀" },
+  { c: "#F5D76E", ink: "#4a3800", en: "Gold", zh: "金黃" },
+  { c: "#7FC8A9", ink: "#123527", en: "Mint", zh: "薄荷" },
+  { c: "#7AA5F2", ink: "#ffffff", en: "Sky", zh: "天空" },
+  { c: "#B388E8", ink: "#ffffff", en: "Lavender", zh: "薰衣草" },
+  { c: "#F6C9D4", ink: "#5b2a37", en: "Rose", zh: "粉紅" },
+  { c: "#4FB3A9", ink: "#ffffff", en: "Teal", zh: "青綠" },
+  { c: "#8A867E", ink: "#ffffff", en: "Slate", zh: "銀灰" },
+  { c: "#33363B", ink: "#ffffff", en: "Ink", zh: "墨黑" }
+];
+const SIZES = ["S", "M", "L"];
+
+/* ================= i18n ================= */
+const I18N = {
+en: {
+  sub: "Tasks with weight", emptyTitle: "Nothing here yet",
+  emptyText: "Tap ☰ and drop your first task — it falls from the sky and lands on the floor.",
+  drawerTitle: "Add a todo", lbTitle: "Title", lbContent: "Content", lbDate: "Date", lbSize: "Size", lbShape: "Shape", lbColour: "Colour",
+  addPh: "Buy milk", contentPh: "Details, notes, links…", dropIt: "Drop it ↓",
+  hint: "New tasks drop from the top of the screen and pile up on the floor. Drag one into the bin to delete it — tap ⓘ on a task to see its details.",
+  foot: "Your tasks live only in this browser. Nothing is uploaded.",
+  clearDone: "Clear done", exportBtn: "Export JSON · Pro", importBtn: "Import JSON · Pro",
+  trash: "Trash", counter: (t, d) => `${t} todos · ${d} done`,
+  limitFree: (n, m) => `${n} / ${m} tasks — Pro unlocks unlimited`,
+  limitPro: n => `${n} tasks — Pro · unlimited`,
+  noDate: "No date", overdue: "Overdue",
+  added: "Dropped in", deleted: "Deleted", restored: "Restored", clearedDone: "Done tasks cleared",
+  done: "Marked done", undone: "Marked not done", emptyTitle2: "Type a title first",
+  full: "Free holds 6 tasks — go Pro for unlimited", needPro: "That is a Pro feature — unlock OpenX Pro to use it.",
+  undo: "Undo", edit: "Edit", save: "Save", cancel: "Cancel", deleteBtn: "Delete", close: "Close",
+  markDone: "Mark done", undoDone: "Undo done",
+  proBlurb: "Pro unlocks unlimited tasks, all 6 shapes, all 10 colours, large size and JSON export / import.",
+  proList: ["Unlimited tasks (free: 6)", "All 6 shapes — incl. Diamond, Hexagon, Star", "All 10 colours + large size", "JSON export / import"],
+  key_ok: "Pro unlocked — welcome aboard.", key_bad: "That key did not validate. Check it and try again.",
+  key_net: "Could not reach the license server. Check your connection and try again.",
+  key_saved: "Checking your key…", checkoutSoon: "Checkout is being connected — Pro keys are coming to Todo Mo.",
+  proActive: "Pro is active on this device.",
+  planM: "Monthly", planY: "Yearly", planL: "Lifetime", buy: "Buy", validate: "Validate",
+  keyPh: "Paste your license key", imported: "Imported", importBad: "That file is not a valid Todo Mo export.",
+  sizeS: "Small", sizeM: "Medium", sizeL: "Large"
+},
+zh: {
+  sub: "有重量嘅待辦事項", emptyTitle: "呢度暫時乜都冇",
+  emptyText: "撳 ☰ 新增第一項待辦 —— 佢會由天上跌落嚟，跌喺地板上面。",
+  drawerTitle: "新增待辦", lbTitle: "主標", lbContent: "內容", lbDate: "日期", lbSize: "大小", lbShape: "格式", lbColour: "顏色",
+  addPh: "買牛奶", contentPh: "詳情、備註、連結…", dropIt: "掉下來 ↓",
+  hint: "新待辦會由畫面頂部跌落嚟，喺地板上面堆埋一齊。拖入垃圾桶就可以刪除 —— 撳待辦上面嘅 ⓘ 睇詳情。",
+  foot: "你嘅待辦只會留喺呢個瀏覽器，唔會上傳。",
+  clearDone: "清除已完成", exportBtn: "匯出 JSON · Pro", importBtn: "匯入 JSON · Pro",
+  trash: "垃圾桶", counter: (t, d) => `${t} 項 · 已完成 ${d}`,
+  limitFree: (n, m) => `${n} / ${m} 項 —— Pro 解鎖無上限`,
+  limitPro: n => `${n} 項 —— Pro · 無上限`,
+  noDate: "冇日期", overdue: "已逾期",
+  added: "已經掉低", deleted: "已刪除", restored: "已還原", clearedDone: "已清除完成項目",
+  done: "已標示完成", undone: "已取消完成", emptyTitle2: "先打個標題",
+  full: "免費版最多 6 項 —— Pro 無上限", needPro: "呢個係 Pro 功能 —— 解鎖 OpenX Pro 先用得。",
+  undo: "還原", edit: "修改", save: "儲存", cancel: "取消", deleteBtn: "刪除", close: "關閉",
+  markDone: "標示完成", undoDone: "取消完成",
+  proBlurb: "Pro 解鎖無上限待辦、全部 6 種格式、全部 10 隻顏色、大尺寸，仲有 JSON 匯出／匯入。",
+  proList: ["無上限待辦（免費：6 項）", "全部 6 種格式 —— 包括菱形、六邊形、星形", "全部 10 隻顏色＋大尺寸", "JSON 匯出／匯入"],
+  key_ok: "Pro 已解鎖，歡迎加入。", key_bad: "呢條 key 驗證唔到，再檢查一次。",
+  key_net: "連唔到授權伺服器，檢查網絡再試一次。",
+  key_saved: "驗證緊你嘅 key…", checkoutSoon: "結帳接駁緊 —— Pro key 好快嚟到 Todo Mo。",
+  proActive: "呢部裝置已啟用 Pro。",
+  planM: "月費", planY: "年費", planL: "終身", buy: "購買", validate: "驗證",
+  keyPh: "貼上你嘅授權 key", imported: "已匯入", importBad: "呢個唔係有效嘅 Todo Mo 匯出檔。",
+  sizeS: "細", sizeM: "中", sizeL: "大"
+}};
+const T = k => I18N[state.lang][k];
+const shapeName = id => { const s = SHAPES.find(x => x.id === id); return s ? s[state.lang] : id; };
+const colourName = i => COLOURS[i] ? COLOURS[i][state.lang] : "";
+const sizeName = s => s === "S" ? T("sizeS") : s === "M" ? T("sizeM") : T("sizeL");
+
+/* ================= state ================= */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const state = {
+  lang: store.get("todomo_lang", "en") === "zh" ? "zh" : "en",
+  theme: ["white", "silver", "black"].includes(store.get("todomo_theme", "silver")) ? store.get("todomo_theme", "silver") : "silver",
+  PRO: false
+};
+let todos = [];
+let selSize = "M", selShape = "sq", selColour = 0;
+let editSize = "M", editShape = "sq", editColour = 0, detailId = null;
+let lastDeleted = null, dirty = false, saveTimer = null;
+const uid = () => "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const sizePx = s => { const m = window.innerWidth < 640; return s === "S" ? (m ? 96 : 112) : s === "M" ? (m ? 128 : 152) : (m ? 164 : 192); };
+const floorPad = () => window.innerWidth < 640 ? 96 : 112;
+const floorYFor = r => window.innerHeight - floorPad() - r;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const fmtDate = ds => { if (!ds) return ""; const p = ds.split("-"); return p.length === 3 ? p[1] + "/" + p[2] : ds; };
+const isOverdue = t => t.date && !t.done && t.date < todayStr();
+
+/* ================= toast ================= */
+let toastTimer = null;
+function toast(msg, actionLabel, onAction, ms) {
+  const el = $("toast"); $("toastText").textContent = msg;
+  const btn = $("toastAction");
+  if (actionLabel) { btn.style.display = ""; btn.textContent = actionLabel; btn.onclick = () => { el.classList.remove("show"); if (onAction) onAction(); }; }
+  else btn.style.display = "none";
+  el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), ms || 2200);
+}
+
+/* ================= Pro ================= */
+function storedPro() { const s = store.get("todomo_pro", null); return s && s.key ? s : null; }
+function savePro(k) { store.set("todomo_pro", { key: k, at: Date.now() }); }
+function clearPro() { try { localStorage.removeItem("todomo_pro"); } catch (e) {} }
+function refreshPro() {
+  $("proBtn").textContent = state.PRO ? "Pro ✓" : "Pro";
+  $("proBtn").classList.toggle("on", state.PRO);
+  const pm = $("proMsg"); if (state.PRO) pm.textContent = T("proActive");
+  renderLimit(); buildOptionGrids();
+}
+async function validateKey() {
+  const inp = $("proKeyIn"), msg = $("proMsg"), key = inp.value.trim();
+  if (!key) { msg.textContent = T("key_bad"); msg.className = "msg err"; return; }
+  msg.textContent = T("key_saved"); msg.className = "msg";
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (data && data.valid === true) {
+      savePro(key); state.PRO = true; refreshPro();
+      msg.textContent = T("key_ok"); msg.className = "msg ok";
+      setTimeout(() => $("proModal").classList.remove("show"), 900);
+    } else { msg.textContent = T("key_bad"); msg.className = "msg err"; }
+  } catch (err) { msg.textContent = T("key_net"); msg.className = "msg err"; }
+}
+async function revalidatePro() {
+  const s = storedPro(); if (!s || !s.key) return;
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: s.key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (!(data && data.valid === true)) { clearPro(); state.PRO = false; refreshPro(); }
+    else { state.PRO = true; refreshPro(); }
+  } catch (err) { state.PRO = true; refreshPro(); /* offline grace */ }
+}
+function needPro() { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); toast(T("needPro")); }
+function openCheckout(plan) {
+  const priceId = CONFIG.prices[plan]; if (!priceId) return;
+  if (!window.Paddle || CONFIG.paddleToken.indexOf("PASTE_") === 0) {
+    const m = $("proMsg"); if (m) { m.textContent = T("checkoutSoon"); m.className = "msg err"; } return;
+  }
+  Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
+}
+
+/* ================= option grids ================= */
+function shapeMini(id, colour) {
+  const c = colour || "#8a867e";
+  if (id === "sq") return `<span class="mini" style="background:${c};border-radius:4px"></span>`;
+  if (id === "ci") return `<span class="mini" style="background:${c};border-radius:50%"></span>`;
+  if (id === "tr") return `<span class="mini" style="background:${c};clip-path:polygon(50% 0%,0% 100%,100% 100%)"></span>`;
+  if (id === "di") return `<span class="mini" style="background:${c};clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%)"></span>`;
+  if (id === "hx") return `<span class="mini" style="background:${c};clip-path:polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%)"></span>`;
+  return `<span class="mini" style="background:${c};clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)"></span>`;
+}
+function buildSeg(el, selected, onPick, lockedFn) {
+  el.innerHTML = "";
+  SIZES.forEach(s => {
+    const locked = lockedFn && lockedFn("size", s);
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = sizeName(s) + " · " + s;
+    b.className = selected === s ? "on" : "";
+    if (locked) b.innerHTML += " 🔒";
+    b.onclick = () => { if (locked) { needPro(); return; } onPick(s); };
+    el.appendChild(b);
+  });
+}
+function buildShapeGrid(el, selected, onPick) {
+  el.innerHTML = "";
+  SHAPES.forEach(s => {
+    const locked = !state.PRO && !FREE_SHAPES.includes(s.id);
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt" + (selected === s.id ? " on" : "") + (locked ? " locked" : "");
+    b.innerHTML = shapeMini(s.id, locked ? "#b9b9b4" : COLOURS[selColour].c) + "<span>" + shapeName(s.id) + "</span>" + (locked ? '<span class="lock">🔒</span>' : "");
+    b.onclick = () => { if (locked) { needPro(); return; } onPick(s.id); };
+    el.appendChild(b);
+  });
+}
+function buildColourGrid(el, selected, onPick) {
+  el.innerHTML = "";
+  COLOURS.forEach((col, i) => {
+    const locked = !state.PRO && i >= FREE_COLOURS;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt" + (selected === i ? " on" : "") + (locked ? " locked" : "");
+    b.innerHTML = `<span class="sw" style="background:${col.c}"></span><span>${colourName(i)}</span>` + (locked ? '<span class="lock">🔒</span>' : "");
+    b.onclick = () => { if (locked) { needPro(); return; } onPick(i); };
+    el.appendChild(b);
+  });
+}
+function buildOptionGrids() {
+  buildSeg($("sizeSeg"), selSize, v => { selSize = v; buildOptionGrids(); }, (k, v) => !state.PRO && v === "L");
+  buildShapeGrid($("shapeGrid"), selShape, v => { selShape = v; buildOptionGrids(); });
+  buildColourGrid($("colourGrid"), selColour, v => { selColour = v; buildOptionGrids(); });
+  if (detailId) {
+    buildSeg($("mSizeSeg"), editSize, v => { editSize = v; buildOptionGrids(); }, (k, v) => !state.PRO && v === "L");
+    buildShapeGrid($("mShapeGrid"), editShape, v => { editShape = v; buildOptionGrids(); });
+    buildColourGrid($("mColourGrid"), editColour, v => { editColour = v; buildOptionGrids(); });
+  }
+}
+
+/* ================= persistence ================= */
+function saveTodos() {
+  store.set("todomo-v1", todos.map(t => ({ id: t.id, title: t.title, content: t.content, date: t.date, size: t.size, shape: t.shape, color: t.color, x: Math.round(t.x), y: Math.round(t.y), rot: +t.rot.toFixed(3), done: !!t.done })));
+  dirty = false;
+}
+function markDirty() { dirty = true; if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; if (dirty) saveTodos(); }, 500); }
+function loadTodos() {
+  const raw = store.get("todomo-v1", null);
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(r => r && typeof r.title === "string").map(r => ({
+    id: r.id || uid(), title: r.title, content: r.content || "", date: r.date || "",
+    size: SIZES.includes(r.size) ? r.size : "M",
+    shape: SHAPES.some(s => s.id === r.shape) ? r.shape : "sq",
+    color: Number.isInteger(r.color) && r.color >= 0 && r.color < COLOURS.length ? r.color : 0,
+    x: typeof r.x === "number" ? r.x : 0, y: typeof r.y === "number" ? r.y : -180,
+    rot: typeof r.rot === "number" ? r.rot : 0, done: !!r.done,
+    vx: 0, vy: 0, vr: 0, resting: false, born: 0, el: null
+  }));
+}
+
+/* ================= todo DOM ================= */
+const field = $("field");
+function renderTodoEl(t) {
+  const w = sizePx(t.size), col = COLOURS[t.color];
+  t.w = w; t.r = w / 2;
+  if (!t.el) {
+    const el = document.createElement("div");
+    el.className = "todo"; el.dataset.id = t.id;
+    el.innerHTML = `<div class="shape"><div class="shapeText"><div class="tTitle"></div><div class="tDate" style="display:none"></div></div></div><button class="infoBtn" aria-label="Details">i</button><div class="doneBadge">✓</div>`;
+    el.querySelector(".infoBtn").addEventListener("click", ev => { ev.stopPropagation(); openDetail(t.id); });
+    el.addEventListener("pointerdown", ev => startDrag(ev, t));
+    field.appendChild(el);
+    t.el = el;
+  }
+  const el = t.el;
+  el.style.width = w + "px"; el.style.height = w + "px";
+  const shape = el.querySelector(".shape");
+  shape.className = "shape " + t.shape;
+  shape.style.background = col.c;
+  const title = el.querySelector(".tTitle");
+  title.textContent = t.title;
+  title.style.color = col.ink;
+  const fs = t.size === "S" ? 15 : t.size === "M" ? 17 : 20;
+  title.style.fontSize = (t.shape === "st" ? fs * 0.85 : fs) + "px";
+  const dateEl = el.querySelector(".tDate");
+  if (t.date) {
+    dateEl.style.display = "";
+    dateEl.textContent = fmtDate(t.date) + (isOverdue(t) ? " · " + T("overdue") : "");
+    dateEl.classList.toggle("overdue", isOverdue(t));
+  } else dateEl.style.display = "none";
+  el.classList.toggle("done", !!t.done);
+  if (t.born > performance.now()) el.style.opacity = "0";
+}
+function placeEl(t) {
+  if (!t.el) return;
+  t.el.style.transform = `translate3d(${t.x - t.w / 2}px, ${t.y - t.w / 2}px, 0) rotate(${t.rot}rad)`;
+  if (t.born <= performance.now() && !t.el.classList.contains("dying")) t.el.style.opacity = "";
+}
+function updateCounter() {
+  const done = todos.filter(t => t.done).length;
+  $("counter").textContent = T("counter")(todos.length, done);
+  $("empty").style.display = todos.length ? "none" : "";
+}
+function renderLimit() {
+  $("limitLine").textContent = state.PRO ? T("limitPro")(todos.length) : T("limitFree")(todos.length, FREE_MAX);
+}
+
+/* ================= add / delete ================= */
+function addTodo(data, opts) {
+  opts = opts || {};
+  if (!state.PRO && todos.length >= FREE_MAX && !opts.force) { needPro(); return null; }
+  const w = sizePx(data.size);
+  const t = {
+    id: uid(), title: data.title, content: data.content || "", date: data.date || "",
+    size: data.size, shape: data.shape, color: data.color,
+    x: clamp(60 + Math.random() * Math.max(40, window.innerWidth - 120), w / 2 + 6, window.innerWidth - w / 2 - 6),
+    y: -180, rot: (Math.random() - 0.5) * 0.5,
+    vx: (Math.random() - 0.5) * 1.6, vy: 0, vr: 0, resting: false,
+    born: performance.now() + (opts.stagger || 0), done: !!data.done, el: null
+  };
+  todos.push(t);
+  renderTodoEl(t); placeEl(t);
+  updateCounter(); renderLimit(); saveTodos();
+  return t;
+}
+function removeTodoEl(t) { if (t.el) { t.el.remove(); t.el = null; } }
+function deleteTodo(id, animate) {
+  const i = todos.findIndex(t => t.id === id);
+  if (i < 0) return;
+  const t = todos[i];
+  lastDeleted = { todo: JSON.parse(JSON.stringify({ id: t.id, title: t.title, content: t.content, date: t.date, size: t.size, shape: t.shape, color: t.color, x: t.x, y: t.y, rot: t.rot, done: t.done })), index: i };
+  const finish = () => {
+    todos.splice(i, 1); removeTodoEl(t);
+    updateCounter(); renderLimit(); saveTodos();
+    toast(T("deleted"), T("undo"), () => restoreDeleted(), 5000);
+  };
+  if (animate && t.el) {
+    const bin = trashCenter();
+    t.el.classList.add("dying");
+    t.el.style.transform = `translate3d(${bin.x - t.w / 2}px, ${bin.y - t.w / 2}px, 0) rotate(${t.rot}rad) scale(0.2)`;
+    t.el.style.opacity = "0";
+    setTimeout(finish, 260);
+  } else finish();
+}
+function restoreDeleted() {
+  if (!lastDeleted) return;
+  const d = lastDeleted.todo;
+  const t = Object.assign({}, d, { vx: 0, vy: 0, vr: 0, resting: false, born: performance.now(), el: null });
+  todos.splice(Math.min(lastDeleted.index, todos.length), 0, t);
+  lastDeleted = null;
+  renderTodoEl(t); placeEl(t);
+  updateCounter(); renderLimit(); saveTodos();
+  toast(T("restored"));
+}
+
+/* ================= physics ================= */
+const G = 0.45;
+let lastTick = 0;
+function supportBelow(t) {
+  if (t.y >= floorYFor(t.r) - 1) return true;
+  return todos.some(o => o !== t && o.y > t.y && Math.abs(o.x - t.x) < (t.r + o.r) * 0.75 && (o.y - t.y) < (t.r + o.r) * 0.9);
+}
+function tick(ts) {
+  requestAnimationFrame(tick);
+  const dt = lastTick ? clamp((ts - lastTick) / 16.67, 0.2, 2) : 1;
+  lastTick = ts;
+  const now = performance.now();
+  for (const t of todos) {
+    if (!t.el || t.dragging || now < t.born) continue;
+    if (t.resting && !supportBelow(t)) t.resting = false;
+    if (!t.resting) t.vy += G * dt;
+    t.x += t.vx * dt; t.y += t.vy * dt;
+    const fy = floorYFor(t.r);
+    if (t.x < t.r + 4) { t.x = t.r + 4; t.vx = Math.abs(t.vx) * 0.45; }
+    if (t.x > window.innerWidth - t.r - 4) { t.x = window.innerWidth - t.r - 4; t.vx = -Math.abs(t.vx) * 0.45; }
+    if (t.y > fy) {
+      t.y = fy;
+      if (Math.abs(t.vy) > 4) t.vr = (Math.random() - 0.5) * 0.16;
+      t.vy = -t.vy * 0.42;
+      if (Math.abs(t.vy) < 1.4) { t.vy = 0; t.resting = true; markDirty(); }
+    }
+    if (t.resting) { t.vx *= 0.86; if (Math.abs(t.vx) < 0.05) t.vx = 0; t.rot += (0 - t.rot) * 0.1; t.vr *= 0.8; }
+    else { t.rot += t.vr * dt; t.vr *= 0.94; }
+    placeEl(t);
+  }
+  // circle-approx collisions: push apart, damp
+  for (let i = 0; i < todos.length; i++) {
+    const a = todos[i];
+    if (!a.el || a.dragging || now < a.born) continue;
+    for (let j = i + 1; j < todos.length; j++) {
+      const b = todos[j];
+      if (!b.el || b.dragging || now < b.born) continue;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const min = a.r + b.r - 2;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= min * min || d2 === 0) continue;
+      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+      const overlap = (min - d) / 2;
+      const aFree = !a.resting, bFree = !b.resting;
+      const aShare = aFree && bFree ? 0.5 : aFree ? 1 : 0;
+      const bShare = aFree && bFree ? 0.5 : bFree ? 1 : 0;
+      a.x -= nx * overlap * aShare * 2 * 0.5; a.y -= ny * overlap * aShare * 2 * 0.5;
+      b.x += nx * overlap * bShare * 2 * 0.5; b.y += ny * overlap * bShare * 2 * 0.5;
+      const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+      const vn = rvx * nx + rvy * ny;
+      if (vn < 0) {
+        const imp = -vn * 0.35;
+        a.vx -= nx * imp * aShare; a.vy -= ny * imp * aShare;
+        b.vx += nx * imp * bShare; b.vy += ny * imp * bShare;
+      }
+      if (a.resting && overlap > 1) a.resting = false;
+      if (b.resting && overlap > 1) b.resting = false;
+      placeEl(a); placeEl(b);
+    }
+  }
+}
+
+/* ================= drag & trash ================= */
+let dragMoved = false, dragT = null, dragPts = [];
+const trashEl = $("trash");
+function trashRect() { const r = trashEl.getBoundingClientRect(); return { x: r.left - 24, y: r.top - 24, w: r.width + 48, h: r.height + 48 }; }
+function trashCenter() { const r = trashEl.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+function overTrash(x, y) { const r = trashRect(); return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
+function startDrag(ev, t) {
+  if (ev.target.closest(".infoBtn")) return;
+  if (ev.button !== undefined && ev.button !== 0) return;
+  ev.preventDefault();
+  dragMoved = false; dragT = t; dragPts = [{ x: ev.clientX, y: ev.clientY, t: performance.now() }];
+  t.dragging = true; t.resting = false; t.vx = 0; t.vy = 0; t.vr = 0;
+  t.grabDX = ev.clientX - t.x; t.grabDY = ev.clientY - t.y;
+  t.el.classList.add("dragging");
+  trashEl.classList.add("active");
+  try { t.el.setPointerCapture(ev.pointerId); } catch (e) {}
+  window.addEventListener("pointermove", onDragMove);
+  window.addEventListener("pointerup", onDragEnd, { once: true });
+  window.addEventListener("pointercancel", onDragEnd, { once: true });
+}
+function onDragMove(ev) {
+  if (!dragT) return;
+  const t = dragT;
+  const px = ev.clientX - t.grabDX, py = ev.clientY - t.grabDY;
+  if (Math.abs(ev.clientX - dragPts[0].x) + Math.abs(ev.clientY - dragPts[0].y) > 6) dragMoved = true;
+  dragPts.push({ x: ev.clientX, y: ev.clientY, t: performance.now() });
+  if (dragPts.length > 6) dragPts.shift();
+  t.x = clamp(px, t.r + 2, window.innerWidth - t.r - 2);
+  t.y = clamp(py, t.r + 2, window.innerHeight - t.r - 2);
+  t.rot += (clamp(t.vx * 0.01, -0.2, 0.2) - t.rot) * 0.2;
+  trashEl.classList.toggle("hot", overTrash(ev.clientX, ev.clientY));
+  placeEl(t);
+}
+function onDragEnd(ev) {
+  window.removeEventListener("pointermove", onDragMove);
+  const t = dragT; dragT = null;
+  trashEl.classList.remove("active"); trashEl.classList.remove("hot");
+  if (!t) return;
+  t.dragging = false;
+  t.el.classList.remove("dragging");
+  const first = dragPts[0], last = dragPts[dragPts.length - 1];
+  const dtms = Math.max(16, last.t - first.t);
+  t.vx = clamp((last.x - first.x) / dtms * 16.7, -28, 28);
+  t.vy = clamp((last.y - first.y) / dtms * 16.7, -28, 28);
+  if (overTrash(ev.clientX, ev.clientY)) { deleteTodo(t.id, true); return; }
+  t.resting = false;
+  markDirty(); saveTodos();
+}
+
+/* ================= detail modal ================= */
+function openDetail(id) {
+  const t = todos.find(x => x.id === id); if (!t) return;
+  detailId = id;
+  editSize = t.size; editShape = t.shape; editColour = t.color;
+  $("dTitle").textContent = t.title;
+  $("dMeta").textContent = (t.date ? fmtDate(t.date) + (isOverdue(t) ? " · " + T("overdue") : "") + " · " : "") + sizeName(t.size) + " · " + shapeName(t.shape) + " · " + colourName(t.color);
+  $("dContent").textContent = t.content || "—";
+  $("dDoneBtn").textContent = t.done ? T("undoDone") : T("markDone");
+  $("dView").style.display = ""; $("dEdit").style.display = "none";
+  $("mTitle").value = t.title; $("mContent").value = t.content; $("mDate").value = t.date || "";
+  buildOptionGrids();
+  $("detailModal").classList.add("show");
+}
+function closeDetail() { $("detailModal").classList.remove("show"); detailId = null; }
+function saveEdit() {
+  const t = todos.find(x => x.id === detailId); if (!t) return;
+  const title = $("mTitle").value.trim();
+  if (!title) { toast(T("emptyTitle2")); return; }
+  t.title = title; t.content = $("mContent").value; t.date = $("mDate").value;
+  t.size = editSize; t.shape = editShape; t.color = editColour;
+  t.resting = false;
+  renderTodoEl(t); placeEl(t);
+  saveTodos(); closeDetail(); updateCounter();
+}
+
+/* ================= i18n apply ================= */
+function applyI18n() {
+  document.documentElement.lang = state.lang === "zh" ? "zh-Hant" : "en";
+  $("brandSub").textContent = T("sub");
+  $("langBtn").textContent = state.lang === "zh" ? "EN" : "中";
+  $("drawerTitle").textContent = T("drawerTitle");
+  $("lbTitle").firstChild.textContent = T("lbTitle") + " ";
+  $("lbContent").textContent = T("lbContent");
+  $("lbDate").textContent = T("lbDate");
+  $("lbSize").textContent = T("lbSize");
+  $("lbShape").textContent = T("lbShape");
+  $("lbColour").textContent = T("lbColour");
+  $("fTitle").placeholder = T("addPh");
+  $("fContent").placeholder = T("contentPh");
+  $("addBtn").textContent = T("dropIt");
+  $("drawerHint").textContent = T("hint");
+  $("drawerFoot").textContent = T("foot");
+  $("clearDoneBtn").textContent = T("clearDone");
+  $("exportBtn").textContent = T("exportBtn");
+  $("importBtn").textContent = T("importBtn");
+  $("trashLabel").textContent = " " + T("trash");
+  $("emptyTitle").textContent = T("emptyTitle");
+  $("emptyText").textContent = T("emptyText");
+  $("proBlurb").textContent = T("proBlurb");
+  $("proList").innerHTML = T("proList").map(x => `<li>${x}</li>`).join("");
+  $("proKeyIn").placeholder = T("keyPh");
+  $("validateKeyBtn").textContent = T("validate");
+  $("planMName").textContent = T("planM");
+  $("planYName").textContent = T("planY");
+  $("planLName").textContent = T("planL");
+  document.querySelectorAll("#proModal .plan button").forEach(b => b.textContent = T("buy"));
+  $("proClose").textContent = T("close");
+  $("dEditBtn").textContent = T("edit");
+  $("dDeleteBtn").textContent = T("deleteBtn");
+  $("dCloseBtn").textContent = T("close");
+  $("dSaveBtn").textContent = T("save");
+  $("dCancelBtn").textContent = T("cancel");
+  $("lbETitle").firstChild.textContent = T("lbTitle") + " ";
+  $("lbEContent").textContent = T("lbContent");
+  $("lbEDate").textContent = T("lbDate");
+  $("lbESize").textContent = T("lbSize");
+  $("lbEShape").textContent = T("lbShape");
+  $("lbEColour").textContent = T("lbColour");
+  buildOptionGrids(); updateCounter(); renderLimit();
+  todos.forEach(renderTodoEl);
+}
+function applyTheme() {
+  document.documentElement.setAttribute("data-theme", state.theme);
+  store.set("todomo_theme", state.theme);
+}
+
+/* ================= drawer ================= */
+function openDrawer() { $("drawer").classList.add("show"); $("scrim").classList.add("show"); }
+function closeDrawer() { $("drawer").classList.remove("show"); $("scrim").classList.remove("show"); }
+
+/* ================= export / import ================= */
+function exportJSON() {
+  if (!state.PRO) { needPro(); return; }
+  const data = todos.map(t => ({ title: t.title, content: t.content, date: t.date, size: t.size, shape: t.shape, color: t.color, done: t.done }));
+  const blob = new Blob([JSON.stringify({ app: "todo-mo", version: 1, todos: data }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "todomo-export.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function importJSON(file) {
+  if (!state.PRO) { needPro(); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const list = Array.isArray(data) ? data : data.todos;
+      if (!Array.isArray(list)) throw new Error("bad");
+      let added = 0;
+      for (const r of list) {
+        if (!r || typeof r.title !== "string" || !r.title.trim()) continue;
+        if (!state.PRO && todos.length >= FREE_MAX) break;
+        addTodo({
+          title: r.title.trim().slice(0, 60), content: typeof r.content === "string" ? r.content : "",
+          date: typeof r.date === "string" ? r.date : "",
+          size: SIZES.includes(r.size) ? r.size : "M",
+          shape: SHAPES.some(s => s.id === r.shape) ? r.shape : "sq",
+          color: Number.isInteger(r.color) && r.color >= 0 && r.color < COLOURS.length ? r.color : 0,
+          done: !!r.done
+        }, { stagger: added * 80 });
+        added++;
+      }
+      if (added) toast(T("imported") + " · " + added);
+      else toast(T("importBad"));
+    } catch (e) { toast(T("importBad")); }
+  };
+  reader.readAsText(file);
+}
+
+/* ================= wire up ================= */
+$("menuBtn").onclick = openDrawer;
+$("drawerClose").onclick = closeDrawer;
+$("scrim").onclick = closeDrawer;
+$("langBtn").onclick = () => { state.lang = state.lang === "zh" ? "en" : "zh"; store.set("todomo_lang", state.lang); applyI18n(); };
+$("themeBtn").onclick = () => {
+  const order = ["white", "silver", "black"];
+  state.theme = order[(order.indexOf(state.theme) + 1) % order.length];
+  applyTheme();
+};
+$("proBtn").onclick = () => { $("proMsg").textContent = state.PRO ? T("proActive") : ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); };
+$("proClose").onclick = () => $("proModal").classList.remove("show");
+$("validateKeyBtn").onclick = validateKey;
+document.querySelectorAll("#proModal .plan button").forEach(b => b.onclick = () => openCheckout(b.dataset.plan));
+$("addBtn").onclick = () => {
+  const title = $("fTitle").value.trim();
+  if (!title) { toast(T("emptyTitle2")); return; }
+  const t = addTodo({ title: title.slice(0, 60), content: $("fContent").value, date: $("fDate").value, size: selSize, shape: selShape, color: selColour });
+  if (t) {
+    $("fTitle").value = ""; $("fContent").value = ""; $("fDate").value = "";
+    toast(T("added"));
+    closeDrawer();
+  }
+};
+$("clearDoneBtn").onclick = () => {
+  const done = todos.filter(t => t.done);
+  done.forEach(t => { const i = todos.indexOf(t); if (i >= 0) { todos.splice(i, 1); removeTodoEl(t); } });
+  if (done.length) { updateCounter(); renderLimit(); saveTodos(); toast(T("clearedDone")); }
+};
+$("exportBtn").onclick = exportJSON;
+$("importBtn").onclick = () => { if (!state.PRO) { needPro(); return; } $("importFile").click(); };
+$("importFile").addEventListener("change", ev => { const f = ev.target.files[0]; if (f) importJSON(f); ev.target.value = ""; });
+$("dEditBtn").onclick = () => { $("dView").style.display = "none"; $("dEdit").style.display = ""; };
+$("dCancelBtn").onclick = () => { if (detailId) openDetail(detailId); };
+$("dSaveBtn").onclick = saveEdit;
+$("dCloseBtn").onclick = closeDetail;
+$("dDeleteBtn").onclick = () => { const id = detailId; closeDetail(); if (id) deleteTodo(id, false); };
+$("dDoneBtn").onclick = () => {
+  const t = todos.find(x => x.id === detailId); if (!t) return;
+  t.done = !t.done; renderTodoEl(t); saveTodos(); updateCounter();
+  toast(t.done ? T("done") : T("undone"));
+  openDetail(t.id);
+};
+$("detailModal").addEventListener("click", ev => { if (ev.target === $("detailModal")) closeDetail(); });
+$("proModal").addEventListener("click", ev => { if (ev.target === $("proModal")) $("proModal").classList.remove("show"); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") { closeDetail(); $("proModal").classList.remove("show"); closeDrawer(); } });
+window.addEventListener("resize", () => { todos.forEach(t => { t.w = sizePx(t.size); t.r = t.w / 2; t.x = clamp(t.x, t.r + 4, window.innerWidth - t.r - 4); renderTodoEl(t); placeEl(t); }); });
+
+/* ================= init ================= */
+applyTheme();
+applyI18n();
+refreshPro();
+const saved = loadTodos();
+saved.forEach((t, i) => {
+  t.born = performance.now() + i * 80;
+  t.x = clamp(60 + Math.random() * Math.max(40, window.innerWidth - 120), 60, window.innerWidth - 60);
+  t.y = -180; t.vx = (Math.random() - 0.5) * 1.6; t.vy = 0; t.vr = 0; t.resting = false;
+  todos.push(t); renderTodoEl(t); placeEl(t);
+});
+updateCounter(); renderLimit();
+revalidatePro();
+requestAnimationFrame(tick);
+
+/* test hooks (e2e only) */
+window.__todomo = {
+  state, todos: () => todos,
+  addTodo: d => addTodo(d),
+  openDetail, deleteTodo,
+  floorY: () => window.innerHeight - floorPad(),
+  trashCenter, trashRect,
+  isSettled: id => { const t = todos.find(x => x.id === id); return !!t && t.resting; },
+  todoY: id => { const t = todos.find(x => x.id === id); return t ? t.y : null; }
+};
+</script>
+</body>
+</html>
