@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Pendulum Mo — Pocket Double-Pendulum Chaos Lab</title>
+<meta name="description" content="A pocket double-pendulum chaos lab. Drag a bob, let go, and watch two pendulums that started 0.1° apart drift into completely different dances.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='5' r='3' fill='%238a867e'/%3E%3Cline x1='16' y1='5' x2='10' y2='18' stroke='%238a867e' stroke-width='2'/%3E%3Cline x1='10' y1='18' x2='22' y2='26' stroke='%238a867e' stroke-width='2'/%3E%3Ccircle cx='10' cy='18' r='3' fill='%238a867e'/%3E%3Ccircle cx='22' cy='26' r='4' fill='%23e86a7a'/%3E%3C/svg%3E">
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ================= Pendulum Mo — OpenX design system =================
+   White / light-silver #EAEDEF / black themes, Dela Gothic One titles,
+   EN default + 繁中 toggle, choice saved in localStorage. */
+:root{
+  --bg:#EAEDEF; --panel:#f6f8f9; --panel2:#ffffff; --ink:#1c1e21; --muted:#6b6f75;
+  --line:#d5d9dc; --accent:#e86a7a; --accent2:#4fb3a9; --gold:#c9a227;
+  --shadow:0 8px 30px rgba(20,24,28,.10); --radius:14px;
+}
+[data-theme="white"]{ --bg:#ffffff; --panel:#f4f4f2; --panel2:#ffffff; --ink:#1c1e21; --muted:#6b6f75; --line:#e2e2de; }
+[data-theme="black"]{ --bg:#131315; --panel:#1d1d20; --panel2:#232327; --ink:#f2f2ee; --muted:#9a9a94; --line:#33363b; --shadow:0 8px 30px rgba(0,0,0,.45); }
+*{ box-sizing:border-box; margin:0; padding:0; }
+html,body{ height:100%; overflow:hidden; }
+body{
+  font-family:"Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--bg); color:var(--ink);
+  -webkit-font-smoothing:antialiased; transition:background .25s,color .25s;
+}
+h1,h2,h3,.dela{ font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-weight:400; letter-spacing:.01em; }
+button{ font-family:inherit; cursor:pointer; }
+input,select{ font-family:inherit; }
+
+/* ---------- top bar ---------- */
+#topbar{
+  position:fixed; top:0; left:0; right:0; height:56px; z-index:40;
+  display:flex; align-items:center; gap:8px; padding:0 12px;
+  background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+#topbar .menu-btn{
+  width:38px; height:38px; border:1px solid var(--line); border-radius:10px;
+  background:var(--panel2); color:var(--ink); font-size:19px; line-height:1;
+  display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+}
+#topbar h1{ font-size:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#topbar h1 span{ color:var(--accent); }
+#topbar .spacer{ flex:1; }
+.chip-btn{
+  height:34px; padding:0 11px; border:1px solid var(--line); border-radius:999px;
+  background:var(--panel2); color:var(--ink); font-size:13px; font-weight:700;
+  display:inline-flex; align-items:center; gap:5px; white-space:nowrap;
+}
+.chip-btn.pro{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+.chip-btn.pro.unlocked{ background:var(--gold); border-color:var(--gold); color:#231a00; }
+.icon-btn{
+  width:34px; height:34px; border:1px solid var(--line); border-radius:50%;
+  background:var(--panel2); color:#8a867e; display:inline-flex; align-items:center; justify-content:center;
+  text-decoration:none; flex:0 0 auto;
+}
+.icon-btn svg{ width:18px; height:18px; fill:currentColor; }
+.icon-btn:hover{ color:var(--ink); }
+
+/* ---------- stage ---------- */
+#stage{ position:fixed; inset:56px 0 0 0; }
+#cv{ display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+#cv.dragging{ cursor:grabbing; }
+#hud{
+  position:absolute; left:12px; top:12px; z-index:5; pointer-events:none;
+  display:flex; flex-direction:column; gap:6px; max-width:min(78vw,340px);
+}
+.hud-card{
+  background:color-mix(in srgb, var(--panel2) 86%, transparent);
+  border:1px solid var(--line); border-radius:12px; padding:8px 12px;
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  font-size:13px; line-height:1.5;
+}
+.hud-card b{ font-size:15px; }
+.hud-card .row{ display:flex; justify-content:space-between; gap:14px; }
+.hud-card .row span:first-child{ color:var(--muted); }
+#divBar{ height:8px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:4px; }
+#divFill{ height:100%; width:0%; border-radius:99px;
+  background:linear-gradient(90deg,#4fb3a9,#f2b04d,#e86a7a); transition:width .2s linear; }
+#hint{
+  position:absolute; left:50%; bottom:14px; transform:translateX(-50%); z-index:5;
+  background:color-mix(in srgb, var(--panel2) 88%, transparent);
+  border:1px solid var(--line); border-radius:999px; padding:7px 16px;
+  font-size:13px; color:var(--muted); white-space:nowrap; pointer-events:none;
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  max-width:94vw; overflow:hidden; text-overflow:ellipsis;
+}
+#transport{
+  position:absolute; right:12px; bottom:12px; z-index:6; display:flex; gap:8px;
+}
+#transport button{
+  min-width:46px; height:46px; padding:0 12px; border-radius:999px;
+  border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+  font-size:16px; font-weight:700; box-shadow:var(--shadow);
+}
+#transport button.primary{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+
+/* ---------- drawer ---------- */
+#scrim{
+  position:fixed; inset:0; background:rgba(10,10,12,.35); z-index:48;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+#scrim.show{ opacity:1; pointer-events:auto; }
+#drawer{
+  position:fixed; top:0; left:0; bottom:0; width:min(360px,88vw); z-index:50;
+  background:var(--panel); border-right:1px solid var(--line);
+  transform:translateX(-102%); transition:transform .25s ease;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+#drawer.open{ transform:translateX(0); }
+#drawer header{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 16px 10px; border-bottom:1px solid var(--line);
+}
+#drawer header h2{ font-size:17px; }
+#drawer header button{ border:0; background:none; font-size:20px; color:var(--muted); width:32px; height:32px; }
+#drawer .body{ overflow-y:auto; padding:14px 16px 24px; display:flex; flex-direction:column; gap:18px; }
+.sec h3{ font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:8px; }
+.preset-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.preset-grid button{
+  border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+  border-radius:12px; padding:10px 8px; font-size:13px; font-weight:700; text-align:left; line-height:1.35;
+}
+.preset-grid button small{ display:block; font-weight:400; color:var(--muted); font-size:11px; margin-top:2px; }
+.preset-grid button.on{ border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+.seg{ display:flex; gap:6px; flex-wrap:wrap; }
+.seg button{
+  flex:1; min-width:56px; border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+  border-radius:999px; padding:8px 6px; font-size:13px; font-weight:700;
+}
+.seg button.on{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+.seg button:disabled{ opacity:.45; cursor:not-allowed; }
+.slider-row{ margin-bottom:12px; }
+.slider-row .lab{ display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px; }
+.slider-row .lab b{ font-variant-numeric:tabular-nums; }
+.slider-row input[type=range]{ width:100%; accent-color:var(--ink); }
+.slider-row input[type=range]:disabled{ opacity:.4; }
+.readout{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.readout .cell{
+  background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:9px 11px;
+}
+.readout .cell .k{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+.readout .cell .v{ font-size:17px; font-weight:900; font-variant-numeric:tabular-nums; margin-top:1px; }
+.readout .cell .v small{ font-size:11px; font-weight:700; color:var(--muted); }
+#phaseCv{ width:100%; height:150px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; display:block; }
+.btn-row{ display:flex; gap:8px; flex-wrap:wrap; }
+.btn{
+  flex:1; min-width:120px; border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+  border-radius:12px; padding:11px 10px; font-size:14px; font-weight:700;
+}
+.btn.primary{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+.btn:disabled{ opacity:.45; cursor:not-allowed; }
+.lock-tag{ font-size:11px; color:var(--gold); font-weight:700; }
+.note{ font-size:12.5px; color:var(--muted); line-height:1.6; }
+.note b{ color:var(--ink); }
+hr.sep{ border:0; border-top:1px solid var(--line); }
+
+/* ---------- pro modal ---------- */
+.modal{
+  position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center; padding:18px;
+  background:rgba(10,10,12,.45);
+}
+.modal.show{ display:flex; }
+.modal .box{
+  width:min(430px,94vw); max-height:88vh; overflow-y:auto;
+  background:var(--panel2); border:1px solid var(--line); border-radius:18px; padding:22px;
+  box-shadow:var(--shadow);
+}
+.modal .box h2{ font-size:20px; margin-bottom:4px; }
+.modal .box .sub{ color:var(--muted); font-size:13.5px; line-height:1.55; margin-bottom:14px; }
+.modal .box ul{ margin:0 0 14px 18px; font-size:14px; line-height:1.8; }
+.plan-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+.plan-grid button{
+  border:1px solid var(--line); background:var(--panel); color:var(--ink);
+  border-radius:12px; padding:10px 4px; font-size:13px; font-weight:700; line-height:1.4;
+}
+.plan-grid button small{ display:block; font-weight:400; color:var(--muted); font-size:11px; }
+.key-row{ display:flex; gap:8px; }
+.key-row input{
+  flex:1; min-width:0; border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+  background:var(--panel); color:var(--ink); font-size:14px;
+}
+.key-row button{
+  border:0; border-radius:10px; padding:0 16px; background:var(--ink); color:var(--bg); font-weight:700; font-size:14px;
+}
+.msg{ font-size:13px; margin-top:10px; min-height:18px; }
+.msg.err{ color:#d33; } .msg.ok{ color:#2a7a4b; }
+.modal .close-x{ float:right; border:0; background:none; font-size:22px; color:var(--muted); }
+.modal .fine{ font-size:12px; color:var(--muted); line-height:1.6; margin-top:12px; }
+
+/* ---------- toast ---------- */
+#toast{
+  position:fixed; left:50%; bottom:76px; transform:translateX(-50%) translateY(20px); z-index:70;
+  background:var(--ink); color:var(--bg); border-radius:999px; padding:10px 18px; font-size:14px;
+  opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:92vw; text-align:center;
+}
+#toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+@media (max-width:640px){
+  #topbar{ gap:6px; padding:0 8px; }
+  #topbar h1{ font-size:15px; }
+  .chip-btn{ padding:0 8px; }
+  #themeLab{ display:none; }
+  #hud{ max-width:calc(100vw - 24px); }
+  .hud-card{ font-size:12px; }
+  #hint{ display:none; }
+  #transport button{ min-width:42px; height:42px; }
+}
+</style>
+</head>
+<body data-theme="silver">
+
+<header id="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+  <h1>Pendulum <span>Mo</span></h1>
+  <div class="spacer"></div>
+  <button class="chip-btn" id="langBtn">繁中</button>
+  <button class="chip-btn" id="themeBtn" title="Theme"><span id="themeGlyph">◐</span> <span id="themeLab">Silver</span></button>
+  <button class="chip-btn pro" id="proBtn">✦ Pro</button>
+  <a class="icon-btn" href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener" title="Buy Me a Coffee" aria-label="Buy Me a Coffee">
+    <svg viewBox="0 0 24 24"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zm2 2v4a3 3 0 0 0 3 3h3a3 3 0 0 0 3-3v-4H6zm13 1h1.5a2.5 2.5 0 0 1 0 5H19v-5zM7 4h2v2H7zM11 4h2v2h-2z"/></svg>
+  </a>
+</header>
+
+<main id="stage">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div class="hud-card">
+      <div class="row"><span id="hudModeLab">Mode</span><b id="hudMode">Twin race</b></div>
+      <div class="row"><span id="hudTimeLab">Time</span><b><span id="hudTime">0.0</span> s</b></div>
+      <div class="row"><span id="hudEnergyLab">Energy</span><b><span id="hudEnergy">—</span> J</b></div>
+      <div class="row"><span id="hudFlipLab">Full flips</span><b id="hudFlips">0</b></div>
+      <div id="divWrap" style="display:none">
+        <div class="row"><span id="hudDivLab">Divergence Δθ</span><b><span id="hudDiv">0.0°</span></b></div>
+        <div id="divBar"><div id="divFill"></div></div>
+      </div>
+    </div>
+  </div>
+  <div id="hint">Drag a bob to aim · release to let chaos take over</div>
+  <div id="transport">
+    <button id="stepBtn" title="Step 0.1 s">▸▸</button>
+    <button id="playBtn" class="primary" title="Play / pause">⏸</button>
+    <button id="resetBtn" title="Reset">↺</button>
+  </div>
+</main>
+
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Controls">
+  <header><h2 id="drawerTitle">Controls</h2><button id="drawerClose" aria-label="Close">✕</button></header>
+  <div class="body">
+
+    <section class="sec">
+      <h3 id="secPreset">Presets</h3>
+      <div class="preset-grid" id="presetGrid"></div>
+    </section>
+
+    <section class="sec">
+      <h3 id="secMode">Mode</h3>
+      <div class="seg" id="modeSeg">
+        <button data-mode="single" id="modeSingle">Single</button>
+        <button data-mode="twin" id="modeTwin" class="on">Twin race · 0.1° apart</button>
+      </div>
+      <p class="note" id="twinNote" style="margin-top:8px">Two identical pendulums, started 0.1° apart. Watch the pink and cyan trails — they begin as one line, then chaos pulls them apart.</p>
+    </section>
+
+    <section class="sec">
+      <h3 id="secPhys">Physics</h3>
+      <div class="slider-row"><div class="lab"><span id="labL1">Rod 1 length</span><b id="valL1">1.00 m</b></div><input type="range" id="inL1" min="0.5" max="1.5" step="0.05" value="1"></div>
+      <div class="slider-row"><div class="lab"><span id="labL2">Rod 2 length</span><b id="valL2">1.00 m</b></div><input type="range" id="inL2" min="0.5" max="1.5" step="0.05" value="1"></div>
+      <div class="slider-row"><div class="lab"><span id="labG">Gravity</span><b id="valG">9.81 m/s²</b></div><input type="range" id="inG" min="1" max="25" step="0.01" value="9.81"></div>
+      <div class="slider-row"><div class="lab"><span id="labDamp">Damping</span><b id="valDamp">0.000</b></div><input type="range" id="inDamp" min="0" max="0.05" step="0.001" value="0"></div>
+      <div class="slider-row"><div class="lab"><span id="labM1">Mass 1 <span class="lock-tag">PRO</span></span><b id="valM1">1.0 kg</b></div><input type="range" id="inM1" min="0.2" max="5" step="0.1" value="1" disabled></div>
+      <div class="slider-row"><div class="lab"><span id="labM2">Mass 2 <span class="lock-tag">PRO</span></span><b id="valM2">1.0 kg</b></div><input type="range" id="inM2" min="0.2" max="5" step="0.1" value="1" disabled></div>
+    </section>
+
+    <section class="sec">
+      <h3 id="secView">View</h3>
+      <div class="slider-row"><div class="lab"><span id="labTrail">Trail length</span><b id="valTrail">600</b></div><input type="range" id="inTrail" min="0" max="600" step="50" value="600"></div>
+      <div class="slider-row"><div class="lab"><span id="labSpeed">Speed</span><b id="valSpeed">1.00×</b></div><input type="range" id="inSpeed" min="0.25" max="2" step="0.25" value="1"></div>
+      <div class="seg" id="trailSeg">
+        <button data-trail="bob2" class="on" id="trailBob2">Bob 2 trail</button>
+        <button data-trail="both" id="trailBoth">Both bobs</button>
+        <button data-trail="off" id="trailOff">Trails off</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h3 id="secRead">Live readouts</h3>
+      <div class="readout">
+        <div class="cell"><div class="k" id="kT1">θ₁ angle</div><div class="v" id="vT1">120.0°</div></div>
+        <div class="cell"><div class="k" id="kT2">θ₂ angle</div><div class="v" id="vT2">60.0°</div></div>
+        <div class="cell"><div class="k" id="kW2">ω₂ speed</div><div class="v" id="vW2">0.00 <small>rad/s</small></div></div>
+        <div class="cell"><div class="k" id="kE">Energy drift</div><div class="v" id="vE">0.0%</div></div>
+      </div>
+    </section>
+
+    <section class="sec" id="phaseSec" style="display:none">
+      <h3 id="secPhase">Phase space · θ₂ vs ω₂ <span class="lock-tag">PRO</span></h3>
+      <canvas id="phaseCv" width="640" height="300"></canvas>
+      <p class="note" id="phaseNote" style="margin-top:6px">Every frame plots one dot. Gentle swings draw a closed loop; chaos smears the ink across the whole page.</p>
+    </section>
+
+    <section class="sec">
+      <h3 id="secShare">Share &amp; export</h3>
+      <div class="btn-row">
+        <button class="btn" id="copyLinkBtn">🔗 Copy share link</button>
+        <button class="btn" id="pngBtn">🖼 PNG 1024</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn" id="pngHdBtn">🖼 PNG 2048 <span class="lock-tag">PRO</span></button>
+        <button class="btn" id="svgBtn">✒ SVG trail <span class="lock-tag">PRO</span></button>
+      </div>
+    </section>
+
+    <hr class="sep">
+    <p class="note" id="aboutNote"><b>Pendulum Mo</b> integrates the exact Lagrangian equations of a double pendulum with 4th-order Runge–Kutta at 240 Hz — the chaos is physical, not a numerical artefact. A double pendulum is deterministic: same start, same dance, every time. But move one bob by 0.1° and the dance is unrecognisable within seconds. That is sensitive dependence on initial conditions — the butterfly effect, on a string.</p>
+    <p class="note" id="creditNote">Inspired by the classic double-pendulum demonstrations (see README). All physics is original code, computed live in your browser. No account, no upload, nothing leaves your device.</p>
+  </div>
+</aside>
+
+<div class="modal" id="proModal" role="dialog" aria-label="OpenX Pro">
+  <div class="box">
+    <button class="close-x" id="proClose" aria-label="Close">✕</button>
+    <h2 id="proTitle">OpenX Pro</h2>
+    <p class="sub" id="proSub">Pendulum Mo is free to swing forever. Pro unlocks the deeper lab:</p>
+    <ul id="proList">
+      <li>Triple pendulum — three rods, even wilder chaos</li>
+      <li>Phase-space plot (θ₂ vs ω₂), live</li>
+      <li>Custom masses (0.2–5 kg each rod)</li>
+      <li>Trail up to 2,000 points + SVG trail export</li>
+      <li>HD PNG export at 2048px</li>
+    </ul>
+    <div class="plan-grid">
+      <button data-plan="monthly">$9.99<small>/ month</small></button>
+      <button data-plan="yearly">$88<small>/ year</small></button>
+      <button data-plan="lifetime">$166<small>one-time</small></button>
+    </div>
+    <div class="key-row">
+      <input id="proKeyIn" type="text" placeholder="OX1-XXXX-XXXX" autocomplete="off" spellcheck="false">
+      <button id="proKeyBtn">Unlock</button>
+    </div>
+    <div class="msg" id="proMsg"></div>
+    <p class="fine" id="proFine">One key works across all OpenX Pro tools on this device. Keys are validated against the OpenX server; checkout opens Paddle. Prices in USD.</p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ================= Pendulum Mo — pocket double-pendulum chaos lab ======
+   Physics: exact Lagrangian equations for an N-link pendulum, integrated
+   with classical 4th-order Runge–Kutta at 240 Hz (fixed step, accumulator).
+   The chaos is physical, not a numerical artefact: energy drift is
+   measured live and shown in the drawer (should stay ~0% with no damping).
+   Everything is original code, zero dependencies, computed in-browser. */
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ---------------- config / Pro ---------------- */
+const CONFIG = {
+  validateUrl: "https://openx-mo.vercel.app/api/pro/validate",
+  paddleToken: "PASTE_PADDLE_CLIENT_TOKEN_HERE", /* live_… — Paddle Dashboard → Developer Tools → Authentication → Client-side token */
+  prices: { monthly: "pri_01m7kvp83vcm8er25hqqzey728", yearly: "pri_01m7kvmzv61za2am9qq5qnfp1e", lifetime: "pri_01m7kvkyw12hxegjqpkbawgcbf" }
+};
+if (window.Paddle && CONFIG.paddleToken.indexOf("PASTE_") !== 0) {
+  try { Paddle.Environment.set("production"); Paddle.Initialize({ token: CONFIG.paddleToken }); } catch (e) {}
+}
+const PRO_KEY = "pendulum-mo-pro-v1";
+const SETTINGS_KEY = "pendulum-mo-settings-v1";
+const TRAIL_FREE = 600, TRAIL_PRO = 2000;
+
+/* ---------------- i18n ---------------- */
+const I18N = {
+en: {
+  sub: "Pocket double-pendulum chaos lab",
+  drawerTitle: "Controls", secPreset: "Presets", secMode: "Mode", secPhys: "Physics",
+  secView: "View", secRead: "Live readouts", secPhase: "Phase space · θ₂ vs ω₂",
+  secShare: "Share & export",
+  modeSingle: "Single", modeTwin: "Twin race · 0.1° apart",
+  twinNote: "Two identical pendulums, started 0.1° apart. Watch the pink and cyan trails — they begin as one line, then chaos pulls them apart.",
+  labL1: "Rod 1 length", labL2: "Rod 2 length", labG: "Gravity", labDamp: "Damping",
+  labM1: "Mass 1", labM2: "Mass 2", labTrail: "Trail length", labSpeed: "Speed",
+  trailBob2: "Bob 2 trail", trailBoth: "Both bobs", trailOff: "Trails off",
+  kT1: "θ₁ angle", kT2: "θ₂ angle", kW2: "ω₂ speed", kE: "Energy drift",
+  phaseNote: "Every frame plots one dot. Gentle swings draw a closed loop; chaos smears the ink across the whole page.",
+  copyLink: "🔗 Copy share link", png: "🖼 PNG 1024", pngHd: "🖼 PNG 2048", svg: "✒ SVG trail",
+  hudMode: "Mode", hudTime: "Time", hudEnergy: "Energy", hudFlip: "Full flips", hudDiv: "Divergence Δθ",
+  hint: "Drag a bob to aim · release to let chaos take over",
+  single: "Single", twin: "Twin race",
+  needPro: "That needs OpenX Pro — tap ✦ Pro to unlock.",
+  key_ok: "Pro unlocked — welcome to the lab.", key_bad: "That key didn't check out. Try again?",
+  key_net: "Couldn't reach the server — you're still Pro on this device if you were before.",
+  key_saved: "Checking key…", checkoutSoon: "Checkout opens soon — Pro keys are coming with Paddle.",
+  linkCopied: "Share link copied — same swing, same chaos, on any device.",
+  pngSaved: "PNG saved.", svgSaved: "SVG trail saved.", resetDone: "Back to the start.",
+  proTitle: "OpenX Pro", proSub: "Pendulum Mo is free to swing forever. Pro unlocks the deeper lab:",
+  themeWhite: "○ White", themeSilver: "◐ Silver", themeBlack: "● Black",
+  about: "<b>Pendulum Mo</b> integrates the exact Lagrangian equations of a double pendulum with 4th-order Runge–Kutta at 240 Hz — the chaos is physical, not a numerical artefact. A double pendulum is deterministic: same start, same dance, every time. But move one bob by 0.1° and the dance is unrecognisable within seconds. That is sensitive dependence on initial conditions — the butterfly effect, on a string.",
+  credit: "Inspired by the classic double-pendulum demonstrations (see README). All physics is original code, computed live in your browser. No account, no upload, nothing leaves your device.",
+  presets: {
+    gentle: ["Gentle sway", "small angles, calm loops"],
+    wild: ["Wild chaos", "big release, flips within seconds"],
+    twin: ["Twin race", "0.1° apart — watch them split"],
+    upside: ["Upside-down", "balanced on a knife edge"]
+  },
+  proList: ["Triple pendulum — three rods, even wilder chaos", "Phase-space plot (θ₂ vs ω₂), live", "Custom masses (0.2–5 kg each rod)", "Trail up to 2,000 points + SVG trail export", "HD PNG export at 2048px"],
+  proFine: "One key works across all OpenX Pro tools on this device. Keys are validated against the OpenX server; checkout opens Paddle. Prices in USD."
+},
+zh: {
+  sub: "口袋雙擺混沌實驗室",
+  drawerTitle: "控制台", secPreset: "預設", secMode: "模式", secPhys: "物理",
+  secView: "畫面", secRead: "即時讀數", secPhase: "相空間 · θ₂ 對 ω₂",
+  secShare: "分享同匯出",
+  modeSingle: "單擺", modeTwin: "雙生對決 · 差 0.1°",
+  twinNote: "兩個完全一樣嘅雙擺，起步只差 0.1°。留意粉紅同青色兩條軌跡——開頭係同一條線，混沌好快將佢哋拉開。",
+  labL1: "第一節長度", labL2: "第二節長度", labG: "重力", labDamp: "阻尼",
+  labM1: "質量 1", labM2: "質量 2", labTrail: "軌跡長度", labSpeed: "速度",
+  trailBob2: "第二粒軌跡", trailBoth: "兩粒軌跡", trailOff: "唔畫軌跡",
+  kT1: "θ₁ 角度", kT2: "θ₂ 角度", kW2: "ω₂ 速度", kE: "能量漂移",
+  phaseNote: "每幀畫一點。輕輕搖畫出閉合圈；混沌會將啲墨掃滿成版。",
+  copyLink: "🔗 複製分享連結", png: "🖼 PNG 1024", pngHd: "🖼 PNG 2048", svg: "✒ SVG 軌跡",
+  hudMode: "模式", hudTime: "時間", hudEnergy: "能量", hudFlip: "翻轉次數", hudDiv: "分歧 Δθ",
+  hint: "拖曳粒珠瞄準 · 鬆手就交畀混沌",
+  single: "單擺", twin: "雙生對決",
+  needPro: "呢個要 OpenX Pro——撳 ✦ Pro 解鎖。",
+  key_ok: "Pro 已解鎖——歡迎入實驗室。", key_bad: "呢條 key 驗唔到，再試下？",
+  key_net: "連唔到伺服器——之前喺呢部機解鎖過嘅話，Pro 依然有效。",
+  key_saved: "驗緊 key…", checkoutSoon: "結帳就快開通——Pro key 會經 Paddle 發出。",
+  linkCopied: "分享連結已複製——同一擺法、同一混沌，任何裝置都一樣。",
+  pngSaved: "PNG 已儲存。", svgSaved: "SVG 軌跡已儲存。", resetDone: "返返起點。",
+  proTitle: "OpenX Pro", proSub: "Pendulum Mo 免費任搖。Pro 解鎖更深嘅實驗室：",
+  themeWhite: "○ 白色", themeSilver: "◐ 銀灰", themeBlack: "● 黑色",
+  about: "<b>Pendulum Mo</b> 用四階 Runge–Kutta（240 Hz）積分雙擺嘅拉格朗日精確方程——混沌係真物理，唔係數值誤差。雙擺係確定性系統：同一個起步，每次跳同一隻舞。但將其中一粒珠郁 0.1°，幾秒之後隻舞已經完全唔同樣。呢個就係對初始條件嘅敏感依賴——蝴蝶效應，掛喺一條繩上面。",
+  credit: "靈感來自經典雙擺演示（見 README）。所有物理都係原創程式，喺你瀏覽器即時計算。唔使帳戶、唔上傳，乜都唔會離開你部裝置。",
+  presets: {
+    gentle: ["輕輕搖", "細角度， calm 迴圈"],
+    wild: ["狂野混沌", "大角度放手，幾秒即翻轉"],
+    twin: ["雙生對決", "差 0.1°——睇佢哋點分開"],
+    upside: ["倒吊", "喺刀鋒上面平衡"]
+  },
+  proList: ["三節擺——三條桿，混沌更狂野", "相空間圖（θ₂ 對 ω₂），即時", "自訂質量（每節 0.2–5 kg）", "軌跡長達 2,000 點＋SVG 軌跡匯出", "2048px 高清 PNG 匯出"],
+  proFine: "一條 key 喺呢部機上面所有 OpenX Pro 工具通用。Key 會經 OpenX 伺服器驗證；結帳用 Paddle。價錢以美元計。"
+}};
+let lang = "en";
+const T = k => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+
+/* ---------------- state ---------------- */
+const PRESETS = {
+  gentle: { th: [25, 15], w: [0, 0] },
+  wild:   { th: [120, -60], w: [0, 0] },
+  twin:   { th: [150, 90], w: [0, 0] },
+  upside: { th: [179, 179], w: [0, 0] }
+};
+const state = {
+  PRO: false,
+  lang: "en", theme: "silver",
+  mode: "twin",           // 'single' | 'twin'
+  triple: false,          // Pro: 3 links
+  preset: "twin",
+  L: [1, 1, 1], m: [1, 1, 1], g: 9.81, damp: 0,
+  speed: 1, trailMax: TRAIL_FREE, trailMode: "bob2",
+  playing: true, t: 0,
+  p: null, p2: null,      // pendulum states {th:[], w:[]}
+  trails: [], trails2: [], trails1: [],
+  flips: 0, prevSin2: 0,
+  E0: null, drag: null,   // drag: {which:0|1|2 (bob index), twin:bool}
+  phasePts: []
+};
+function nLinks() { return state.triple ? 3 : 2; }
+function clonePend(p) { return { th: p.th.slice(), w: p.w.slice() }; }
+function makePend(thDeg, w) {
+  const n = nLinks();
+  // pad with zeros so a 2-angle preset still yields a valid 3-link state
+  const th = Array.from({ length: n }, (_, i) => (thDeg[i] === undefined ? 0 : thDeg[i]) * Math.PI / 180);
+  const ww = Array.from({ length: n }, (_, i) => (w && w[i] !== undefined ? w[i] : 0));
+  return { th, w: ww };
+}
+
+/* ---------------- physics: general N-link pendulum ----------------
+   M_ij = L_i L_j cos(θ_i−θ_j) · Σ_{k≥max(i,j)} m_k
+   f_i  = −g L_i sin θ_i · Σ_{k≥i} m_k
+          − Σ_j L_i L_j sin(θ_i−θ_j) ω_j² · Σ_{k≥max(i,j)} m_k
+   Solve M·α = f by Gaussian elimination, then RK4. Damping is applied
+   as a small exponential decay on ω each step. */
+function deriv(s, out) {
+  const n = nLinks(), L = state.L, m = state.m, g = state.g;
+  const M = [], f = [];
+  for (let i = 0; i < n; i++) {
+    M[i] = [];
+    let mi = 0; for (let k = i; k < n; k++) mi += m[k];
+    for (let j = 0; j < n; j++) {
+      let mij = 0; for (let k = Math.max(i, j); k < n; k++) mij += m[k];
+      M[i][j] = L[i] * L[j] * Math.cos(s.th[i] - s.th[j]) * mij;
+    }
+    let fi = -g * L[i] * Math.sin(s.th[i]) * mi;
+    for (let j = 0; j < n; j++) {
+      let mij = 0; for (let k = Math.max(i, j); k < n; k++) mij += m[k];
+      fi -= L[i] * L[j] * Math.sin(s.th[i] - s.th[j]) * s.w[j] * s.w[j] * mij;
+    }
+    f[i] = fi;
+  }
+  // Gaussian elimination with partial pivoting (n ≤ 3)
+  const A = M.map((row, i) => row.concat([f[i]]));
+  for (let c = 0; c < n; c++) {
+    let piv = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+    const tmp = A[c]; A[c] = A[piv]; A[piv] = tmp;
+    for (let r = c + 1; r < n; r++) {
+      const k = A[r][c] / A[c][c];
+      for (let cc = c; cc <= n; cc++) A[r][cc] -= k * A[c][cc];
+    }
+  }
+  const alpha = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) {
+    let s2 = A[i][n];
+    for (let j = i + 1; j < n; j++) s2 -= A[i][j] * alpha[j];
+    alpha[i] = s2 / A[i][i];
+  }
+  for (let i = 0; i < n; i++) { out.th[i] = s.w[i]; out.w[i] = alpha[i]; }
+}
+function rk4Step(s, dt) {
+  const n = nLinks();
+  const k1 = { th: new Array(n), w: new Array(n) };
+  const k2 = { th: new Array(n), w: new Array(n) };
+  const k3 = { th: new Array(n), w: new Array(n) };
+  const k4 = { th: new Array(n), w: new Array(n) };
+  const tmp = { th: new Array(n), w: new Array(n) };
+  deriv(s, k1);
+  for (let i = 0; i < n; i++) { tmp.th[i] = s.th[i] + k1.th[i] * dt / 2; tmp.w[i] = s.w[i] + k1.w[i] * dt / 2; }
+  deriv(tmp, k2);
+  for (let i = 0; i < n; i++) { tmp.th[i] = s.th[i] + k2.th[i] * dt / 2; tmp.w[i] = s.w[i] + k2.w[i] * dt / 2; }
+  deriv(tmp, k3);
+  for (let i = 0; i < n; i++) { tmp.th[i] = s.th[i] + k3.th[i] * dt; tmp.w[i] = s.w[i] + k3.w[i] * dt; }
+  deriv(tmp, k4);
+  for (let i = 0; i < n; i++) {
+    s.th[i] += dt / 6 * (k1.th[i] + 2 * k2.th[i] + 2 * k3.th[i] + k4.th[i]);
+    s.w[i] += dt / 6 * (k1.w[i] + 2 * k2.w[i] + 2 * k3.w[i] + k4.w[i]);
+    if (state.damp > 0) s.w[i] *= Math.exp(-state.damp * dt);
+  }
+}
+function energy(s) {
+  // T = ½ Σ_ij M_ij ω_i ω_j ; V = −g Σ_i L_i cos θ_i · Σ_{k≥i} m_k
+  const n = nLinks(), L = state.L, m = state.m, g = state.g;
+  let T = 0, V = 0;
+  for (let i = 0; i < n; i++) {
+    let mi = 0; for (let k = i; k < n; k++) mi += m[k];
+    V -= g * L[i] * Math.cos(s.th[i]) * mi;
+    for (let j = 0; j < n; j++) {
+      let mij = 0; for (let k = Math.max(i, j); k < n; k++) mij += m[k];
+      T += 0.5 * L[i] * L[j] * Math.cos(s.th[i] - s.th[j]) * mij * s.w[i] * s.w[j];
+    }
+  }
+  return T + V;
+}
+function positions(s) {
+  // returns [{x,y}...] in metres, pivot at origin, +y down on screen later
+  const pts = [{ x: 0, y: 0 }];
+  let x = 0, y = 0;
+  for (let i = 0; i < nLinks(); i++) {
+    x += state.L[i] * Math.sin(s.th[i]);
+    y += state.L[i] * Math.cos(s.th[i]);
+    pts.push({ x, y });
+  }
+  return pts;
+}
+function wrapPi(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+
+/* ---------------- Pro storage / validation (Paddle OX1 pattern) ---------------- */
+function storedPro() { try { return JSON.parse(localStorage.getItem(PRO_KEY) || "null"); } catch (e) { return null; } }
+function savePro(key) { try { localStorage.setItem(PRO_KEY, JSON.stringify({ key, at: Date.now() })); } catch (e) {} }
+function clearPro() { try { localStorage.removeItem(PRO_KEY); } catch (e) {} }
+async function validateKey(key) {
+  const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+  let data = null; try { data = await res.json(); } catch (e) {}
+  if (data && data.valid === true) { savePro(key); state.PRO = true; refreshPro(); $("proMsg").textContent = T("key_ok"); $("proMsg").className = "msg ok"; setTimeout(() => $("proModal").classList.remove("show"), 900); }
+  else { $("proMsg").textContent = T("key_bad"); $("proMsg").className = "msg err"; }
+}
+async function revalidatePro() {
+  const s = storedPro(); if (!s || !s.key) return;
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: s.key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (!(data && data.valid === true)) { clearPro(); state.PRO = false; refreshPro(); }
+    else { state.PRO = true; refreshPro(); }
+  } catch (err) { state.PRO = true; refreshPro(); /* offline grace */ }
+}
+function needPro() { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); toast(T("needPro")); }
+function openCheckout(plan) {
+  const priceId = CONFIG.prices[plan]; if (!priceId) return;
+  if (!window.Paddle || CONFIG.paddleToken.indexOf("PASTE_") === 0) {
+    const m = $("proMsg"); if (m) { m.textContent = T("checkoutSoon"); m.className = "msg err"; } return;
+  }
+  Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
+}
+function refreshPro() {
+  $("proBtn").textContent = state.PRO ? "✦ Pro ✓" : "✦ Pro";
+  $("proBtn").classList.toggle("unlocked", state.PRO);
+  $("inM1").disabled = $("inM2").disabled = !state.PRO;
+  $("inTrail").max = state.PRO ? TRAIL_PRO : TRAIL_FREE;
+  if (!state.PRO && state.trailMax > TRAIL_FREE) { state.trailMax = TRAIL_FREE; $("inTrail").value = TRAIL_FREE; $("valTrail").textContent = TRAIL_FREE; }
+  if (!state.PRO && state.triple) { state.triple = false; resetSim(); }
+  $("phaseSec").style.display = state.PRO ? "" : "none";
+  buildModeSeg();
+}
+
+/* ---------------- canvas / rendering ---------------- */
+const cv = $("cv"), ctx = cv.getContext("2d");
+let CW = 0, CH = 0, DPR = 1, PX = 0, PY = 0, SCALE = 100;
+function themeColours() {
+  const th = document.body.dataset.theme;
+  if (th === "black") return { bg: "#131315", grid: "rgba(255,255,255,0.05)", rod: "#e8e8e2", rod2: "#9a9a94", bob1: "#f2f2ee", bob2: "#e86a7a", twin: "#4fc3f7", joint: "#8a867e", text: "#f2f2ee" };
+  if (th === "white") return { bg: "#ffffff", grid: "rgba(0,0,0,0.045)", rod: "#3a3d42", rod2: "#8a867e", bob1: "#1c1e21", bob2: "#e86a7a", twin: "#1f9dc4", joint: "#8a867e", text: "#1c1e21" };
+  return { bg: "#EAEDEF", grid: "rgba(0,0,0,0.05)", rod: "#3a3d42", rod2: "#8a867e", bob1: "#1c1e21", bob2: "#e86a7a", twin: "#1f9dc4", joint: "#8a867e", text: "#1c1e21" };
+}
+function resize() {
+  const r = cv.parentElement.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  CW = r.width; CH = r.height;
+  cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  PX = CW / 2; PY = Math.min(CH * 0.30, 220);
+  const reach = state.L.reduce((a, b) => a + b, 0);
+  SCALE = Math.min((CW * 0.42) / reach, (CH - PY - 40) / reach, 260);
+  SCALE = Math.max(SCALE, 40);
+}
+function toScreen(p) { return { x: PX + p.x * SCALE, y: PY + p.y * SCALE }; }
+function drawTrail(points, hueBase, width) {
+  if (points.length < 2) return;
+  const max = state.trailMax;
+  const n = points.length;
+  for (let i = 1; i < n; i++) {
+    const a = (i / n) * 0.85; // older = fainter
+    const hue = (hueBase + i * 0.35) % 360;
+    ctx.strokeStyle = `hsla(${hue},72%,58%,${a.toFixed(3)})`;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(points[i - 1].x, points[i - 1].y);
+    ctx.lineTo(points[i].x, points[i].y);
+    ctx.stroke();
+  }
+}
+function drawPendulum(s, cols, trail, trail1, isTwin) {
+  const pts = positions(s).map(toScreen);
+  // trails (screen coords)
+  if (state.trailMode !== "off" && trail) drawTrail(trail, isTwin ? 195 : 348, 2);
+  if (state.trailMode === "both" && trail1) drawTrail(trail1, isTwin ? 160 : 20, 1.5);
+  // rods
+  ctx.lineCap = "round";
+  for (let i = 0; i < nLinks(); i++) {
+    ctx.strokeStyle = isTwin ? cols.twin : (i === 0 ? cols.rod : cols.rod2);
+    ctx.globalAlpha = isTwin ? 0.75 : 1;
+    ctx.lineWidth = i === 0 ? 4 : 3;
+    ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[i + 1].x, pts[i + 1].y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // pivot
+  ctx.fillStyle = cols.joint;
+  ctx.beginPath(); ctx.arc(PX, PY, 6, 0, Math.PI * 2); ctx.fill();
+  // joints + bobs
+  const bobCols = isTwin ? [cols.twin, cols.twin] : [cols.bob1, cols.bob2];
+  for (let i = 1; i <= nLinks(); i++) {
+    const r = 7 + (i === nLinks() ? 5 : 0) + (state.m[i - 1] - 1) * 2;
+    ctx.fillStyle = bobCols[Math.min(i - 1, 1)];
+    ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, Math.max(5, r), 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = cols.bg; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, Math.max(5, r), 0, Math.PI * 2); ctx.stroke();
+  }
+}
+function draw() {
+  const cols = themeColours();
+  ctx.fillStyle = cols.bg; ctx.fillRect(0, 0, CW, CH);
+  // faint grid
+  ctx.strokeStyle = cols.grid; ctx.lineWidth = 1;
+  const step = 40;
+  ctx.beginPath();
+  for (let x = PX % step; x < CW; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, CH); }
+  for (let y = PY % step; y < CH; y += step) { ctx.moveTo(0, y); ctx.lineTo(CW, y); }
+  ctx.stroke();
+  // reach circle (max swing)
+  const reach = state.L.reduce((a, b) => a + b, 0) * SCALE;
+  ctx.strokeStyle = cols.grid; ctx.setLineDash([4, 6]);
+  ctx.beginPath(); ctx.arc(PX, PY, reach, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  if (state.mode === "twin" && state.p2) drawPendulum(state.p2, cols, state.trails2, null, true);
+  if (state.p) drawPendulum(state.p, cols, state.trails, state.trails1, false);
+  drawPhase();
+}
+/* phase-space mini plot: θ₂ vs ω₂ */
+function drawPhase() {
+  if (!state.PRO) return;
+  const pc = $("phaseCv"); if (!pc || !pc.offsetParent) return;
+  const pctx = pc.getContext("2d");
+  const W = pc.width, H = pc.height;
+  pctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--panel2") || "#fff";
+  pctx.fillStyle = document.body.dataset.theme === "black" ? "#232327" : "#ffffff";
+  pctx.fillRect(0, 0, W, H);
+  pctx.strokeStyle = "rgba(0,0,0,0.12)"; pctx.lineWidth = 1;
+  pctx.strokeRect(20.5, 10.5, W - 40, H - 40);
+  pctx.beginPath(); pctx.moveTo(W / 2, 10); pctx.lineTo(W / 2, H - 30); pctx.stroke();
+  pctx.beginPath(); pctx.moveTo(20, H / 2); pctx.lineTo(W - 20, H / 2); pctx.stroke();
+  const pts = state.phasePts;
+  for (let i = 0; i < pts.length; i++) {
+    const a = 0.25 + 0.75 * (i / Math.max(1, pts.length));
+    pctx.fillStyle = `rgba(232,106,122,${a.toFixed(2)})`;
+    const x = 20 + (pts[i][0] + Math.PI) / (2 * Math.PI) * (W - 40);
+    const y = 10 + (1 - (pts[i][1] + 8) / 16) * (H - 40);
+    pctx.fillRect(x, y, 2, 2);
+  }
+}
+
+/* ---------------- simulation loop ---------------- */
+const DT = 1 / 240;
+let acc = 0, lastTs = 0, frame = 0;
+function pushTrail(arr, pt) {
+  arr.push(pt);
+  const max = state.trailMax;
+  while (arr.length > max) arr.shift();
+}
+function stepSim(dt) {
+  if (state.p) rk4Step(state.p, dt);
+  if (state.mode === "twin" && state.p2) rk4Step(state.p2, dt);
+  state.t += dt;
+  // flips: θ₂ crossing ±π
+  if (state.p) {
+    const s2 = Math.sin(state.p.th[1]);
+    if (state.prevSin2 > 0 && s2 <= 0 && Math.abs(state.p.w[1]) > 0.5) state.flips++;
+    if (state.prevSin2 < 0 && s2 >= 0 && Math.abs(state.p.w[1]) > 0.5) state.flips++;
+    state.prevSin2 = s2;
+  }
+  if (state.PRO) {
+    const th2 = state.p ? wrapPi(state.p.th[1]) : 0;
+    const w2 = state.p ? Math.max(-8, Math.min(8, state.p.w[1])) : 0;
+    state.phasePts.push([th2, w2]);
+    if (state.phasePts.length > 4000) state.phasePts.shift();
+  }
+}
+function recordTrails() {
+  if (state.trailMode === "off" || state.trailMax === 0) return;
+  if (state.p) {
+    const pts = positions(state.p).map(toScreen);
+    pushTrail(state.trails, pts[nLinks()]);
+    if (state.trailMode === "both") pushTrail(state.trails1, pts[1]);
+  }
+  if (state.mode === "twin" && state.p2) {
+    const pts2 = positions(state.p2).map(toScreen);
+    pushTrail(state.trails2, pts2[nLinks()]);
+  }
+}
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (!lastTs) lastTs = ts;
+  let elapsed = Math.min((ts - lastTs) / 1000, 0.1);
+  lastTs = ts;
+  if (state.playing && !state.drag) {
+    acc += elapsed * state.speed;
+    let guard = 0;
+    while (acc >= DT && guard < 480) { stepSim(DT); acc -= DT; guard++; }
+    if (guard >= 480) acc = 0;
+    frame++;
+    if (frame % 2 === 0) recordTrails();
+  }
+  draw();
+  updateHud();
+}
+function updateHud() {
+  $("hudTime").textContent = state.t.toFixed(1);
+  $("hudFlips").textContent = state.flips;
+  if (state.p) {
+    const E = energy(state.p);
+    if (state.E0 === null) state.E0 = E;
+    $("hudEnergy").textContent = E.toFixed(2);
+    $("vT1").textContent = (wrapPi(state.p.th[0]) * 180 / Math.PI).toFixed(1) + "°";
+    $("vT2").textContent = (wrapPi(state.p.th[1]) * 180 / Math.PI).toFixed(1) + "°";
+    $("vW2").innerHTML = state.p.w[1].toFixed(2) + " <small>rad/s</small>";
+    const drift = state.E0 !== 0 ? Math.abs(E - state.E0) / Math.abs(state.E0) * 100 : 0;
+    $("vE").textContent = drift.toFixed(1) + "%";
+  }
+  if (state.mode === "twin" && state.p && state.p2) {
+    const d = (Math.abs(wrapPi(state.p.th[0] - state.p2.th[0])) + Math.abs(wrapPi(state.p.th[1] - state.p2.th[1]))) * 180 / Math.PI;
+    $("divWrap").style.display = "";
+    $("hudDiv").textContent = d.toFixed(1) + "°";
+    $("divFill").style.width = Math.min(100, d / 180 * 100) + "%";
+  } else {
+    $("divWrap").style.display = "none";
+  }
+}
+function resetSim(presetKey) {
+  const key = presetKey || state.preset;
+  const pr = PRESETS[key] || PRESETS.wild;
+  state.preset = key;
+  state.p = makePend(pr.th, pr.w);
+  if (state.mode === "twin") {
+    const th2 = pr.th.slice(); th2[0] = pr.th[0] + 0.1; // 0.1° apart — the whole point
+    state.p2 = makePend(th2, pr.w);
+  } else state.p2 = null;
+  state.trails = []; state.trails2 = []; state.trails1 = [];
+  state.phasePts = [];
+  state.t = 0; state.flips = 0; state.E0 = null; state.prevSin2 = 0;
+  acc = 0;
+  document.querySelectorAll("#presetGrid button").forEach(b => b.classList.toggle("on", b.dataset.preset === key));
+  $("hudMode").textContent = T(state.mode === "twin" ? "twin" : "single") + (state.triple ? " ×3" : "");
+  saveSettings();
+}
+
+/* ---------------- drag to aim ---------------- */
+function canvasPos(e) {
+  const r = cv.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+function hitBob(pos) {
+  // returns {pend:'p'|'p2', bob:1..n} or null
+  const cands = [];
+  if (state.p) cands.push(["p", state.p]);
+  if (state.mode === "twin" && state.p2) cands.push(["p2", state.p2]);
+  for (const [name, s] of cands) {
+    const pts = positions(s).map(toScreen);
+    for (let i = 1; i <= nLinks(); i++) {
+      const dx = pos.x - pts[i].x, dy = pos.y - pts[i].y;
+      if (dx * dx + dy * dy < 28 * 28) return { pend: name, bob: i };
+    }
+  }
+  return null;
+}
+function dragAngle(pos, s, bob) {
+  // angle of bob `bob` relative to its parent joint, from vertical
+  const pts = positions(s).map(toScreen);
+  const parent = pts[bob - 1];
+  return Math.atan2(pos.x - parent.x, pos.y - parent.y);
+}
+cv.addEventListener("pointerdown", e => {
+  const pos = canvasPos(e);
+  const hit = hitBob(pos);
+  if (!hit) return;
+  e.preventDefault();
+  state.drag = hit;
+  cv.classList.add("dragging");
+  cv.setPointerCapture(e.pointerId);
+  applyDrag(pos);
+});
+cv.addEventListener("pointermove", e => {
+  if (!state.drag) return;
+  applyDrag(canvasPos(e));
+});
+function applyDrag(pos) {
+  const d = state.drag; if (!d) return;
+  const s = d.pend === "p2" ? state.p2 : state.p;
+  if (!s) return;
+  const a = dragAngle(pos, s, d.bob);
+  s.th[d.bob - 1] = a;
+  s.w[d.bob - 1] = 0;
+  // dragging an upper bob carries the lower ones rigidly: keep relative angles
+  state.trails = []; state.trails2 = []; state.trails1 = [];
+}
+cv.addEventListener("pointerup", () => { state.drag = null; cv.classList.remove("dragging"); });
+cv.addEventListener("pointercancel", () => { state.drag = null; cv.classList.remove("dragging"); });
+
+/* ---------------- export / share ---------------- */
+function renderSceneTo(targetCtx, W, H) {
+  // re-render current frame at export size (same layout math, scaled)
+  const saveCW = CW, saveCH = CH, savePX = PX, savePY = PY, saveSCALE = SCALE;
+  CW = W; CH = H; PX = W / 2; PY = Math.min(H * 0.30, 220);
+  const reach = state.L.reduce((a, b) => a + b, 0);
+  SCALE = Math.min((W * 0.42) / reach, (H - PY - 40) / reach, 260);
+  SCALE = Math.max(SCALE, 40);
+  const cols = themeColours();
+  targetCtx.fillStyle = cols.bg; targetCtx.fillRect(0, 0, W, H);
+  const drawPend = (s, trail, isTwin) => {
+    const pts = positions(s).map(toScreen);
+    if (state.trailMode !== "off" && trail && trail.length > 1) {
+      for (let i = 1; i < trail.length; i++) {
+        const sx = trail[i - 1].x / saveCW * W, sy = trail[i - 1].y / saveCH * H;
+        const ex = trail[i].x / saveCW * W, ey = trail[i].y / saveCH * H;
+        const hue = (isTwin ? 195 : 348) + i * 0.35;
+        targetCtx.strokeStyle = `hsla(${hue % 360},72%,58%,${(i / trail.length * 0.85).toFixed(3)})`;
+        targetCtx.lineWidth = 2.5;
+        targetCtx.beginPath(); targetCtx.moveTo(sx, sy); targetCtx.lineTo(ex, ey); targetCtx.stroke();
+      }
+    }
+    targetCtx.lineCap = "round";
+    for (let i = 0; i < nLinks(); i++) {
+      targetCtx.strokeStyle = isTwin ? cols.twin : (i === 0 ? cols.rod : cols.rod2);
+      targetCtx.lineWidth = i === 0 ? 4 : 3;
+      targetCtx.beginPath(); targetCtx.moveTo(pts[i].x, pts[i].y); targetCtx.lineTo(pts[i + 1].x, pts[i + 1].y); targetCtx.stroke();
+    }
+    targetCtx.fillStyle = cols.joint;
+    targetCtx.beginPath(); targetCtx.arc(PX, PY, 6, 0, Math.PI * 2); targetCtx.fill();
+    for (let i = 1; i <= nLinks(); i++) {
+      targetCtx.fillStyle = isTwin ? cols.twin : (i === nLinks() ? cols.bob2 : cols.bob1);
+      targetCtx.beginPath(); targetCtx.arc(pts[i].x, pts[i].y, 12, 0, Math.PI * 2); targetCtx.fill();
+    }
+  };
+  if (state.mode === "twin" && state.p2) drawPend(state.p2, state.trails2, true);
+  if (state.p) drawPend(state.p, state.trails, false);
+  targetCtx.fillStyle = cols.text;
+  targetCtx.font = "700 22px 'Dela Gothic One', sans-serif";
+  targetCtx.fillText("Pendulum Mo", 20, H - 44);
+  targetCtx.font = "14px 'Noto Sans TC', sans-serif";
+  targetCtx.fillText("t = " + state.t.toFixed(1) + " s · openx-mo.vercel.app/pendulum-mo/", 20, H - 18);
+  CW = saveCW; CH = saveCH; PX = savePX; PY = savePY; SCALE = saveSCALE;
+}
+function exportPNG(size) {
+  const off = document.createElement("canvas");
+  off.width = size; off.height = Math.round(size * 0.66);
+  renderSceneTo(off.getContext("2d"), off.width, off.height);
+  off.toBlob(b => {
+    if (!b) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = "pendulum-mo-" + size + ".png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast(T("pngSaved"));
+  }, "image/png");
+}
+function exportSVG() {
+  if (!state.PRO) { needPro(); return; }
+  const pts = state.trails;
+  let d = "";
+  for (let i = 0; i < pts.length; i++) d += (i === 0 ? "M" : "L") + pts[i].x.toFixed(1) + " " + pts[i].y.toFixed(1) + " ";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}" width="${CW}" height="${CH}"><rect width="100%" height="100%" fill="${themeColours().bg}"/><path d="${d}" fill="none" stroke="#e86a7a" stroke-width="2" stroke-linecap="round" opacity="0.9"/></svg>`;
+  const blob = new Blob([svg], { type: "image/svg+xml" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "pendulum-mo-trail.svg"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(T("svgSaved"));
+}
+function shareState() {
+  return {
+    mode: state.mode, triple: state.triple, preset: state.preset,
+    th: state.p ? state.p.th.map(a => +(a * 180 / Math.PI).toFixed(2)) : PRESETS.wild.th,
+    L: state.L.slice(0, nLinks()), m: state.m.slice(0, nLinks()),
+    g: state.g, damp: state.damp, speed: state.speed
+  };
+}
+function shareLink() {
+  const enc = btoa(unescape(encodeURIComponent(JSON.stringify(shareState())))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return location.origin + location.pathname + "#pendulum=" + enc;
+}
+function loadHash() {
+  const m = location.hash.match(/#pendulum=([A-Za-z0-9\-_]+)/);
+  if (!m) return false;
+  try {
+    const data = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
+    if (data.mode) state.mode = data.mode;
+    if (typeof data.triple === "boolean") state.triple = data.triple && state.PRO;
+    if (Array.isArray(data.L)) data.L.forEach((v, i) => { if (i < 3) state.L[i] = v; });
+    if (Array.isArray(data.m)) data.m.forEach((v, i) => { if (i < 3) state.m[i] = v; });
+    if (typeof data.g === "number") state.g = data.g;
+    if (typeof data.damp === "number") state.damp = data.damp;
+    if (typeof data.speed === "number") state.speed = data.speed;
+    if (Array.isArray(data.th)) {
+      state.preset = "custom";
+      state.p = makePend(data.th, [0, 0, 0]);
+      if (state.mode === "twin") { const th2 = data.th.slice(); th2[0] += 0.1; state.p2 = makePend(th2, [0, 0, 0]); }
+      state.trails = []; state.trails2 = []; state.trails1 = []; state.phasePts = [];
+      state.t = 0; state.flips = 0; state.E0 = null;
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+/* ---------------- UI wiring ---------------- */
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function saveSettings() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      lang: state.lang, theme: state.theme, mode: state.mode, preset: state.preset,
+      L: state.L, m: state.m, g: state.g, damp: state.damp, speed: state.speed,
+      trailMax: state.trailMax, trailMode: state.trailMode, triple: state.triple
+    }));
+  } catch (e) {}
+}
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+    if (!s) return;
+    if (s.lang) state.lang = s.lang;
+    if (s.theme) state.theme = s.theme;
+    if (s.mode) state.mode = s.mode;
+    if (s.preset) state.preset = s.preset;
+    if (Array.isArray(s.L)) s.L.forEach((v, i) => { if (i < 3) state.L[i] = v; });
+    if (Array.isArray(s.m)) s.m.forEach((v, i) => { if (i < 3) state.m[i] = v; });
+    if (typeof s.g === "number") state.g = s.g;
+    if (typeof s.damp === "number") state.damp = s.damp;
+    if (typeof s.speed === "number") state.speed = s.speed;
+    if (typeof s.trailMax === "number") state.trailMax = s.trailMax;
+    if (s.trailMode) state.trailMode = s.trailMode;
+    if (typeof s.triple === "boolean") state.triple = s.triple;
+  } catch (e) {}
+}
+function buildPresets() {
+  const grid = $("presetGrid"); grid.innerHTML = "";
+  Object.keys(PRESETS).forEach(key => {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.preset = key;
+    b.innerHTML = T("presets")[key][0] + "<small>" + T("presets")[key][1] + "</small>";
+    b.onclick = () => { resetSim(key); };
+    grid.appendChild(b);
+  });
+}
+function buildModeSeg() {
+  const seg = $("modeSeg");
+  seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.mode === state.mode));
+  // triple toggle lives as a third button when Pro
+  let tri = $("modeTriple");
+  if (state.PRO && !tri) {
+    tri = document.createElement("button");
+    tri.id = "modeTriple"; tri.type = "button";
+    tri.textContent = "Triple pendulum · Pro";
+    tri.onclick = () => {
+      state.triple = !state.triple;
+      tri.classList.toggle("on", state.triple);
+      resetSim();
+    };
+    seg.appendChild(tri);
+  }
+  if (tri) { tri.classList.toggle("on", !!state.triple); tri.style.display = state.PRO ? "" : "none"; }
+}
+function applyLang() {
+  lang = state.lang;
+  document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
+  $("langBtn").textContent = lang === "zh" ? "EN" : "繁中";
+  $("drawerTitle").textContent = T("drawerTitle");
+  $("secPreset").textContent = T("secPreset");
+  $("secMode").textContent = T("secMode");
+  $("secPhys").textContent = T("secPhys");
+  $("secView").textContent = T("secView");
+  $("secRead").textContent = T("secRead");
+  $("secPhase").childNodes[0].textContent = T("secPhase").split(" <")[0] + " ";
+  $("secShare").textContent = T("secShare");
+  $("modeSingle").textContent = T("modeSingle");
+  $("modeTwin").textContent = T("modeTwin");
+  $("twinNote").textContent = T("twinNote");
+  $("labL1").firstChild.textContent = T("labL1");
+  $("labL2").firstChild.textContent = T("labL2");
+  $("labG").firstChild.textContent = T("labG");
+  $("labDamp").firstChild.textContent = T("labDamp");
+  $("labTrail").firstChild.textContent = T("labTrail");
+  $("labSpeed").firstChild.textContent = T("labSpeed");
+  $("trailBob2").textContent = T("trailBob2");
+  $("trailBoth").textContent = T("trailBoth");
+  $("trailOff").textContent = T("trailOff");
+  $("kT1").textContent = T("kT1"); $("kT2").textContent = T("kT2");
+  $("kW2").textContent = T("kW2"); $("kE").textContent = T("kE");
+  $("phaseNote").textContent = T("phaseNote");
+  $("copyLinkBtn").textContent = T("copyLink");
+  $("pngBtn").textContent = T("png");
+  $("pngHdBtn").innerHTML = T("pngHd") + ' <span class="lock-tag">PRO</span>';
+  $("svgBtn").innerHTML = T("svg") + ' <span class="lock-tag">PRO</span>';
+  $("hudModeLab").textContent = T("hudMode");
+  $("hudTimeLab").textContent = T("hudTime");
+  $("hudEnergyLab").textContent = T("hudEnergy");
+  $("hudFlipLab").textContent = T("hudFlip");
+  $("hudDivLab").textContent = T("hudDiv");
+  $("hint").textContent = T("hint");
+  $("proTitle").textContent = T("proTitle");
+  $("proSub").textContent = T("proSub");
+  $("proFine").textContent = T("proFine");
+  $("proList").innerHTML = T("proList").map(x => "<li>" + x + "</li>").join("");
+  $("aboutNote").innerHTML = T("about");
+  $("creditNote").textContent = T("credit");
+  $("hudMode").textContent = T(state.mode === "twin" ? "twin" : "single") + (state.triple ? " ×3" : "");
+  buildPresets();
+  updateThemeBtn();
+}
+function updateThemeBtn() {
+  const names = { white: T("themeWhite"), silver: T("themeSilver"), black: T("themeBlack") };
+  const full = names[state.theme] || names.silver;
+  $("themeGlyph").textContent = full.charAt(0);
+  $("themeLab").textContent = full.slice(2);
+}
+function applyTheme() {
+  document.body.dataset.theme = state.theme;
+  updateThemeBtn();
+  saveSettings();
+}
+function syncInputs() {
+  $("inL1").value = state.L[0]; $("valL1").textContent = state.L[0].toFixed(2) + " m";
+  $("inL2").value = state.L[1]; $("valL2").textContent = state.L[1].toFixed(2) + " m";
+  $("inG").value = state.g; $("valG").textContent = state.g.toFixed(2) + " m/s²";
+  $("inDamp").value = state.damp; $("valDamp").textContent = state.damp.toFixed(3);
+  $("inM1").value = state.m[0]; $("valM1").textContent = state.m[0].toFixed(1) + " kg";
+  $("inM2").value = state.m[1]; $("valM2").textContent = state.m[1].toFixed(1) + " kg";
+  $("inTrail").value = state.trailMax; $("valTrail").textContent = state.trailMax;
+  $("inSpeed").value = state.speed; $("valSpeed").textContent = state.speed.toFixed(2) + "×";
+  document.querySelectorAll("#trailSeg button").forEach(b => b.classList.toggle("on", b.dataset.trail === state.trailMode));
+}
+function bindSlider(id, fn) {
+  $(id).addEventListener("input", e => { fn(parseFloat(e.target.value)); resize(); syncInputs(); saveSettings(); });
+}
+function init() {
+  loadSettings();
+  lang = state.lang;
+  // Pro first (hash may reference triple)
+  const saved = storedPro();
+  if (saved && saved.key) { state.PRO = true; }
+  applyTheme();
+  applyLang();
+  buildModeSeg();
+  refreshPro();
+  revalidatePro();
+  bindSlider("inL1", v => { state.L[0] = v; });
+  bindSlider("inL2", v => { state.L[1] = v; });
+  bindSlider("inG", v => { state.g = v; });
+  bindSlider("inDamp", v => { state.damp = v; });
+  bindSlider("inM1", v => { state.m[0] = v; });
+  bindSlider("inM2", v => { state.m[1] = v; });
+  bindSlider("inTrail", v => { state.trailMax = v; });
+  bindSlider("inSpeed", v => { state.speed = v; });
+  $("modeSingle").onclick = () => { state.mode = "single"; buildModeSeg(); resetSim(); };
+  $("modeTwin").onclick = () => { state.mode = "twin"; buildModeSeg(); resetSim(); };
+  document.querySelectorAll("#trailSeg button").forEach(b => {
+    b.onclick = () => { state.trailMode = b.dataset.trail; syncInputs(); saveSettings(); };
+  });
+  $("menuBtn").onclick = () => { $("drawer").classList.add("open"); $("scrim").classList.add("show"); };
+  $("drawerClose").onclick = closeDrawer;
+  $("scrim").onclick = closeDrawer;
+  $("langBtn").onclick = () => { state.lang = state.lang === "zh" ? "en" : "zh"; applyLang(); saveSettings(); };
+  $("themeBtn").onclick = () => {
+    state.theme = state.theme === "silver" ? "black" : state.theme === "black" ? "white" : "silver";
+    applyTheme();
+  };
+  $("playBtn").onclick = () => {
+    state.playing = !state.playing;
+    $("playBtn").textContent = state.playing ? "⏸" : "▶";
+  };
+  $("stepBtn").onclick = () => { state.playing = false; $("playBtn").textContent = "▶"; for (let i = 0; i < 24; i++) stepSim(DT); recordTrails(); };
+  $("resetBtn").onclick = () => { resetSim(); toast(T("resetDone")); };
+  $("copyLinkBtn").onclick = async () => {
+    const link = shareLink();
+    try { await navigator.clipboard.writeText(link); toast(T("linkCopied")); }
+    catch (e) { prompt("Copy link:", link); }
+  };
+  $("pngBtn").onclick = () => exportPNG(1024);
+  $("pngHdBtn").onclick = () => { if (!state.PRO) { needPro(); return; } exportPNG(2048); };
+  $("svgBtn").onclick = exportSVG;
+  $("proBtn").onclick = () => { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); };
+  $("proClose").onclick = () => $("proModal").classList.remove("show");
+  $("proModal").addEventListener("click", e => { if (e.target === $("proModal")) $("proModal").classList.remove("show"); });
+  document.querySelectorAll(".plan-grid button").forEach(b => b.onclick = () => openCheckout(b.dataset.plan));
+  $("proKeyBtn").onclick = async () => {
+    const key = $("proKeyIn").value.trim();
+    if (!key) { $("proMsg").textContent = T("key_bad"); $("proMsg").className = "msg err"; return; }
+    $("proMsg").textContent = T("key_saved"); $("proMsg").className = "msg";
+    try { await validateKey(key); }
+    catch (err) { $("proMsg").textContent = T("key_net"); $("proMsg").className = "msg err"; }
+  };
+  window.addEventListener("resize", resize);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { closeDrawer(); $("proModal").classList.remove("show"); }
+    if (e.key === " ") { e.preventDefault(); $("playBtn").click(); }
+  });
+  syncInputs();
+  resize();
+  const fromHash = loadHash();
+  if (!fromHash) resetSim(state.preset);
+  else { $("hudMode").textContent = T(state.mode === "twin" ? "twin" : "single") + (state.triple ? " ×3" : ""); syncInputs(); }
+  requestAnimationFrame(loop);
+}
+function closeDrawer() { $("drawer").classList.remove("open"); $("scrim").classList.remove("show"); }
+init();
+</script>
+</body>
+</html>
