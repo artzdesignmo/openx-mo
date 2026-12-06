@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>OpenX-Mo Lab</title>
-<meta name="description" content="OpenX: an open-source lab. Forty-two works and counting.">
+<meta name="description" content="OpenX: an open-source lab. Forty-three works and counting.">
 <meta name="google-site-verification" content="Qh4KYAjy1jTUiyWdttHTTai6sjADAoYXMya--ITaWaI" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -190,7 +190,7 @@ body.grid-mode #dots{display:none}
 
 <section class="hero" id="top">
   <h1 class="display" data-i18n-html="heroTitle">OpenX<br>Lab</h1>
-  <p class="tag" data-i18n="tagline">Forty-two works and counting — tools, toys and instruments, written in the openx-mo.</p>
+  <p class="tag" data-i18n="tagline">Forty-three works and counting — tools, toys and instruments, written in the openx-mo.</p>
 </section>
 
 <nav id="catBar" aria-label="Categories"></nav>
@@ -575,12 +575,20 @@ var PROJECTS = [
           desc: { en: 'Two identical double pendulums, started 0.1° apart, drawing pink and cyan trails that begin as one line and drift apart within seconds — the butterfly effect, on a string. Drag either bob to aim, tune rod length, gravity and damping, and watch the live divergence meter. Exact Lagrangian physics with RK4 at 240 Hz; energy drift ~0.0004% over 10 s, so the chaos is real, not numerical noise. Free: double pendulum, twin race, PNG 1024; Pro unlocks triple pendulum, live phase-space plot, SVG trails and 2048px HD. Single HTML file, local-first, zero dependencies.', zh: '兩個完全一樣嘅雙擺，起步只差 0.1°，畫出粉紅同青色兩條軌跡——開頭係同一條線，幾秒內就分開晒，就係蝴蝶效應掛喺一條繩上面。拖曳任何一粒珠瞄準，調杆長、重力同阻尼，睇住即時分歧儀表。拉格朗日精確方程加 RK4（240 Hz），10 秒能量漂移約 0.0004%，混沌係真物理，唔係數值誤差。免費：雙擺、雙生對決、PNG 1024；Pro 解鎖三節擺、即時相空間圖、SVG 軌跡同 2048px 高清。單一 HTML，本地優先，零依賴。' },
           demo: 'https://openx-mo.vercel.app/pendulum-mo/',
           art: '<svg class="cover-art" viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="400" fill="#eaedef"/><circle cx="160" cy="96" r="118" fill="none" stroke="#d5d9dc" stroke-width="2" stroke-dasharray="4 6"/><path d="M160 96 Q60 160 78 250 Q96 320 190 296" fill="none" stroke="#e86a7a" stroke-width="3" stroke-linecap="round" opacity="0.85"/><path d="M160 96 Q250 150 232 240 Q220 300 150 306" fill="none" stroke="#1f9dc4" stroke-width="3" stroke-linecap="round" opacity="0.85"/><line x1="160" y1="96" x2="118" y2="196" stroke="#3a3d42" stroke-width="4" stroke-linecap="round"/><line x1="118" y1="196" x2="78" y2="250" stroke="#8a867e" stroke-width="3" stroke-linecap="round"/><circle cx="160" cy="96" r="6" fill="#8a867e"/><circle cx="118" cy="196" r="9" fill="#1c1e21"/><circle cx="78" cy="250" r="13" fill="#e86a7a" stroke="#ffffff" stroke-width="2"/><circle cx="232" cy="240" r="10" fill="#1f9dc4" stroke="#ffffff" stroke-width="2"/><text x="20" y="368" font-size="42" fill="#111" font-family="Dela Gothic One, sans-serif">PENDULUM</text><text x="20" y="390" font-size="13" fill="#8a867e" font-family="monospace">POCKET CHAOS LAB</text></svg>'
+        },
+        {
+          id: 'line-mo', cat: 'art', state: 'live', cover: 'cover-proj',
+          title: { en: 'Line Mo', zh: 'Line Mo' },
+          sub: { en: 'Pocket one-line portrait studio — upload a picture, it becomes one unbroken line.', zh: '口袋一筆人像工作室 · 上傳一張相，變成一條唔斷嘅線' },
+          desc: { en: 'Upload a photo or a line drawing and watch it become one continuous line — a face drawn in a single stroke, then replayed with a pen tip and a soft glow. Contour mode traces stroke centrelines (best for line drawings); stipple mode draws light and shade as a TSP loop. Draw your own line with a finger, tune smoothness, weight and colour, and download the result as SVG or PNG. Everything is free; single HTML file, local-first, zero dependencies.', zh: '上傳一張相或者線稿，睇住佢變成一條唔斷嘅線——一張人面一筆畫成，再用筆尖加柔光逐筆重播。輪廓模式描筆畫中線（最啱線稿），點陣模式用 TSP 環畫光暗。自己用手指畫一筆、調圓滑度、線粗同線色，完成下載 SVG 或者 PNG。全部免費；單一 HTML，本地優先，零依賴。' },
+          demo: 'https://openx-mo.vercel.app/line-mo/',
+          art: '<svg class="cover-art" viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="400" fill="#eaedef"/><path d="M160 58 C100 58 88 140 96 200 C102 252 128 296 160 298 C192 296 218 252 224 200 C232 140 220 58 160 58" fill="none" stroke="#1c1e21" stroke-width="3" stroke-linecap="round"/><path d="M104 152 C100 92 130 62 160 60 C195 60 218 92 216 152" fill="none" stroke="#1c1e21" stroke-width="3" stroke-linecap="round"/><path d="M120 152 Q132 146 144 152 M176 152 Q188 146 200 152" fill="none" stroke="#1c1e21" stroke-width="2.5" stroke-linecap="round"/><path d="M122 172 L142 172 M178 172 L198 172" fill="none" stroke="#1c1e21" stroke-width="3" stroke-linecap="round"/><path d="M160 178 L156 206 Q160 213 168 207" fill="none" stroke="#1c1e21" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M142 234 Q160 246 178 234" fill="none" stroke="#1c1e21" stroke-width="3" stroke-linecap="round"/><text x="20" y="368" font-size="48" fill="#111" font-family="Dela Gothic One, sans-serif">LINE</text><text x="20" y="390" font-size="12" fill="#8a867e" font-family="monospace">ONE-LINE PORTRAIT STUDIO</text></svg>'
         }
       ];
 
 var STR={
-en:{heroTitle:'OpenX<br>Lab',tagline:'Forty-two works and counting — tools, toys and instruments, written in the openx-mo.',star:'mo',visit:'Visit',foot:'Curated by Mountain Grey Design · New Lab every month.',prev:'‹ Prev',next:'Next ›',catAll:'All',catDigital:'Digital',catBusiness:'Business',catTech:'Tech',catArt:'Art',catHobby:'Hobbies',catDesign:'Design',catCreative:'Creative',catFav:'Favourites',favEmpty:'No favourites yet — tap the heart on any lab to save it here.',favEmptyPro:'Favourites is a Pro feature — unlock Pro to save the labs you love.',proFavMsg:'Favourites is a Pro feature. Enter your Pro key to unlock it.',proUnlock:'Unlock',proPlans:'See Pro plans',proBad:'That key did not check out — please try again.',favAdd:'Save to favourites',favRemove:'Remove from favourites',favUnlock:'Unlock Pro'},
-zh:{heroTitle:'OpenX<br>實驗室',tagline:'四十二件作品，仲會繼續加——工具、玩具同樂器，全部喺 openx-mo 寫成。',star:'mo',visit:'去玩',foot:'Mountain Grey Design 策展 · 每月一個新 Lab。',prev:'‹ 上一頁',next:'下一頁 ›',catAll:'全部',catDigital:'數碼',catBusiness:'商業應用',catTech:'科技',catArt:'藝術',catHobby:'興趣愛好',catDesign:'設計',catCreative:'創意',catFav:'喜好項目',favEmpty:'未有喜好項目——喺任何作品撳心形就加到呢度。',favEmptyPro:'喜好項目係 Pro 功能——解鎖 Pro 先可以收藏鍾意嘅作品。',proFavMsg:'喜好項目係 Pro 功能，輸入你嘅 Pro key 解鎖。',proUnlock:'解鎖',proPlans:'睇 Pro 收費',proBad:'呢條 key 驗唔到，再試過。',favAdd:'加入喜好項目',favRemove:'由喜好項目移除',favUnlock:'解鎖 Pro'}
+en:{heroTitle:'OpenX<br>Lab',tagline:'Forty-three works and counting — tools, toys and instruments, written in the openx-mo.',star:'mo',visit:'Visit',foot:'Curated by Mountain Grey Design · New Lab every month.',prev:'‹ Prev',next:'Next ›',catAll:'All',catDigital:'Digital',catBusiness:'Business',catTech:'Tech',catArt:'Art',catHobby:'Hobbies',catDesign:'Design',catCreative:'Creative',catFav:'Favourites',favEmpty:'No favourites yet — tap the heart on any lab to save it here.',favEmptyPro:'Favourites is a Pro feature — unlock Pro to save the labs you love.',proFavMsg:'Favourites is a Pro feature. Enter your Pro key to unlock it.',proUnlock:'Unlock',proPlans:'See Pro plans',proBad:'That key did not check out — please try again.',favAdd:'Save to favourites',favRemove:'Remove from favourites',favUnlock:'Unlock Pro'},
+zh:{heroTitle:'OpenX<br>實驗室',tagline:'四十三件作品，仲會繼續加——工具、玩具同樂器，全部喺 openx-mo 寫成。',star:'mo',visit:'去玩',foot:'Mountain Grey Design 策展 · 每月一個新 Lab。',prev:'‹ 上一頁',next:'下一頁 ›',catAll:'全部',catDigital:'數碼',catBusiness:'商業應用',catTech:'科技',catArt:'藝術',catHobby:'興趣愛好',catDesign:'設計',catCreative:'創意',catFav:'喜好項目',favEmpty:'未有喜好項目——喺任何作品撳心形就加到呢度。',favEmptyPro:'喜好項目係 Pro 功能——解鎖 Pro 先可以收藏鍾意嘅作品。',proFavMsg:'喜好項目係 Pro 功能，輸入你嘅 Pro key 解鎖。',proUnlock:'解鎖',proPlans:'睇 Pro 收費',proBad:'呢條 key 驗唔到，再試過。',favAdd:'加入喜好項目',favRemove:'由喜好項目移除',favUnlock:'解鎖 Pro'}
 };
 function t(k){return STR[lang][k]||k;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
