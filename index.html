@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>OpenX-Mo Lab</title>
-<meta name="description" content="OpenX: an open-source lab. Forty-three works and counting.">
+<meta name="description" content="OpenX: an open-source lab. Forty-four works and counting.">
 <meta name="google-site-verification" content="Qh4KYAjy1jTUiyWdttHTTai6sjADAoYXMya--ITaWaI" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -190,7 +190,7 @@ body.grid-mode #dots{display:none}
 
 <section class="hero" id="top">
   <h1 class="display" data-i18n-html="heroTitle">OpenX<br>Lab</h1>
-  <p class="tag" data-i18n="tagline">Forty-three works and counting — tools, toys and instruments, written in the openx-mo.</p>
+  <p class="tag" data-i18n="tagline">Forty-four works and counting — tools, toys and instruments, written in the openx-mo.</p>
 </section>
 
 <nav id="catBar" aria-label="Categories"></nav>
@@ -583,12 +583,20 @@ var PROJECTS = [
           desc: { en: 'Upload a photo or a line drawing and watch it become one continuous line — a face drawn in a single stroke, then replayed with a pen tip and a soft glow. Contour mode traces stroke centrelines (best for line drawings); stipple mode draws light and shade as a TSP loop. Draw your own line with a finger, tune smoothness, weight and colour, and download the result as SVG or PNG. Everything is free; single HTML file, local-first, zero dependencies.', zh: '上傳一張相或者線稿，睇住佢變成一條唔斷嘅線——一張人面一筆畫成，再用筆尖加柔光逐筆重播。輪廓模式描筆畫中線（最啱線稿），點陣模式用 TSP 環畫光暗。自己用手指畫一筆、調圓滑度、線粗同線色，完成下載 SVG 或者 PNG。全部免費；單一 HTML，本地優先，零依賴。' },
           demo: 'https://openx-mo.vercel.app/line-mo/',
           art: '<svg class="cover-art" viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="400" fill="#eaedef"/><path d="M160 58 C100 58 88 140 96 200 C102 252 128 296 160 298 C192 296 218 252 224 200 C232 140 220 58 160 58" fill="none" stroke="#1c1e21" stroke-width="3" stroke-linecap="round"/><path d="M104 152 C100 92 130 62 160 60 C195 60 218 92 216 152" fill="none" stroke="#1c1e21" stroke-width="3" stroke-linecap="round"/><path d="M120 152 Q132 146 144 152 M176 152 Q188 146 200 152" fill="none" stroke="#1c1e21" stroke-width="2.5" stroke-linecap="round"/><path d="M122 172 L142 172 M178 172 L198 172" fill="none" stroke="#1c1e21" stroke-width="3" stroke-linecap="round"/><path d="M160 178 L156 206 Q160 213 168 207" fill="none" stroke="#1c1e21" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M142 234 Q160 246 178 234" fill="none" stroke="#1c1e21" stroke-width="3" stroke-linecap="round"/><text x="20" y="368" font-size="48" fill="#111" font-family="Dela Gothic One, sans-serif">LINE</text><text x="20" y="390" font-size="12" fill="#8a867e" font-family="monospace">ONE-LINE PORTRAIT STUDIO</text></svg>'
+        },
+        {
+          id: 'blast-mo', cat: 'art', state: 'live', cover: 'cover-proj',
+          title: { en: 'Blast Mo', zh: 'Blast Mo' },
+          sub: { en: 'Photo-to-3D-atmosphere studio — upload a picture, it becomes a world you can look around.', zh: '相片變 3D 氛圍工作室 · 上傳一張相，變成一個行得入去嘅世界' },
+          desc: { en: 'Upload a photo and watch it unfold into a layered 3D atmosphere — depth slices with real parallax, fog, drifting dust light and a slow auto-orbit you can grab and steer. Four moods: Day, Dusk, Night and Neon, plus a browser-generated ambient drone and one-tap PNG snapshots. Inspired by neilsonnn/image-blaster, rebuilt from scratch for the browser: no API keys, no server, everything runs locally. Free: 3 moods, 5 depth layers, PNG 1024; Pro unlocks Neon, 8 layers, 2048px HD and JSON scene save/load. Single HTML file, Three.js via CDN.', zh: '上傳一張相，睇住佢展開成一層層嘅 3D 氛圍——分層景深有真視差，加霧、漂浮塵光同慢慢環迴嘅鏡頭，隨時可以捉住自己轉。四種氣氛：日、昏、夜、霓虹，仲有瀏覽器生成嘅環境音同一撳 PNG 快照。靈感來自 neilsonnn/image-blaster，由零開始為瀏覽器重寫：唔使 API key、唔使伺服器，全部本地運行。免費：3 種氣氛、5 層景深、PNG 1024；Pro 解鎖霓虹、8 層、2048px 高清同 JSON 場景儲存。單一 HTML，Three.js 經 CDN。' },
+          demo: 'https://openx-mo.vercel.app/blast-mo/',
+          art: '<svg class="cover-art" viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="blg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e1b2e"/><stop offset="0.55" stop-color="#c96f3f"/><stop offset="1" stop-color="#e8a56b"/></linearGradient></defs><rect width="320" height="400" fill="url(#blg)"/><circle cx="160" cy="150" r="70" fill="#ff7a3c" opacity="0.25"/><circle cx="160" cy="150" r="46" fill="#ff7a3c"/><path d="M0 260 L80 190 L150 250 L220 180 L320 260 L320 400 L0 400 Z" fill="#3a2036" opacity="0.9"/><path d="M0 300 L90 240 L180 300 L260 250 L320 300 L320 400 L0 400 Z" fill="#241428"/><circle cx="60" cy="90" r="2" fill="#ffffff" opacity="0.8"/><circle cx="250" cy="70" r="2" fill="#ffffff" opacity="0.8"/><circle cx="200" cy="110" r="1.5" fill="#ffffff" opacity="0.7"/><text x="20" y="368" font-size="48" fill="#ffffff" font-family="Dela Gothic One, sans-serif">BLAST</text><text x="20" y="390" font-size="12" fill="#ffd9b0" font-family="monospace">PHOTO TO 3D WORLD</text></svg>'
         }
       ];
 
 var STR={
-en:{heroTitle:'OpenX<br>Lab',tagline:'Forty-three works and counting — tools, toys and instruments, written in the openx-mo.',star:'mo',visit:'Visit',foot:'Curated by Mountain Grey Design · New Lab every month.',prev:'‹ Prev',next:'Next ›',catAll:'All',catDigital:'Digital',catBusiness:'Business',catTech:'Tech',catArt:'Art',catHobby:'Hobbies',catDesign:'Design',catCreative:'Creative',catFav:'Favourites',favEmpty:'No favourites yet — tap the heart on any lab to save it here.',favEmptyPro:'Favourites is a Pro feature — unlock Pro to save the labs you love.',proFavMsg:'Favourites is a Pro feature. Enter your Pro key to unlock it.',proUnlock:'Unlock',proPlans:'See Pro plans',proBad:'That key did not check out — please try again.',favAdd:'Save to favourites',favRemove:'Remove from favourites',favUnlock:'Unlock Pro'},
-zh:{heroTitle:'OpenX<br>實驗室',tagline:'四十三件作品，仲會繼續加——工具、玩具同樂器，全部喺 openx-mo 寫成。',star:'mo',visit:'去玩',foot:'Mountain Grey Design 策展 · 每月一個新 Lab。',prev:'‹ 上一頁',next:'下一頁 ›',catAll:'全部',catDigital:'數碼',catBusiness:'商業應用',catTech:'科技',catArt:'藝術',catHobby:'興趣愛好',catDesign:'設計',catCreative:'創意',catFav:'喜好項目',favEmpty:'未有喜好項目——喺任何作品撳心形就加到呢度。',favEmptyPro:'喜好項目係 Pro 功能——解鎖 Pro 先可以收藏鍾意嘅作品。',proFavMsg:'喜好項目係 Pro 功能，輸入你嘅 Pro key 解鎖。',proUnlock:'解鎖',proPlans:'睇 Pro 收費',proBad:'呢條 key 驗唔到，再試過。',favAdd:'加入喜好項目',favRemove:'由喜好項目移除',favUnlock:'解鎖 Pro'}
+en:{heroTitle:'OpenX<br>Lab',tagline:'Forty-four works and counting — tools, toys and instruments, written in the openx-mo.',star:'mo',visit:'Visit',foot:'Curated by Mountain Grey Design · New Lab every month.',prev:'‹ Prev',next:'Next ›',catAll:'All',catDigital:'Digital',catBusiness:'Business',catTech:'Tech',catArt:'Art',catHobby:'Hobbies',catDesign:'Design',catCreative:'Creative',catFav:'Favourites',favEmpty:'No favourites yet — tap the heart on any lab to save it here.',favEmptyPro:'Favourites is a Pro feature — unlock Pro to save the labs you love.',proFavMsg:'Favourites is a Pro feature. Enter your Pro key to unlock it.',proUnlock:'Unlock',proPlans:'See Pro plans',proBad:'That key did not check out — please try again.',favAdd:'Save to favourites',favRemove:'Remove from favourites',favUnlock:'Unlock Pro'},
+zh:{heroTitle:'OpenX<br>實驗室',tagline:'四十四件作品，仲會繼續加——工具、玩具同樂器，全部喺 openx-mo 寫成。',star:'mo',visit:'去玩',foot:'Mountain Grey Design 策展 · 每月一個新 Lab。',prev:'‹ 上一頁',next:'下一頁 ›',catAll:'全部',catDigital:'數碼',catBusiness:'商業應用',catTech:'科技',catArt:'藝術',catHobby:'興趣愛好',catDesign:'設計',catCreative:'創意',catFav:'喜好項目',favEmpty:'未有喜好項目——喺任何作品撳心形就加到呢度。',favEmptyPro:'喜好項目係 Pro 功能——解鎖 Pro 先可以收藏鍾意嘅作品。',proFavMsg:'喜好項目係 Pro 功能，輸入你嘅 Pro key 解鎖。',proUnlock:'解鎖',proPlans:'睇 Pro 收費',proBad:'呢條 key 驗唔到，再試過。',favAdd:'加入喜好項目',favRemove:'由喜好項目移除',favUnlock:'解鎖 Pro'}
 };
 function t(k){return STR[lang][k]||k;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
