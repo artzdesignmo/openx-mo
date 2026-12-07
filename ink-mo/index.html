@@ -74,12 +74,44 @@ label.lb b{color:var(--ink);font-weight:700}
 .modalCard .msg.err{color:#B03A2E}.modalCard .msg.ok{color:#2e7d32}
 .modalCard small{color:var(--mut);font-size:12px;line-height:1.5;display:block;margin-top:10px}
 .foot{font-size:11px;color:var(--mut);line-height:1.6;margin-top:22px}
+/* ---------- vector mode (v2) ---------- */
+#vec{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;pointer-events:none}
+body[data-mode="vector"] #vec{pointer-events:auto}
+body[data-mode="vector"] #cv{pointer-events:none}
+body[data-mode="vector"] #caption{display:none}
+.modeRow{display:flex;gap:8px}
+.modeChip{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;color:var(--ink)}
+.modeChip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#vecSection{display:none}
+body[data-mode="vector"] #vecSection{display:block}
+.toolGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.toolbtn{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 2px;font-size:12px;cursor:pointer;color:var(--ink);text-align:center}
+.toolbtn.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);background:var(--panel)}
+.toolbtn:disabled{opacity:.45}
+.vrow{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.vrow label{font-size:12px;color:var(--mut);flex:none}
+.vrow input[type=color]{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:2px;cursor:pointer;flex:none}
+.vrow input[type=range]{flex:1;min-width:80px}
+.vrow input[type=text]{flex:1;min-width:100px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:9px 10px;font-size:13px}
+.vrow select{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:8px;font-size:13px}
+.vbtn{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 10px;font-size:12.5px;cursor:pointer;color:var(--ink);flex:1;white-space:nowrap}
+.vbtn.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.vbtn:disabled{opacity:.45;cursor:default}
+.layers{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.lrow{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:6px 8px;font-size:13px;cursor:pointer}
+.lrow.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.lrow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .lb{width:26px;height:26px;border:1px solid var(--line);background:var(--panel);border-radius:7px;font-size:12px;cursor:pointer;color:var(--ink);flex:none;padding:0}
+.lrow.off .nm{opacity:.45;text-decoration:line-through}
+#vecBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:25;display:none;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;max-width:94vw;overflow-x:auto;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+#vecBar.show{display:flex}
+#vecBar .toolbtn{flex:none;min-width:42px;padding:8px 6px;font-size:14px}
 @media (max-width:640px){.brand small{display:none}#caption{max-width:56vw;font-size:11px}#topbar{gap:6px;padding-left:8px;padding-right:8px}.iconbtn{width:34px;height:34px}.txtbtn{padding:8px 8px}.probtn{padding:9px 10px}.coffee{width:34px;height:34px}}
 @media (max-width:400px){.brand b{display:none}.brand{padding:6px 8px}}
 </style>
 </head>
 <body data-theme="silver">
-<div id="stage"><canvas id="cv"></canvas></div>
+<div id="stage"><canvas id="cv"></canvas><svg id="vec" xmlns="http://www.w3.org/2000/svg" aria-label="Vector layer"><defs id="vecDefs"></defs><g id="vecGridG"></g><g id="vecRoot"></g><g id="vecOverlay"></g></svg></div>
 <header id="topbar">
   <button class="iconbtn" id="menuBtn" aria-label="Menu">☰</button>
   <div class="brand"><span class="mark">墨</span><div><b>Ink Mo</b><br><small data-i18n="tagline">Ink wash painting studio</small></div></div>
@@ -90,6 +122,77 @@ label.lb b{color:var(--ink);font-weight:700}
   <a class="coffee" href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener" aria-label="Buy Me a Coffee" title="Buy Me a Coffee"><svg viewBox="0 0 24 24"><path d="M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8z"/><path d="M16 9h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M7 4c0 1.2 1 1.2 1 2.4M11 4c0 1.2 1 1.2 1 2.4"/></svg></a>
 </header>
 <aside id="drawer" aria-label="Controls">
+  <h2 data-i18n="secMode">Mode</h2>
+  <div class="modeRow">
+    <button class="modeChip on" id="modeInkBtn" data-i18n="modeInk">Ink painting</button>
+    <button class="modeChip" id="modeVecBtn" data-i18n="modeVec">Vector</button>
+  </div>
+  <div id="vecSection">
+    <h2 data-i18n="secVec">Vector tools</h2>
+    <div class="toolGrid" id="vecTools">
+      <button class="toolbtn on" data-vtool="select" data-i18n="toolSelect">Select</button>
+      <button class="toolbtn" data-vtool="rect" data-i18n="toolRect">Rectangle</button>
+      <button class="toolbtn" data-vtool="ellipse" data-i18n="toolEllipse">Ellipse</button>
+      <button class="toolbtn" data-vtool="line" data-i18n="toolLine">Line</button>
+      <button class="toolbtn" data-vtool="pen"><span data-i18n="toolPen">Pen</span> <span class="protag">PRO</span></button>
+      <button class="toolbtn" data-vtool="text"><span data-i18n="toolText">Text</span> <span class="protag">PRO</span></button>
+      <button class="toolbtn" data-vtool="node"><span data-i18n="toolNode">Nodes</span> <span class="protag">PRO</span></button>
+      <button class="toolbtn" data-vtool="pan" data-i18n="toolPan">Pan</button>
+    </div>
+    <p class="hint" id="vecHint">Vector mode — drag to draw, click a shape to select it.</p>
+    <div class="vrow">
+      <label data-i18n="vecFill">Fill</label>
+      <input type="color" id="vecFill" value="#1a1a1a">
+      <label><input type="checkbox" id="vecNoFill"> <span data-i18n="vecNoFill">No fill</span></label>
+      <label data-i18n="vecStroke">Stroke</label>
+      <input type="color" id="vecStroke" value="#1a1a1a">
+    </div>
+    <div class="vrow">
+      <label><span data-i18n="vecStrokeW">Stroke width</span> — <b id="vecStrokeWVal">2</b></label>
+      <input type="range" id="vecStrokeW" min="0" max="12" value="2" step="1">
+    </div>
+    <div class="vrow">
+      <label><span data-i18n="vecOpacity">Opacity</span> — <b id="vecOpacityVal">100%</b></label>
+      <input type="range" id="vecOpacity" min="10" max="100" value="100" step="5">
+    </div>
+    <div class="vrow">
+      <label><input type="checkbox" id="vecGradOn"> <span data-i18n="vecGrad">Linear gradient</span> <span class="protag">PRO</span></label>
+      <input type="color" id="vecGradFrom" value="#b03a2e">
+      <input type="color" id="vecGradTo" value="#f0a13c">
+      <select id="vecGradDir">
+        <option value="h" data-i18n="vecGradH">Horizontal</option>
+        <option value="v" data-i18n="vecGradV">Vertical</option>
+        <option value="d" data-i18n="vecGradD">Diagonal</option>
+      </select>
+    </div>
+    <div class="vrow">
+      <input type="text" id="vecTextIn" value="Ink" placeholder="Text to place…">
+    </div>
+    <div class="vrow">
+      <button class="vbtn" id="vecDup" data-i18n="vecDup">Duplicate</button>
+      <button class="vbtn" id="vecDel" data-i18n="vecDel">Delete</button>
+      <button class="vbtn" id="vecFwd" data-i18n="vecFwd">Bring forward</button>
+      <button class="vbtn" id="vecBack" data-i18n="vecBack">Send backward</button>
+    </div>
+    <div class="vrow">
+      <button class="vbtn" id="vecUndo" data-i18n="vecUndo">Undo</button>
+      <button class="vbtn" id="vecRedo" data-i18n="vecRedo">Redo</button>
+      <button class="vbtn" id="vecDelNode" data-i18n="vecDelNode">Delete node</button>
+    </div>
+    <div class="vrow">
+      <button class="vbtn" id="vecZoomOut">−</button>
+      <span id="vecZoomPct" style="min-width:44px;text-align:center;font-size:13px">100%</span>
+      <button class="vbtn" id="vecZoomIn">+</button>
+      <button class="vbtn" id="vecFit" data-i18n="vecFit">Fit</button>
+      <label><input type="checkbox" id="vecSnap"> <span data-i18n="vecSnap">Snap to grid</span></label>
+    </div>
+    <h2 data-i18n="vecLayers">Layers</h2>
+    <div class="layers" id="layersList"></div>
+    <div class="vrow">
+      <button class="widebtn" id="vecExportBtn" style="flex:1;margin-top:0">⬇️ <span data-i18n="vecExportSVG">Export SVG</span> <span class="protag">PRO</span></button>
+      <button class="widebtn" id="vecImportBtn" style="flex:1;margin-top:0">⬆️ <span data-i18n="vecImportSVG">Import SVG</span> <span class="protag">PRO</span></button>
+    </div>
+  </div>
   <h2 data-i18n="secScene">Composition</h2>
   <div class="presetGrid" id="presetGrid"></div>
   <div class="row" style="margin-top:8px">
@@ -119,6 +222,18 @@ label.lb b{color:var(--ink);font-weight:700}
 </aside>
 <div id="caption"><b id="capTitle">Mountains &amp; Water</b> · <span id="capMeta"></span></div>
 <div id="paintHint" data-i18n="paintHintOn">Painting mode — drag on the paper to paint</div>
+<div id="vecBar" role="toolbar" aria-label="Vector tools">
+  <button class="toolbtn" data-vtool="select" title="Select">↖</button>
+  <button class="toolbtn" data-vtool="rect" title="Rectangle">▭</button>
+  <button class="toolbtn" data-vtool="ellipse" title="Ellipse">○</button>
+  <button class="toolbtn" data-vtool="line" title="Line">╱</button>
+  <button class="toolbtn" data-vtool="pen" title="Pen">✒</button>
+  <button class="toolbtn" data-vtool="text" title="Text">T</button>
+  <button class="toolbtn" data-vtool="node" title="Nodes">◆</button>
+  <button class="toolbtn" data-vtool="pan" title="Pan">✋</button>
+  <button class="toolbtn" id="vecBarInk" title="Back to ink painting" data-i18n="modeInk">Ink painting</button>
+</div>
+<input type="file" id="vecFile" accept=".svg,image/svg+xml" hidden>
 <div class="modal" id="proModal">
   <div class="modalCard">
     <button class="iconbtn closeX" id="proClose" aria-label="Close">✕</button>
@@ -159,8 +274,18 @@ async function validateKey(){const key=$("proKeyIn").value.trim();const msg=$("p
 async function revalidatePro(){const s=storedPro();if(!s||!s.key)return;try{const res=await fetch(CONFIG.licenseValidateUrl,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({license_key:s.key,instance_name:getProInstance()})});let data=null;try{data=await res.json();}catch(e){}if(!lsValid(data)){clearPro();PRO=false;refreshPro();}}catch(err){/* offline grace: keep Pro until a check succeeds */}}
 /* ---------- i18n ---------- */
 const I18N={
-en:{tagline:"Ink wash painting studio",secScene:"Composition",secPaper:"Rice paper",secInk:"Ink & brush",secSeal:"Seal stamp",secExport:"Export & share",replay:"Replay painting",regen:"New variation",brushSize:"Brush size",wetness:"Wetness (bleed)",dryness:"Dry brush",paintMode:"Paint freely",paintOff:"Stop painting",clearPaint:"Clear my strokes",png:"Save PNG",share:"Share painting link",honest:"A generative art toy: the ink, bleed and brushwork are simulated with code. It does not teach real brushwork — enjoy the mood.",foot:"Single HTML file, zero dependencies, local-first. Your painting never leaves this browser.",proPitch:"Unlock the Plum Blossom and Moonlit Pine compositions, aged rice paper, all six seal characters, HD PNG (2048px) and shareable painting links.",keyLabel:"Already have a Pro key? Paste it here:",validate:"Validate key",key_ok:"Pro unlocked — welcome!",key_bad:"That key did not validate. Check it and try again.",key_saved:"Checking your key…",key_net:"Could not reach the license server. Check your connection and try again.",proNote:"One key unlocks Pro across all OpenX tools. Keys are validated against the Lemon Squeezy license API and stored only in your browser.",paintHintOn:"Painting mode — drag on the paper to paint",sealHint:"Tap a character, then tap the painting to stamp it. Drag the seal to move it.",paper_white:"Bright white",paper_warm:"Warm",paper_aged:"Aged",proOnly:"Pro feature — unlock with a Pro key.",copied:"Link copied to clipboard.",painted:"painted",strokes:"strokes",seed:"seed"},
-zh:{tagline:"水墨畫工作室",secScene:"構圖",secPaper:"宣紙",secInk:"墨與筆",secSeal:"印章",secExport:"匯出與分享",replay:"重播作畫",regen:"換個變化",brushSize:"筆粗",wetness:"濕潤（暈染）",dryness:"乾筆",paintMode:"自由作畫",paintOff:"停止作畫",clearPaint:"清除我的筆觸",png:"儲存 PNG",share:"分享畫作連結",honest:"生成藝術玩具：墨色、暈染同筆觸都係程式模擬，唔係真筆法——享受嗰份意境就好。",foot:"單一 HTML 檔，零依賴，本地優先。你的畫作唔會離開呢個瀏覽器。",proPitch:"解鎖梅花同月夜松兩個構圖、舊宣紙、全部六個印章字、HD PNG（2048px）同可分享嘅畫作連結。",keyLabel:"已有 Pro 密鑰？貼喺呢度：",validate:"驗證密鑰",key_ok:"Pro 已解鎖——歡迎！",key_bad:"呢個密鑰驗證唔到，請檢查再試。",key_saved:"驗證緊密鑰…",key_net:"連唔到授權伺服器，請檢查網絡再試。",proNote:"一個密鑰解鎖全部 OpenX 工具嘅 Pro。密鑰經 Lemon Squeezy 授權 API 驗證，只儲存喺你的瀏覽器。",paintHintOn:"作畫模式——喺紙上拖曳作畫",sealHint:"揀一個字，再撳畫面蓋印。拖曳印章可以搬位。",paper_white:"亮白",paper_warm:"暖白",paper_aged:"舊紙",proOnly:"Pro 功能——用 Pro 密鑰解鎖。",copied:"連結已複製。",painted:"已畫",strokes:"筆觸",seed:"種子"},
+en:{tagline:"Ink wash painting studio",secScene:"Composition",secPaper:"Rice paper",secInk:"Ink & brush",secSeal:"Seal stamp",secExport:"Export & share",replay:"Replay painting",regen:"New variation",brushSize:"Brush size",wetness:"Wetness (bleed)",dryness:"Dry brush",paintMode:"Paint freely",paintOff:"Stop painting",clearPaint:"Clear my strokes",png:"Save PNG",share:"Share painting link",honest:"A generative art toy: the ink, bleed and brushwork are simulated with code. It does not teach real brushwork — enjoy the mood.",foot:"Single HTML file, zero dependencies, local-first. Your painting never leaves this browser.",proPitch:"Unlock the Plum Blossom and Moonlit Pine compositions, aged rice paper, all six seal characters, HD PNG (2048px) and shareable painting links.",keyLabel:"Already have a Pro key? Paste it here:",validate:"Validate key",key_ok:"Pro unlocked — welcome!",key_bad:"That key did not validate. Check it and try again.",key_saved:"Checking your key…",key_net:"Could not reach the license server. Check your connection and try again.",proNote:"One key unlocks Pro across all OpenX tools. Keys are validated against the Lemon Squeezy license API and stored only in your browser.",paintHintOn:"Painting mode — drag on the paper to paint",sealHint:"Tap a character, then tap the painting to stamp it. Drag the seal to move it.",paper_white:"Bright white",paper_warm:"Warm",paper_aged:"Aged",proOnly:"Pro feature — unlock with a Pro key.",copied:"Link copied to clipboard.",painted:"painted",strokes:"strokes",seed:"seed",
+secMode:"Mode",modeInk:"Ink painting",modeVec:"Vector",secVec:"Vector tools",toolSelect:"Select",toolRect:"Rectangle",toolEllipse:"Ellipse",toolLine:"Line",toolPen:"Pen",toolText:"Text",toolNode:"Nodes",toolPan:"Pan",
+vecHint:"Vector mode — drag to draw, click a shape to select it.",vecHintPen:"Pen: click to add points, drag to curve, double-click to finish.",vecHintNode:"Nodes: click a path to edit its points. Double-click a path to add a node.",vecHintText:"Text: click the paper to place your text.",
+vecFill:"Fill",vecNoFill:"No fill",vecStroke:"Stroke",vecStrokeW:"Stroke width",vecOpacity:"Opacity",vecGrad:"Linear gradient",vecGradH:"Horizontal",vecGradV:"Vertical",vecGradD:"Diagonal",vecTextPh:"Text to place…",
+vecDup:"Duplicate",vecDel:"Delete",vecFwd:"Bring forward",vecBack:"Send backward",vecUndo:"Undo",vecRedo:"Redo",vecDelNode:"Delete node",
+vecFit:"Fit",vecSnap:"Snap to grid",vecLayers:"Layers",vecExportSVG:"Export SVG",vecImportSVG:"Import SVG",vecEmpty:"No vector objects yet",vecObjects:"vector objects"},
+zh:{tagline:"水墨畫工作室",secScene:"構圖",secPaper:"宣紙",secInk:"墨與筆",secSeal:"印章",secExport:"匯出與分享",replay:"重播作畫",regen:"換個變化",brushSize:"筆粗",wetness:"濕潤（暈染）",dryness:"乾筆",paintMode:"自由作畫",paintOff:"停止作畫",clearPaint:"清除我的筆觸",png:"儲存 PNG",share:"分享畫作連結",honest:"生成藝術玩具：墨色、暈染同筆觸都係程式模擬，唔係真筆法——享受嗰份意境就好。",foot:"單一 HTML 檔，零依賴，本地優先。你的畫作唔會離開呢個瀏覽器。",proPitch:"解鎖梅花同月夜松兩個構圖、舊宣紙、全部六個印章字、HD PNG（2048px）同可分享嘅畫作連結。",keyLabel:"已有 Pro 密鑰？貼喺呢度：",validate:"驗證密鑰",key_ok:"Pro 已解鎖——歡迎！",key_bad:"呢個密鑰驗證唔到，請檢查再試。",key_saved:"驗證緊密鑰…",key_net:"連唔到授權伺服器，請檢查網絡再試。",proNote:"一個密鑰解鎖全部 OpenX 工具嘅 Pro。密鑰經 Lemon Squeezy 授權 API 驗證，只儲存喺你的瀏覽器。",paintHintOn:"作畫模式——喺紙上拖曳作畫",sealHint:"揀一個字，再撳畫面蓋印。拖曳印章可以搬位。",paper_white:"亮白",paper_warm:"暖白",paper_aged:"舊紙",proOnly:"Pro 功能——用 Pro 密鑰解鎖。",copied:"連結已複製。",painted:"已畫",strokes:"筆觸",seed:"種子",
+secMode:"模式",modeInk:"墨畫",modeVec:"矢量",secVec:"矢量工具",toolSelect:"選取",toolRect:"矩形",toolEllipse:"橢圓",toolLine:"直線",toolPen:"鋼筆",toolText:"文字",toolNode:"節點",toolPan:"平移",
+vecHint:"矢量模式——拖曳畫形，撳圖形選取。",vecHintPen:"鋼筆：撳加點，拖曳拉曲線，雙擊完成。",vecHintNode:"節點：撳路徑編輯節點，雙擊路徑加節點。",vecHintText:"文字：撳紙面放文字。",
+vecFill:"填色",vecNoFill:"無填色",vecStroke:"描邊",vecStrokeW:"描邊粗幼",vecOpacity:"不透明度",vecGrad:"線性漸變",vecGradH:"橫向",vecGradV:"直向",vecGradD:"斜向",vecTextPh:"要放嘅文字…",
+vecDup:"複製",vecDel:"刪除",vecFwd:"上移一層",vecBack:"下移一層",vecUndo:"復原",vecRedo:"重做",vecDelNode:"刪除節點",
+vecFit:"適應畫面",vecSnap:"對齊網格",vecLayers:"圖層",vecExportSVG:"匯出 SVG",vecImportSVG:"匯入 SVG",vecEmpty:"未有矢量物件",vecObjects:"矢量物件"},
 };
 let LANG="en";
 function T(k){return (I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;}
@@ -183,7 +308,7 @@ function saveState(){try{localStorage.setItem("inkmo_state",JSON.stringify({pres
 function loadState(){try{const s=JSON.parse(localStorage.getItem("inkmo_state")||"null");if(!s)return;if(PRESETS[s.preset])state.preset=s.preset;if(PAPERS[s.paper])state.paper=s.paper;if(typeof s.seed==="number")state.seed=s.seed;if(s.ink)state.ink=s.ink;if(s.brush)state.brush=s.brush;if(typeof s.wet==="number")state.wet=s.wet;if(typeof s.dry==="number")state.dry=s.dry;if(s.sealChar)state.sealChar=s.sealChar;if(s.lang)LANG=s.lang;if(s.theme)state.theme=s.theme;}catch(e){}}
 /* ---------- canvas sizing ---------- */
 let W=0,H=0,DPR=1;
-function sizeCanvas(){DPR=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.max(1,W*DPR);cv.height=Math.max(1,H*DPR);paperCache=null;renderStatic();}
+function sizeCanvas(){DPR=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.max(1,W*DPR);cv.height=Math.max(1,H*DPR);paperCache=null;renderStatic();if(window.vecResize)vecResize();}
 window.addEventListener("resize",sizeCanvas);
 if(window.visualViewport){visualViewport.addEventListener("resize",sizeCanvas);}
 /* ---------- rice paper ---------- */
@@ -396,7 +521,7 @@ function startPaint(){if(!scene)compose();state.progress=0;state.animating=true;
 function updateCaption(){
   const p=PRESETS[state.preset];
   $("capTitle").textContent=LANG==="zh"?p.zh:p.en;
-  $("capMeta").textContent=T("seed")+" "+state.seed+" · "+(state.myStrokes.length+(scene?scene.strokes.length:0))+" "+T("strokes")+(state.animating?" · "+T("painted")+" "+Math.round(state.progress*100)+"%":"");
+  $("capMeta").textContent=T("seed")+" "+state.seed+" · "+(state.myStrokes.length+(scene?scene.strokes.length:0))+" "+T("strokes")+(state.animating?" · "+T("painted")+" "+Math.round(state.progress*100)+"%":"")+((vecMode&&vec.objects.length)?" · "+vec.objects.length+" "+T("vecObjects"):"");
 }
 /* ---------- export ---------- */
 function exportPNG(){
@@ -407,7 +532,14 @@ function exportPNG(){
   const savedPaper=paperCache,paperK=paperKey;
   paperCache=null;renderScene(c,off.width,off.height,1,1);
   paperCache=savedPaper;paperKey=paperK;
-  const a=document.createElement("a");a.download="ink-mo-"+state.preset+"-"+state.seed+".png";a.href=off.toDataURL("image/png");a.click();
+  const finish=()=>{const a=document.createElement("a");a.download="ink-mo-"+state.preset+"-"+state.seed+".png";a.href=off.toDataURL("image/png");a.click();};
+  if(!vec.objects.length||!vec.objects.some(o=>!o.hidden)){finish();return;}
+  const blob=new Blob([vecSVGString(off.width,off.height)],{type:"image/svg+xml;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const img=new Image();
+  img.onload=()=>{c.drawImage(img,0,0,off.width,off.height);URL.revokeObjectURL(url);finish();};
+  img.onerror=()=>{URL.revokeObjectURL(url);finish();};
+  img.src=url;
 }
 function shareLink(){
   if(!needPro())return;
@@ -445,6 +577,7 @@ function renderPanels(){
   $("brushVal").textContent=state.brush;$("wetVal").textContent=Math.round(state.wet*100)+"%";$("dryVal").textContent=Math.round(state.dry*100)+"%";
   $("paintBtn").querySelector("span").textContent=T(state.paintMode?"paintOff":"paintMode");
   updateCaption();
+  if(window.renderVecPanel)renderVecPanel();
 }
 function applyTheme(){document.body.dataset.theme=state.theme;}
 /* ---------- free painting ---------- */
@@ -489,6 +622,477 @@ $("clearBtn").onclick=()=>{state.myStrokes=[];renderStatic();updateCaption();};
 $("pngBtn").onclick=exportPNG;
 $("shareBtn").onclick=shareLink;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("drawer").classList.remove("open");closeProModal();}});
+/* ---------- Vector mode (v2): hand-rolled SVG vector layer over the ink canvas ---------- */
+const NS="http://www.w3.org/2000/svg";
+const vecSvg=$("vec"),vecRoot=$("vecRoot"),vecOverlay=$("vecOverlay"),vecDefs=$("vecDefs"),vecGridG=$("vecGridG");
+let vecMode=false;
+let vec={objects:[],sel:null};
+let vecTool="select";
+let vecFill="#1a1a1a",vecStroke="#1a1a1a",vecStrokeW=2,vecOpacity=1,vecNoFill=false;
+let vecGradOn=false,vecGradFrom="#b03a2e",vecGradTo="#f0a13c",vecGradDir="h";
+let vecSnap=false;
+let view={x:0,y:0,w:0,h:0},viewFit=true;
+let hist=[],histI=-1;
+let drag=null,penPts=null,selNode=null;
+function uid(){return "v"+Math.random().toString(36).slice(2,9);}
+function snap(v){return vecSnap?Math.round(v/20)*20:v;}
+function toVec(e){const r=vecSvg.getBoundingClientRect();return{x:view.x+(e.clientX-r.left)/r.width*view.w,y:view.y+(e.clientY-r.top)/r.height*view.h};}
+function objById(id){return vec.objects.find(o=>o.id===id)||null;}
+function selObj(){return vec.sel?objById(vec.sel):null;}
+function fillOf(o){return o.grad?"url(#vg-"+o.id+")":(o.noFill?"none":o.fill);}
+function pathD(o){
+  if(!o.pts.length)return"";
+  let d="M"+o.pts[0].x.toFixed(1)+" "+o.pts[0].y.toFixed(1);
+  for(let i=1;i<o.pts.length;i++){const p=o.pts[i],q=o.pts[i-1];
+    d+=" C"+q.c2x.toFixed(1)+" "+q.c2y.toFixed(1)+" "+p.c1x.toFixed(1)+" "+p.c1y.toFixed(1)+" "+p.x.toFixed(1)+" "+p.y.toFixed(1);}
+  if(o.closed)d+=" Z";
+  return d;
+}
+function setElAttrs(el,o){
+  el.setAttribute("opacity",(o.opacity==null?1:o.opacity));
+  if(o.type==="rect"){el.setAttribute("x",o.x);el.setAttribute("y",o.y);el.setAttribute("width",Math.max(0,o.w));el.setAttribute("height",Math.max(0,o.h));el.setAttribute("fill",fillOf(o));el.setAttribute("stroke",o.strokeW>0?o.stroke:"none");el.setAttribute("stroke-width",o.strokeW);}
+  else if(o.type==="ellipse"){el.setAttribute("cx",o.x+o.w/2);el.setAttribute("cy",o.y+o.h/2);el.setAttribute("rx",Math.max(0,o.w/2));el.setAttribute("ry",Math.max(0,o.h/2));el.setAttribute("fill",fillOf(o));el.setAttribute("stroke",o.strokeW>0?o.stroke:"none");el.setAttribute("stroke-width",o.strokeW);}
+  else if(o.type==="line"){el.setAttribute("x1",o.x1);el.setAttribute("y1",o.y1);el.setAttribute("x2",o.x2);el.setAttribute("y2",o.y2);el.setAttribute("stroke",o.stroke);el.setAttribute("stroke-width",Math.max(1,o.strokeW));el.setAttribute("stroke-linecap","round");}
+  else if(o.type==="path"){el.setAttribute("d",pathD(o));el.setAttribute("fill",o.closed?fillOf(o):"none");el.setAttribute("stroke",o.stroke);el.setAttribute("stroke-width",Math.max(1,o.strokeW));el.setAttribute("stroke-linejoin","round");el.setAttribute("stroke-linecap","round");}
+  else if(o.type==="text"){el.setAttribute("x",o.x);el.setAttribute("y",o.y);el.setAttribute("font-size",o.fontSize);el.setAttribute("font-family","'Noto Sans TC',sans-serif");el.setAttribute("fill",o.fill);el.textContent=o.text;}
+}
+function makeEl(o){
+  const tag={rect:"rect",ellipse:"ellipse",line:"line",path:"path",text:"text"}[o.type];
+  const el=document.createElementNS(NS,tag);
+  setElAttrs(el,o);el.setAttribute("data-id",o.id);
+  if(o.locked)el.setAttribute("pointer-events","none");
+  return el;
+}
+function objSVG(o){return new XMLSerializer().serializeToString(makeEl(o));}
+function gradDef(o){
+  const d={h:["0%","0%","100%","0%"],v:["0%","0%","0%","100%"],d:["0%","0%","100%","100%"]}[o.grad.dir||"h"];
+  return '<linearGradient id="vg-'+o.id+'" x1="'+d[0]+'" y1="'+d[1]+'" x2="'+d[2]+'" y2="'+d[3]+'"><stop offset="0%" stop-color="'+o.grad.from+'"/><stop offset="100%" stop-color="'+o.grad.to+'"/></linearGradient>';
+}
+function gradDefEl(o){
+  const g=document.createElementNS(NS,"linearGradient");g.setAttribute("id","vg-"+o.id);
+  const d={h:["0%","0%","100%","0%"],v:["0%","0%","0%","100%"],d:["0%","0%","100%","100%"]}[o.grad.dir||"h"];
+  g.setAttribute("x1",d[0]);g.setAttribute("y1",d[1]);g.setAttribute("x2",d[2]);g.setAttribute("y2",d[3]);
+  const s1=document.createElementNS(NS,"stop");s1.setAttribute("offset","0%");s1.setAttribute("stop-color",o.grad.from);
+  const s2=document.createElementNS(NS,"stop");s2.setAttribute("offset","100%");s2.setAttribute("stop-color",o.grad.to);
+  g.appendChild(s1);g.appendChild(s2);return g;
+}
+function renderVec(){
+  vecDefs.innerHTML="";vecRoot.innerHTML="";
+  vec.objects.forEach(o=>{
+    if(o.hidden)return;
+    if(o.grad)vecDefs.appendChild(gradDefEl(o));
+    vecRoot.appendChild(makeEl(o));
+  });
+  renderGrid();renderOverlay();
+}
+function renderGrid(){
+  vecGridG.innerHTML="";
+  if(!vecSnap)return;
+  const pat=document.createElementNS(NS,"pattern");
+  pat.setAttribute("id","vgrid");pat.setAttribute("width","20");pat.setAttribute("height","20");pat.setAttribute("patternUnits","userSpaceOnUse");
+  const p=document.createElementNS(NS,"path");p.setAttribute("d","M20 0H0V20");p.setAttribute("fill","none");p.setAttribute("stroke","rgba(90,90,90,0.12)");p.setAttribute("stroke-width","1");
+  pat.appendChild(p);vecDefs.appendChild(pat);
+  const r=document.createElementNS(NS,"rect");r.setAttribute("x",-5000);r.setAttribute("y",-5000);r.setAttribute("width",10000);r.setAttribute("height",10000);r.setAttribute("fill","url(#vgrid)");r.setAttribute("pointer-events","none");
+  vecGridG.appendChild(r);
+}
+function elBBox(o){const el=vecRoot.querySelector('[data-id="'+o.id+'"]');if(!el)return null;try{return el.getBBox();}catch(e){return null;}}
+function syncEl(o){const el=vecRoot.querySelector('[data-id="'+o.id+'"]');if(el)setElAttrs(el,o);}
+function renderOverlay(){
+  vecOverlay.innerHTML="";
+  const o=selObj();if(!o){if(penPts)renderPenPreview();return;}
+  const bb=elBBox(o);if(!bb){if(penPts)renderPenPreview();return;}
+  const g=document.createElementNS(NS,"g");
+  const r=document.createElementNS(NS,"rect");
+  r.setAttribute("x",bb.x-4);r.setAttribute("y",bb.y-4);r.setAttribute("width",bb.width+8);r.setAttribute("height",bb.height+8);
+  r.setAttribute("fill","none");r.setAttribute("stroke","#1a1a1a");r.setAttribute("stroke-width","1.2");r.setAttribute("stroke-dasharray","5 4");r.setAttribute("pointer-events","none");
+  g.appendChild(r);
+  const hs=[["nw",bb.x-4,bb.y-4,"nwse-resize"],["n",bb.x+bb.width/2,bb.y-4,"ns-resize"],["ne",bb.x+bb.width+4,bb.y-4,"nesw-resize"],["e",bb.x+bb.width+4,bb.y+bb.height/2,"ew-resize"],["se",bb.x+bb.width+4,bb.y+bb.height+4,"nwse-resize"],["s",bb.x+bb.width/2,bb.y+bb.height+4,"ns-resize"],["sw",bb.x-4,bb.y+bb.height+4,"nesw-resize"],["w",bb.x-4,bb.y+bb.height/2,"ew-resize"]];
+  hs.forEach(h=>{const s=document.createElementNS(NS,"rect");s.setAttribute("x",h[1]-5);s.setAttribute("y",h[2]-5);s.setAttribute("width","10");s.setAttribute("height","10");s.setAttribute("fill","#fff");s.setAttribute("stroke","#1a1a1a");s.setAttribute("stroke-width","1.4");s.setAttribute("data-handle",h[0]);s.style.cursor=h[3];g.appendChild(s);});
+  vecOverlay.appendChild(g);
+  if(vecTool==="node"&&o.type==="path")renderNodes(o);
+  if(penPts)renderPenPreview();
+}
+function renderNodes(o){
+  const g=document.createElementNS(NS,"g");
+  o.pts.forEach((p,i)=>{
+    [["c1",p.c1x,p.c1y],["c2",p.c2x,p.c2y]].forEach(h=>{
+      const ln=document.createElementNS(NS,"line");ln.setAttribute("x1",p.x);ln.setAttribute("y1",p.y);ln.setAttribute("x2",h[1]);ln.setAttribute("y2",h[2]);ln.setAttribute("stroke","#8a867e");ln.setAttribute("stroke-width","1");g.appendChild(ln);
+      const c=document.createElementNS(NS,"circle");c.setAttribute("cx",h[1]);c.setAttribute("cy",h[2]);c.setAttribute("r","4.5");c.setAttribute("fill","#fff");c.setAttribute("stroke","#8a867e");c.setAttribute("stroke-width","1.4");c.setAttribute("data-nhandle",h[0]+":"+i);g.appendChild(c);});
+    const a=document.createElementNS(NS,"rect");a.setAttribute("x",p.x-5);a.setAttribute("y",p.y-5);a.setAttribute("width","10");a.setAttribute("height","10");
+    a.setAttribute("fill",selNode&&selNode.idx===i?"#1a1a1a":"#fff");a.setAttribute("stroke","#1a1a1a");a.setAttribute("stroke-width","1.4");a.setAttribute("data-node",i);g.appendChild(a);
+  });
+  vecOverlay.appendChild(g);
+}
+function renderPenPreview(){
+  if(!penPts||!penPts.length)return;
+  const tmp={type:"path",pts:penPts,closed:false,stroke:"#1a1a1a",strokeW:2};
+  const el=makeEl(tmp);el.setAttribute("opacity","0.6");el.setAttribute("pointer-events","none");
+  vecOverlay.appendChild(el);
+  penPts.forEach(p=>{const c=document.createElementNS(NS,"circle");c.setAttribute("cx",p.x);c.setAttribute("cy",p.y);c.setAttribute("r","4");c.setAttribute("fill","#fff");c.setAttribute("stroke","#1a1a1a");c.setAttribute("pointer-events","none");vecOverlay.appendChild(c);});
+}
+/* ---------- history ---------- */
+function pushHistory(){hist=hist.slice(0,histI+1);hist.push(JSON.stringify(vec.objects));if(hist.length>50)hist.shift();histI=hist.length-1;updateHistBtns();}
+function applyHist(){vec.objects=JSON.parse(hist[histI]);vec.sel=null;selNode=null;renderVec();renderLayers();saveVec();updateHistBtns();}
+function undo(){if(histI>0){histI--;applyHist();}}
+function redo(){if(histI<hist.length-1){histI++;applyHist();}}
+function updateHistBtns(){$("vecUndo").disabled=histI<=0;$("vecRedo").disabled=histI>=hist.length-1;}
+function saveVec(){try{localStorage.setItem("inkmo_vec",JSON.stringify(vec.objects));}catch(e){}}
+function loadVec(){try{const a=JSON.parse(localStorage.getItem("inkmo_vec")||"null");if(Array.isArray(a))vec.objects=a.filter(o=>o&&o.id&&o.type);}catch(e){}}
+/* ---------- selection & properties ---------- */
+function select(id){vec.sel=id;selNode=null;syncPropsFromSel();renderVec();renderLayers();}
+function syncPropsFromSel(){
+  const o=selObj();
+  if(o){
+    $("vecFill").value=o.fill||"#1a1a1a";$("vecNoFill").checked=!!o.noFill;$("vecStroke").value=o.stroke||"#1a1a1a";
+    $("vecStrokeW").value=o.strokeW||0;$("vecStrokeWVal").textContent=o.strokeW||0;
+    $("vecOpacity").value=Math.round((o.opacity==null?1:o.opacity)*100);$("vecOpacityVal").textContent=Math.round((o.opacity==null?1:o.opacity)*100)+"%";
+    $("vecGradOn").checked=!!o.grad;
+    if(o.grad){$("vecGradFrom").value=o.grad.from;$("vecGradTo").value=o.grad.to;$("vecGradDir").value=o.grad.dir||"h";}
+  }
+  updateActionBtns();
+}
+function updateActionBtns(){const has=!!selObj();["vecDup","vecDel","vecFwd","vecBack"].forEach(id=>{$(id).disabled=!has;});$("vecDelNode").disabled=!(selNode&&selObj()&&selObj().type==="path");}
+function newShapeBase(){
+  const b={fill:vecFill,noFill:vecNoFill,stroke:vecStroke,strokeW:vecStrokeW,opacity:vecOpacity,grad:null};
+  if(vecGradOn)b.grad={from:vecGradFrom,to:vecGradTo,dir:vecGradDir};
+  return b;
+}
+function applyProps(commit){
+  vecFill=$("vecFill").value;vecNoFill=$("vecNoFill").checked;vecStroke=$("vecStroke").value;vecStrokeW=+$("vecStrokeW").value;vecOpacity=+$("vecOpacity").value/100;
+  vecGradOn=$("vecGradOn").checked;vecGradFrom=$("vecGradFrom").value;vecGradTo=$("vecGradTo").value;vecGradDir=$("vecGradDir").value;
+  $("vecStrokeWVal").textContent=$("vecStrokeW").value;$("vecOpacityVal").textContent=$("vecOpacity").value+"%";
+  const o=selObj();if(!o)return;
+  o.fill=vecFill;o.noFill=vecNoFill;o.stroke=vecStroke;o.strokeW=vecStrokeW;o.opacity=vecOpacity;
+  o.grad=vecGradOn?{from:vecGradFrom,to:vecGradTo,dir:vecGradDir}:null;
+  if(o.type==="line"&&o.strokeW<1)o.strokeW=1;
+  renderVec();if(commit){pushHistory();renderLayers();saveVec();}
+}
+function deleteSel(){const o=selObj();if(!o)return;vec.objects=vec.objects.filter(x=>x.id!==o.id);vec.sel=null;selNode=null;pushHistory();renderVec();renderLayers();saveVec();}
+function dupSel(){
+  const o=selObj();if(!o)return;const c=JSON.parse(JSON.stringify(o));c.id=uid();
+  const dx=16,dy=16;
+  if(c.type==="rect"||c.type==="ellipse"||c.type==="text"){c.x+=dx;c.y+=dy;}
+  else if(c.type==="line"){c.x1+=dx;c.y1+=dy;c.x2+=dx;c.y2+=dy;}
+  else if(c.type==="path"){c.pts.forEach(p=>{p.x+=dx;p.y+=dy;p.c1x+=dx;p.c1y+=dy;p.c2x+=dx;p.c2y+=dy;});}
+  vec.objects.push(c);select(c.id);pushHistory();saveVec();
+}
+function bringFwd(){const o=selObj();if(!o)return;const i=vec.objects.indexOf(o);if(i<vec.objects.length-1){vec.objects.splice(i,1);vec.objects.splice(i+1,0,o);pushHistory();renderVec();renderLayers();saveVec();}}
+function sendBack(){const o=selObj();if(!o)return;const i=vec.objects.indexOf(o);if(i>0){vec.objects.splice(i,1);vec.objects.splice(i-1,0,o);pushHistory();renderVec();renderLayers();saveVec();}}
+function deleteNode(){const o=selObj();if(!o||o.type!=="path"||!selNode)return;if(o.pts.length<=2)return;o.pts.splice(selNode.idx,1);selNode=null;pushHistory();renderVec();renderLayers();saveVec();updateActionBtns();}
+function moveLayer(o,dir){const i=vec.objects.indexOf(o);const j=i+dir;if(j<0||j>=vec.objects.length)return;vec.objects.splice(i,1);vec.objects.splice(j,0,o);pushHistory();renderVec();renderLayers();saveVec();}
+function typeLabel(o){return{rect:T("toolRect"),ellipse:T("toolEllipse"),line:T("toolLine"),path:T("toolPen"),text:T("toolText")}[o.type]||o.type;}
+function renderLayers(){
+  const list=$("layersList");if(!list)return;list.innerHTML="";
+  if(!vec.objects.length){const p=document.createElement("p");p.className="hint";p.textContent=T("vecEmpty");list.appendChild(p);return;}
+  vec.objects.slice().reverse().forEach(o=>{
+    const row=document.createElement("div");row.className="lrow"+(vec.sel===o.id?" on":"")+(o.hidden?" off":"");
+    const nm=document.createElement("span");nm.className="nm";nm.textContent=typeLabel(o)+(o.type==="text"?" · "+o.text:"");
+    row.appendChild(nm);
+    const mk=(label,fn)=>{const b=document.createElement("button");b.className="lb";b.textContent=label;b.onclick=ev=>{ev.stopPropagation();fn();};row.appendChild(b);return b;};
+    mk("↑",()=>moveLayer(o,1));mk("↓",()=>moveLayer(o,-1));
+    mk(o.hidden?"○":"👁",()=>{o.hidden=!o.hidden;pushHistory();renderVec();renderLayers();saveVec();});
+    mk(o.locked?"🔒":"🔓",()=>{o.locked=!o.locked;pushHistory();renderVec();renderLayers();saveVec();});
+    row.onclick=()=>select(o.id);
+    list.appendChild(row);
+  });
+}
+function renderVecPanel(){
+  const hint=$("vecHint");
+  if(hint)hint.textContent=T(vecTool==="pen"?"vecHintPen":vecTool==="node"?"vecHintNode":vecTool==="text"?"vecHintText":"vecHint");
+  const ti=$("vecTextIn");if(ti)ti.placeholder=T("vecTextPh");
+  renderLayers();updateHistBtns();updateActionBtns();
+}
+window.renderVecPanel=renderVecPanel;
+window.vecResize=function(){if(!W||!H)return;if(viewFit||!view.w)fitView();else applyView();};
+/* ---------- view (zoom / pan) ---------- */
+function applyView(){vecSvg.setAttribute("viewBox",view.x+" "+view.y+" "+view.w+" "+view.h);$("vecZoomPct").textContent=Math.round(W/view.w*100)+"%";}
+function fitView(){view={x:0,y:0,w:W,h:H};viewFit=true;applyView();}
+function zoomBy(f,cx,cy){
+  if(!view.w)return;
+  cx=cx==null?view.x+view.w/2:cx;cy=cy==null?view.y+view.h/2:cy;
+  const nw=Math.max(50,Math.min(W*4,view.w*f)),nh=nw*view.h/view.w;
+  view.x=cx-(cx-view.x)*(nw/view.w);view.y=cy-(cy-view.y)*(nh/view.h);view.w=nw;view.h=nh;viewFit=false;applyView();
+}
+
+/* ---------- pointer interaction ---------- */
+function moveObj(o,orig,dx,dy){
+  if(o.type==="rect"||o.type==="ellipse"){o.x=orig.x+dx;o.y=orig.y+dy;}
+  else if(o.type==="line"){o.x1=orig.x1+dx;o.y1=orig.y1+dy;o.x2=orig.x2+dx;o.y2=orig.y2+dy;}
+  else if(o.type==="path"){o.pts.forEach((pt,i)=>{const op=orig.pts[i];pt.x=op.x+dx;pt.y=op.y+dy;pt.c1x=op.c1x+dx;pt.c1y=op.c1y+dy;pt.c2x=op.c2x+dx;pt.c2y=op.c2y+dy;});}
+  else if(o.type==="text"){o.x=orig.x+dx;o.y=orig.y+dy;}
+}
+function resizeObj(o,orig,bb,handle,x,y){
+  let nx=bb.x,ny=bb.y,nw=bb.width,nh=bb.height;
+  if(handle.indexOf("e")>=0)nw=Math.max(4,x-bb.x);
+  if(handle.indexOf("s")>=0)nh=Math.max(4,y-bb.y);
+  if(handle.indexOf("w")>=0){nx=Math.min(x,bb.x+bb.width-4);nw=Math.max(4,bb.x+bb.width-nx);}
+  if(handle.indexOf("n")>=0){ny=Math.min(y,bb.y+bb.height-4);nh=Math.max(4,bb.y+bb.height-ny);}
+  const sx=bb.width?nw/bb.width:1,sy=bb.height?nh/bb.height:1;
+  const mp=(px,py)=>({x:nx+(px-bb.x)*sx,y:ny+(py-bb.y)*sy});
+  if(o.type==="rect"||o.type==="ellipse"){o.x=nx;o.y=ny;o.w=nw;o.h=nh;}
+  else if(o.type==="line"){const a=mp(orig.x1,orig.y1),b=mp(orig.x2,orig.y2);o.x1=a.x;o.y1=a.y;o.x2=b.x;o.y2=b.y;}
+  else if(o.type==="path"){o.pts.forEach((pt,i)=>{const op=orig.pts[i];const a=mp(op.x,op.y),b=mp(op.c1x,op.c1y),c=mp(op.c2x,op.c2y);pt.x=a.x;pt.y=a.y;pt.c1x=b.x;pt.c1y=b.y;pt.c2x=c.x;pt.c2y=c.y;});}
+  else if(o.type==="text"){const a=mp(orig.x,orig.y);o.x=a.x;o.y=a.y;o.fontSize=Math.max(8,orig.fontSize*sy);}
+}
+function finishPen(){
+  if(!penPts||penPts.length<2){penPts=null;renderOverlay();return;}
+  const pts=[];
+  penPts.forEach(p=>{const l=pts[pts.length-1];if(!l||Math.hypot(p.x-l.x,p.y-l.y)>2)pts.push(p);});
+  penPts=null;
+  if(pts.length<2){renderOverlay();return;}
+  const o=Object.assign({id:uid(),type:"path",pts:pts,closed:false},newShapeBase());
+  vec.objects.push(o);select(o.id);pushHistory();saveVec();
+}
+vecSvg.addEventListener("pointerdown",e=>{
+  if(!vecMode)return;
+  e.preventDefault();
+  const p=toVec(e),x=snap(p.x),y=snap(p.y);
+  const t=e.target;
+  const h=t.closest?t.closest("[data-handle]"):null;
+  const nh=t.closest?t.closest("[data-nhandle]"):null;
+  const nd=t.closest?t.closest("[data-node]"):null;
+  if(h&&selObj()){drag={kind:"resize",handle:h.dataset.handle,start:{x:x,y:y},orig:JSON.parse(JSON.stringify(selObj())),bb:elBBox(selObj())};try{vecSvg.setPointerCapture(e.pointerId);}catch(err){}return;}
+  if(nh&&selObj()&&selObj().type==="path"){const parts=nh.dataset.nhandle.split(":");drag={kind:"nhandle",hk:parts[0],idx:+parts[1],start:{x:x,y:y},orig:JSON.parse(JSON.stringify(selObj()))};try{vecSvg.setPointerCapture(e.pointerId);}catch(err){}return;}
+  if(nd&&selObj()&&selObj().type==="path"){selNode={idx:+nd.dataset.node};drag={kind:"node",idx:+nd.dataset.node,start:{x:x,y:y},orig:JSON.parse(JSON.stringify(selObj()))};try{vecSvg.setPointerCapture(e.pointerId);}catch(err){}updateActionBtns();renderOverlay();return;}
+  if(vecTool==="pan"){drag={kind:"pan",last:{x:e.clientX,y:e.clientY}};try{vecSvg.setPointerCapture(e.pointerId);}catch(err){}return;}
+  if(vecTool==="pen"){
+    if(!penPts)penPts=[];
+    const pt={x:x,y:y,c1x:x,c1y:y,c2x:x,c2y:y};
+    if(penPts.length){const prev=penPts[penPts.length-1];const dx=x-prev.x,dy=y-prev.y;prev.c2x=prev.x+dx*0.3;prev.c2y=prev.y+dy*0.3;pt.c1x=x-dx*0.3;pt.c1y=y-dy*0.3;}
+    penPts.push(pt);
+    drag={kind:"penadj",idx:penPts.length-1,start:{x:x,y:y}};
+    try{vecSvg.setPointerCapture(e.pointerId);}catch(err){}renderOverlay();return;
+  }
+  if(vecTool==="text"){
+    const txt=$("vecTextIn").value.trim()||"Ink";
+    const o=Object.assign({id:uid(),type:"text",x:x,y:y,text:txt,fontSize:48},newShapeBase());
+    o.fill=vecFill;o.noFill=false;o.grad=null;
+    vec.objects.push(o);select(o.id);pushHistory();saveVec();return;
+  }
+  const hit=t.closest?t.closest("[data-id]"):null;
+  if(hit&&(vecTool==="select"||vecTool==="node")){
+    const o=objById(hit.dataset.id);
+    if(o&&!o.locked){
+      select(o.id);
+      if(vecTool==="select"){drag={kind:"move",start:{x:x,y:y},orig:JSON.parse(JSON.stringify(o))};try{vecSvg.setPointerCapture(e.pointerId);}catch(err){}}
+      return;
+    }
+    if(o&&o.locked)return;
+  }
+  if(vecTool==="select"){select(null);return;}
+  if(vecTool==="rect"||vecTool==="ellipse"||vecTool==="line"){
+    const o=Object.assign({id:uid(),type:vecTool,x:x,y:y,w:0,h:0},newShapeBase());
+    if(vecTool==="line"){o.x1=x;o.y1=y;o.x2=x;o.y2=y;delete o.x;delete o.y;delete o.w;delete o.h;}
+    vec.objects.push(o);vec.sel=o.id;
+    drag={kind:"draw",start:{x:x,y:y},id:o.id};
+    try{vecSvg.setPointerCapture(e.pointerId);}catch(err){}renderVec();renderLayers();return;
+  }
+});
+vecSvg.addEventListener("pointermove",e=>{
+  if(!vecMode||!drag)return;
+  const p=toVec(e),x=snap(p.x),y=snap(p.y);
+  if(drag.kind==="pan"){const r=vecSvg.getBoundingClientRect();view.x-=(e.clientX-drag.last.x)/r.width*view.w;view.y-=(e.clientY-drag.last.y)/r.height*view.h;drag.last={x:e.clientX,y:e.clientY};viewFit=false;applyView();return;}
+  if(drag.kind==="draw"){const o=objById(drag.id);if(!o)return;
+    if(o.type==="line"){o.x2=x;o.y2=y;}
+    else{o.x=Math.min(drag.start.x,x);o.y=Math.min(drag.start.y,y);o.w=Math.abs(x-drag.start.x);o.h=Math.abs(y-drag.start.y);}
+    syncEl(o);renderOverlay();return;}
+  if(drag.kind==="move"){const o=objById(drag.orig.id);if(!o)return;moveObj(o,drag.orig,x-drag.start.x,y-drag.start.y);syncEl(o);renderOverlay();return;}
+  if(drag.kind==="resize"){const o=objById(drag.orig.id);if(!o)return;resizeObj(o,drag.orig,drag.bb,drag.handle,x,y);syncEl(o);renderOverlay();return;}
+  if(drag.kind==="penadj"&&penPts){const pt=penPts[drag.idx];if(!pt)return;pt.c2x=x;pt.c2y=y;pt.c1x=2*pt.x-x;pt.c1y=2*pt.y-y;renderOverlay();return;}
+  if(drag.kind==="node"&&selObj()){const o=selObj();const dx=x-drag.start.x,dy=y-drag.start.y;const orig=drag.orig.pts[drag.idx];const pt=o.pts[drag.idx];pt.x=orig.x+dx;pt.y=orig.y+dy;pt.c1x=orig.c1x+dx;pt.c1y=orig.c1y+dy;pt.c2x=orig.c2x+dx;pt.c2y=orig.c2y+dy;syncEl(o);renderOverlay();return;}
+  if(drag.kind==="nhandle"&&selObj()){const o=selObj();const pt=o.pts[drag.idx];const orig=drag.orig.pts[drag.idx];pt[drag.hk+"x"]=orig[drag.hk+"x"]+(x-drag.start.x);pt[drag.hk+"y"]=orig[drag.hk+"y"]+(y-drag.start.y);syncEl(o);renderOverlay();return;}
+});
+function endVecPointer(cancelled){
+  if(!drag)return;
+  const d=drag;drag=null;
+  if(d.kind==="draw"){const o=objById(d.id);
+    if(!o)return;
+    const tiny=o.type==="line"?Math.hypot(o.x2-o.x1,o.y2-o.y1)<4:(o.w<4||o.h<4);
+    if(tiny||cancelled){vec.objects=vec.objects.filter(x=>x.id!==o.id);vec.sel=null;}
+    else pushHistory();
+    renderVec();renderLayers();saveVec();return;}
+  if(d.kind==="move"||d.kind==="resize"||d.kind==="node"||d.kind==="nhandle"){if(!cancelled)pushHistory();renderVec();renderLayers();saveVec();return;}
+  if(d.kind==="penadj"){renderOverlay();return;}
+}
+vecSvg.addEventListener("pointerup",()=>endVecPointer(false));
+vecSvg.addEventListener("pointercancel",()=>endVecPointer(true));
+vecSvg.addEventListener("dblclick",e=>{
+  if(!vecMode)return;
+  if(vecTool==="pen"&&penPts&&penPts.length>1){finishPen();return;}
+  if(vecTool==="node"){const o=selObj();if(o&&o.type==="path"){const p=toVec(e);const x=snap(p.x),y=snap(p.y);
+    let best=0,bd=1e9;
+    o.pts.forEach((pt,i)=>{if(i===o.pts.length-1)return;const mx=(pt.x+o.pts[i+1].x)/2,my=(pt.y+o.pts[i+1].y)/2;const dd=Math.hypot(mx-x,my-y);if(dd<bd){bd=dd;best=i;}});
+    o.pts.splice(best+1,0,{x:x,y:y,c1x:x,c1y:y,c2x:x,c2y:y});
+    selNode={idx:best+1};pushHistory();renderVec();renderLayers();saveVec();updateActionBtns();}
+  }
+});
+vecSvg.addEventListener("wheel",e=>{if(!vecMode)return;e.preventDefault();const p=toVec(e);zoomBy(e.deltaY>0?1.2:1/1.2,p.x,p.y);},{passive:false});
+/* ---------- mode & tools ---------- */
+function setMode(m){
+  vecMode=(m==="vector");
+  document.body.dataset.mode=vecMode?"vector":"ink";
+  $("modeInkBtn").classList.toggle("on",!vecMode);
+  $("modeVecBtn").classList.toggle("on",vecMode);
+  $("vecBar").classList.toggle("show",vecMode);
+  $("paintHint").classList.toggle("show",!vecMode&&state.paintMode);
+  if(!vecMode){penPts=null;selNode=null;}
+  renderVec();
+}
+function setTool(t){
+  if((t==="pen"||t==="text"||t==="node")&&!PRO){needPro();return;}
+  vecTool=t;penPts=null;selNode=null;
+  vecSvg.style.cursor=t==="pan"?"grab":(t==="select"?"default":"crosshair");
+  document.querySelectorAll("[data-vtool]").forEach(b=>b.classList.toggle("on",b.dataset.vtool===t));
+  renderVecPanel();renderVec();
+}
+/* ---------- SVG export / import (Pro) ---------- */
+function vecSVGString(w,h){
+  let defs="";const body=[];
+  vec.objects.forEach(o=>{if(o.hidden)return;if(o.grad)defs+=gradDef(o);body.push(objSVG(o));});
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+W+' '+H+'">'+(defs?"<defs>"+defs+"</defs>":"")+body.join("")+"</svg>";
+}
+function exportSVG(){
+  if(!needPro())return;
+  const blob=new Blob([vecSVGString(W,H)],{type:"image/svg+xml"});
+  const a=document.createElement("a");a.download="ink-mo-vector-"+state.seed+".svg";a.href=URL.createObjectURL(blob);a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+function parseTransform(attr){
+  const fns=[];if(!attr)return null;
+  const re=/(translate|scale|matrix)\s*\(([^)]*)\)/g;let m;
+  while((m=re.exec(attr))){
+    const a=m[2].split(/[\s,]+/).filter(Boolean).map(Number);
+    if(m[1]==="translate")fns.push(p=>({x:p.x+(a[0]||0),y:p.y+(a[1]||0)}));
+    else if(m[1]==="scale")fns.push(p=>({x:p.x*(a[0]||1),y:p.y*(a.length>1?a[1]:a[0]||1)}));
+    else if(m[1]==="matrix"&&a.length===6)fns.push(p=>({x:a[0]*p.x+a[2]*p.y+a[4],y:a[1]*p.x+a[3]*p.y+a[5]}));
+  }
+  if(!fns.length)return null;
+  return p=>fns.reduce((acc,fn)=>fn(acc),p);
+}
+function parsePathD(d,P){
+  const tokens=d.match(/[MmLlHhVvCcSsQqTtZzAa]|-?\d*\.?\d+(?:[eE][-+]?\d+)?/g);
+  if(!tokens)return null;
+  let i=0,cx=0,cy=0,pts=[],prevC2=null,cmd=null,firstM=false;
+  const num=()=>parseFloat(tokens[i++]);
+  const abs=(x,y,rel)=>rel?{x:cx+x,y:cy+y}:{x:x,y:y};
+  const addPt=(p)=>{pts.push({x:p.x,y:p.y,c1x:p.x,c1y:p.y,c2x:p.x,c2y:p.y});};
+  const cubic=(p1,p2,p3)=>{
+    const prev=pts[pts.length-1];
+    if(prev){const a=P(p1.x,p1.y);prev.c2x=a.x;prev.c2y=a.y;}
+    const p=P(p3.x,p3.y),c=P(p2.x,p2.y);
+    pts.push({x:p.x,y:p.y,c1x:c.x,c1y:c.y,c2x:p.x,c2y:p.y});
+    cx=p3.x;cy=p3.y;prevC2=p2;
+  };
+  while(i<tokens.length){
+    const t=tokens[i];
+    if(/^[A-Za-z]$/.test(t)){cmd=t;i++;firstM=(cmd==="M"||cmd==="m");}
+    else if(!cmd)break;
+    const rel=cmd===cmd.toLowerCase(),C=cmd.toUpperCase();
+    if(C==="M"){const p=abs(num(),num(),rel);cx=p.x;cy=p.y;addPt(P(p.x,p.y));if(firstM){firstM=false;cmd=rel?"l":"L";}}
+    else if(C==="L"){const p=abs(num(),num(),rel);cx=p.x;cy=p.y;addPt(P(p.x,p.y));prevC2=null;}
+    else if(C==="H"){const v=num();const p={x:rel?cx+v:v,y:cy};cx=p.x;addPt(P(p.x,p.y));prevC2=null;}
+    else if(C==="V"){const v=num();const p={x:cx,y:rel?cy+v:v};cy=p.y;addPt(P(p.x,p.y));prevC2=null;}
+    else if(C==="C"){const p1=abs(num(),num(),rel),p2=abs(num(),num(),rel),p3=abs(num(),num(),rel);cubic(p1,p2,p3);}
+    else if(C==="S"){const p2=abs(num(),num(),rel),p3=abs(num(),num(),rel);const p1=prevC2?{x:2*cx-prevC2.x,y:2*cy-prevC2.y}:{x:cx,y:cy};cubic(p1,p2,p3);}
+    else if(C==="Q"){const q1=abs(num(),num(),rel),p3=abs(num(),num(),rel);const c1={x:cx+2/3*(q1.x-cx),y:cy+2/3*(q1.y-cy)};const c2={x:p3.x+2/3*(q1.x-p3.x),y:p3.y+2/3*(q1.y-p3.y)};cubic(c1,c2,p3);}
+    else if(C==="T"){const p3=abs(num(),num(),rel);const q1=prevC2?{x:2*cx-prevC2.x,y:2*cy-prevC2.y}:{x:cx,y:cy};const c1={x:cx+2/3*(q1.x-cx),y:cy+2/3*(q1.y-cy)};const c2={x:p3.x+2/3*(q1.x-p3.x),y:p3.y+2/3*(q1.y-p3.y)};cubic(c1,c2,p3);}
+    else if(C==="Z"){}
+    else if(C==="A"){num();num();num();num();num();const p3=abs(num(),num(),rel);cx=p3.x;cy=p3.y;addPt(P(p3.x,p3.y));prevC2=null;}
+    else break;
+  }
+  return pts;
+}
+function importEl(el,M,sc){
+  const g=el.getAttribute.bind(el);
+  const style={};(el.getAttribute("style")||"").split(";").forEach(s=>{const kv=s.split(":");if(kv.length===2)style[kv[0].trim()]=kv[1].trim();});
+  const pick=k=>el.getAttribute(k)||style[k]||"";
+  const fill=pick("fill")||"#1a1a1a";
+  const stroke=pick("stroke")||"#1a1a1a";
+  const sw=(parseFloat(pick("stroke-width"))||0)*sc;
+  const op=parseFloat(pick("opacity"));const opacity=isFinite(op)?op:1;
+  const base={fill:fill==="none"?"#1a1a1a":fill,noFill:fill==="none",stroke:stroke,strokeW:sw,opacity:opacity,grad:null};
+  const tf=parseTransform(el.getAttribute("transform"));
+  const P=(x,y)=>{const p=tf?tf({x:x,y:y}):{x:x,y:y};return M(p.x,p.y);};
+  const num=a=>parseFloat(a)||0;
+  const tag=el.tagName.toLowerCase();
+  if(tag==="rect"){const p1=P(num(g("x")),num(g("y")));const p2=P(num(g("x"))+num(g("width")),num(g("y"))+num(g("height")));return Object.assign({id:uid(),type:"rect",x:Math.min(p1.x,p2.x),y:Math.min(p1.y,p2.y),w:Math.abs(p2.x-p1.x),h:Math.abs(p2.y-p1.y)},base);}
+  if(tag==="ellipse"||tag==="circle"){const c=P(num(g("cx")),num(g("cy")));const rx=(num(g("rx"))||num(g("r"))||0)*sc,ry=(num(g("ry"))||num(g("r"))||0)*sc;return Object.assign({id:uid(),type:"ellipse",x:c.x-rx,y:c.y-ry,w:rx*2,h:ry*2},base);}
+  if(tag==="line"){const p1=P(num(g("x1")),num(g("y1")));const p2=P(num(g("x2")),num(g("y2")));return Object.assign({id:uid(),type:"line",x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y},base);}
+  if(tag==="polyline"||tag==="polygon"){const nums=(g("points")||"").trim().split(/[\s,]+/).filter(Boolean).map(Number);const arr=[];for(let i=0;i+1<nums.length;i+=2){const p=P(nums[i],nums[i+1]);arr.push({x:p.x,y:p.y,c1x:p.x,c1y:p.y,c2x:p.x,c2y:p.y});}if(arr.length<2)return null;return Object.assign({id:uid(),type:"path",pts:arr,closed:tag==="polygon"},base);}
+  if(tag==="path"){const pts=parsePathD(g("d")||"",P);if(!pts||pts.length<2)return null;const closed=/z\s*$/i.test((g("d")||"").trim());return Object.assign({id:uid(),type:"path",pts:pts,closed:closed},base);}
+  if(tag==="text"){const p=P(num(g("x")),num(g("y")));const fs=(parseFloat(pick("font-size"))||32)*sc;return Object.assign({id:uid(),type:"text",x:p.x,y:p.y,text:el.textContent||"",fontSize:fs},base);}
+  return null;
+}
+function importSVGText(text){
+  const doc=new DOMParser().parseFromString(text,"image/svg+xml");
+  const root=doc.documentElement;
+  if(!root||root.nodeName==="parsererror")return 0;
+  let vb=[0,0,300,300];
+  const vbA=root.getAttribute("viewBox");
+  if(vbA){const p=vbA.trim().split(/[\s,]+/).map(Number);if(p.length===4&&p.every(isFinite))vb=p;}
+  const sc=Math.min(W*0.8/vb[2],H*0.8/vb[3]);
+  const ox=(W-vb[2]*sc)/2-vb[0]*sc,oy=(H-vb[3]*sc)/2-vb[1]*sc;
+  const M=(x,y)=>({x:x*sc+ox,y:y*sc+oy});
+  let added=0;
+  root.querySelectorAll("path,rect,ellipse,circle,line,polyline,polygon,text").forEach(el=>{
+    const o=importEl(el,M,sc);
+    if(o){vec.objects.push(o);added++;}
+  });
+  if(added){pushHistory();renderVec();renderLayers();saveVec();}
+  return added;
+}
+function importSVGFile(file){
+  const rd=new FileReader();
+  rd.onload=()=>{try{importSVGText(String(rd.result));}catch(err){}};
+  rd.readAsText(file);
+}
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown",e=>{
+  if(!vecMode)return;
+  const tag=(e.target&&e.target.tagName)||"";
+  if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();if(e.shiftKey)redo();else undo();return;}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redo();return;}
+  if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();if(selNode)deleteNode();else deleteSel();return;}
+  if(e.key==="Escape"){if(penPts){penPts=null;renderOverlay();}else select(null);return;}
+  if(e.key==="Enter"&&penPts){finishPen();return;}
+});
+/* ---------- vector wiring ---------- */
+$("modeInkBtn").onclick=()=>setMode("ink");
+$("modeVecBtn").onclick=()=>setMode("vector");
+$("vecBarInk").onclick=()=>setMode("ink");
+document.querySelectorAll("[data-vtool]").forEach(b=>{b.addEventListener("click",()=>setTool(b.dataset.vtool));});
+["vecFill","vecStroke"].forEach(id=>{$(id).addEventListener("input",()=>applyProps(false));$(id).addEventListener("change",()=>applyProps(true));});
+$("vecNoFill").addEventListener("change",()=>applyProps(true));
+$("vecStrokeW").addEventListener("input",()=>applyProps(false));
+$("vecStrokeW").addEventListener("change",()=>applyProps(true));
+$("vecOpacity").addEventListener("input",()=>applyProps(false));
+$("vecOpacity").addEventListener("change",()=>applyProps(true));
+["vecGradFrom","vecGradTo"].forEach(id=>{$(id).addEventListener("input",()=>applyProps(false));$(id).addEventListener("change",()=>applyProps(true));});
+$("vecGradDir").addEventListener("change",()=>applyProps(true));
+$("vecGradOn").addEventListener("change",()=>{if($("vecGradOn").checked&&!PRO){$("vecGradOn").checked=false;needPro();return;}applyProps(true);});
+$("vecSnap").addEventListener("change",()=>{vecSnap=$("vecSnap").checked;renderVec();});
+$("vecDup").onclick=dupSel;
+$("vecDel").onclick=deleteSel;
+$("vecFwd").onclick=bringFwd;
+$("vecBack").onclick=sendBack;
+$("vecUndo").onclick=undo;
+$("vecRedo").onclick=redo;
+$("vecDelNode").onclick=deleteNode;
+$("vecZoomIn").onclick=()=>zoomBy(1/1.25);
+$("vecZoomOut").onclick=()=>zoomBy(1.25);
+$("vecFit").onclick=fitView;
+$("vecExportBtn").onclick=exportSVG;
+$("vecImportBtn").onclick=()=>{if(!needPro())return;$("vecFile").click();};
+$("vecFile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(f)importSVGFile(f);e.target.value="";});
+function initVec(){
+  loadVec();
+  hist=[JSON.stringify(vec.objects)];histI=0;
+  document.body.dataset.mode="ink";
+  fitView();
+  renderVec();renderLayers();updateHistBtns();updateActionBtns();
+}
+
 /* ---------- init ---------- */
 function loadHash(){try{const m=location.hash.match(/#s=([A-Za-z0-9\-_]+)/);if(!m)return;const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));if(o.p&&PRESETS[o.p])state.preset=o.p;if(typeof o.s==="number")state.seed=o.s;if(o.pa&&PAPERS[o.pa])state.paper=o.pa;if(o.sc)state.sealChar=o.sc;}catch(e){}}
 loadState();loadHash();
@@ -497,6 +1101,7 @@ applyTheme();
 const _sp=storedPro();if(_sp&&_sp.key){PRO=true;revalidatePro();}
 refreshPro();
 sizeCanvas();
+initVec();
 compose();
 renderPanels();
 startPaint();
