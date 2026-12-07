@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="silver">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Blast Mo — Photo to 3D Atmosphere | OpenX</title>
+<meta name="description" content="Blast a photo into a 3D atmosphere: depth layers, fog, drifting light and mood — all in your browser, no API keys.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#EAEDEF;--panel:#F6F8F9;--panel2:#fff;--ink:#1c1c1e;--muted:#6b6f73;--line:#D5D9DC;--accent:#8a867e;--gold:#b98a2f;--red:#c0392b;--green:#2e7d4f;--shadow:0 10px 40px rgba(0,0,0,.14)}
+html[data-theme="white"]{--bg:#fff;--panel:#f6f6f6;--panel2:#fff;--ink:#1c1c1e;--muted:#6b6f73;--line:#e2e2e2;--accent:#8a867e}
+html[data-theme="black"]{--bg:#131315;--panel:#1e1e21;--panel2:#232327;--ink:#f2f2f2;--muted:#9a9aa0;--line:#2c2c30;--accent:#a8a49c;--shadow:0 10px 40px rgba(0,0,0,.5)}
+html,body{height:100%}
+body{font-family:"Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,.dela{font-family:"Dela Gothic One","Noto Sans TC",sans-serif;font-weight:400}
+button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font-family:inherit}
+#stage{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}
+#stage.dragging{cursor:grabbing}
+#stage.drop-ok{outline:3px dashed var(--gold);outline-offset:-12px}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.32) 100%)}
+#grade{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .6s}
+#grade.dusk{opacity:1;background:linear-gradient(180deg,rgba(255,122,60,.10),transparent 45%,rgba(255,80,120,.12))}
+#grade.night{opacity:1;background:linear-gradient(180deg,rgba(20,40,120,.22),transparent 55%,rgba(0,0,20,.28))}
+#grade.neon{opacity:1;background:linear-gradient(180deg,rgba(255,47,179,.12),transparent 40%,rgba(0,240,255,.14))}
+#fallback{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;z-index:8}
+#fallback .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px;max-width:420px;box-shadow:var(--shadow)}
+/* ---------- header ---------- */
+header{position:fixed;top:0;left:0;right:0;z-index:45;display:flex;align-items:center;gap:10px;padding:12px 16px;pointer-events:none}
+header>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand h1{font-size:22px;letter-spacing:.5px;white-space:nowrap;text-shadow:0 1px 8px rgba(255,255,255,.35)}
+.brand small{display:block;font-size:11px;color:var(--muted);letter-spacing:.4px;white-space:nowrap}
+.iconbtn{width:38px;height:38px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.06);font-size:15px;font-weight:700}
+.iconbtn svg{width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn:hover{border-color:var(--accent)}
+.iconbtn.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(185,138,47,.25)}
+.spacer{flex:1}
+.probtn{height:38px;padding:0 14px;border-radius:19px;background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;letter-spacing:.5px;flex:none}
+.probtn.on{background:var(--gold);color:#fff}
+.coffee{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none}
+.coffee svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* ---------- bottom hint ---------- */
+#hud{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:15;text-align:center;pointer-events:none;width:min(92vw,560px)}
+#hint{font-size:14px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+#srcline{font-size:12px;color:rgba(255,255,255,.85);text-shadow:0 1px 6px rgba(0,0,0,.55);letter-spacing:.5px;margin-top:4px}
+#dropHint{position:fixed;inset:0;z-index:40;display:none;place-items:center;pointer-events:none}
+#dropHint.show{display:grid}
+#dropHint div{background:rgba(20,20,24,.72);color:#fff;border:2px dashed var(--gold);border-radius:20px;padding:28px 36px;font-size:20px}
+/* ---------- drawer ---------- */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:46;opacity:0;pointer-events:none;transition:opacity .25s}
+#scrim.show{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(360px,88vw);background:var(--panel);border-right:1px solid var(--line);z-index:47;transform:translateX(-102%);transition:transform .28s ease;display:flex;flex-direction:column}
+#drawer.show{transform:none}
+#drawer header{position:static;pointer-events:auto;padding:16px 16px 8px}
+#drawer header h2{font-size:18px}
+#drawer .body{flex:1;overflow-y:auto;padding:8px 16px 16px}
+#drawer .foot{padding:12px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.6}
+.sect{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.btn{height:40px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{height:32px;padding:0 12px;font-size:13px}
+.btn.block{width:100%;margin-bottom:8px}
+.btnrow{display:flex;gap:8px}
+.btnrow .btn{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 14px;border-radius:18px;font-size:14px;font-weight:500;color:var(--muted);background:var(--panel2);border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);color:var(--bg)}
+.chip .tag{font-size:10px;padding:1px 5px;border-radius:8px;background:var(--gold);color:#fff;font-weight:700}
+.chip .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.sliderow{display:flex;align-items:center;gap:12px}
+.sliderow input[type=range]{flex:1;accent-color:var(--ink)}
+.sliderow b{font-size:14px;min-width:20px;text-align:center}
+.toggle{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:14px;font-weight:500;margin-bottom:8px}
+.toggle .pill{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.toggle .pill::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.toggle.on .pill{background:var(--gold)}
+.toggle.on .pill::after{left:18px}
+.limitline{font-size:12px;color:var(--muted);margin:10px 0 4px}
+/* ---------- modals ---------- */
+.modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.4)}
+.modal.show{display:grid}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);width:min(440px,94vw);max-height:88vh;overflow-y:auto;padding:24px;text-align:center}
+.sheet h2{font-size:20px;margin-bottom:6px}
+.sheet p{color:var(--muted);font-size:14px;line-height:1.7}
+.rowbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.passrow{display:flex;gap:8px;margin:16px 0 8px}
+.passrow input{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);padding:0 12px;font-size:14px;outline:none}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.plan{border:1px solid var(--line);border-radius:12px;padding:12px 6px;background:var(--panel2)}
+.plan b{display:block;font-size:15px}
+.plan span{font-size:12px;color:var(--muted)}
+.plan button{margin-top:8px;width:100%}
+.msg{font-size:13px;min-height:20px;margin-top:6px}
+.msg.ok{color:var(--green)}
+.msg.err{color:var(--red)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(8px);z-index:60;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:88vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media (max-width:560px){
+  header{padding:10px;gap:6px}
+  .iconbtn{width:34px;height:34px}
+  .iconbtn svg{width:18px;height:18px}
+  .coffee{width:34px;height:34px}
+  .probtn{height:34px;padding:0 10px;font-size:12px}
+  .brand h1{font-size:16px}
+  .brand small{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="grade"></div>
+<div id="vignette"></div>
+<div id="fallback"><div class="card">
+  <h2 class="dela" id="fbTitle">Blast Mo needs WebGL</h2>
+  <p id="fbText" style="color:var(--muted);font-size:14px;line-height:1.7;margin:10px 0 0">Your browser could not start 3D, so the atmosphere cannot be built here. Try a browser with WebGL enabled.</p>
+</div></div>
+
+<header>
+  <button class="iconbtn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="brand"><div><h1>Blast Mo</h1><small id="brandSub">Photo → 3D atmosphere</small></div></div>
+  <div class="spacer"></div>
+  <button class="iconbtn" id="langBtn" aria-label="Language">中</button>
+  <button class="iconbtn" id="themeBtn" aria-label="Theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  <button class="probtn" id="proBtn">Pro</button>
+  <a class="coffee" href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener" aria-label="Buy me a coffee"><svg viewBox="0 0 24 24"><path d="M17 9h1.5a3.5 3.5 0 0 1 0 7H17M5 9h12v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9z"/><path d="M7 5.5c0-1 .8-1 .8-2M11 5.5c0-1 .8-1 .8-2"/></svg></a>
+</header>
+
+<div id="hud">
+  <div id="hint">Drag to look around · the photo floats in layers</div>
+  <div id="srcline"></div>
+</div>
+
+<div id="dropHint"><div id="dropHintText">Drop your photo to blast it</div></div>
+
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Blast controls">
+  <header><h2 class="dela" id="drawerTitle">Blast studio</h2><div class="spacer"></div>
+    <button class="iconbtn" id="drawerClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="body">
+    <div class="sect" id="sectPhoto">Photo</div>
+    <button class="btn block" id="uploadBtn">Upload a photo</button>
+    <button class="btn ghost block" id="demoBtn">Use demo scene</button>
+    <div class="limitline" id="srcLine"></div>
+    <div class="sect" id="sectMood">Mood</div>
+    <div class="chips" id="moodChips"></div>
+    <div class="sect" id="sectDepth">Depth layers</div>
+    <div class="sliderow"><input type="range" id="layerSlider" min="3" max="8" step="1" value="5"><b id="layerVal">5</b></div>
+    <div class="limitline" id="layerLine"></div>
+    <div class="sect" id="sectScene">Scene</div>
+    <button class="toggle" id="orbitToggle"><span id="orbitLabel">Auto-orbit</span><span class="pill"></span></button>
+    <button class="toggle" id="soundToggle"><span id="soundLabel">Ambient sound</span><span class="pill"></span></button>
+    <div class="sect" id="sectExport">Export</div>
+    <button class="btn block" id="exportBtn">Export PNG snapshot</button>
+    <div class="btnrow">
+      <button class="btn ghost" id="saveBtn">Save scene</button>
+      <button class="btn ghost" id="loadBtn">Load scene</button>
+    </div>
+    <div class="limitline" id="exportLine"></div>
+    <div style="margin-top:16px"><button class="btn ghost block" id="resetBtn">Reset everything</button></div>
+  </div>
+  <div class="foot" id="drawerFoot">Your photo never leaves this browser. Depth is guessed from light and height — no AI, no uploads.</div>
+</aside>
+
+<div class="modal" id="proModal"><div class="sheet">
+  <h2 class="dela">OpenX Pro</h2>
+  <p id="proBlurb">Pro unlocks the Neon mood, 8 depth layers, 2048px exports and scene save / load.</p>
+  <div class="passrow"><input type="text" id="proKeyIn" placeholder="Paste your license key" autocomplete="off"><button class="btn small" id="validateKeyBtn">Validate</button></div>
+  <div class="msg" id="proMsg"></div>
+  <div class="plans">
+    <div class="plan"><b>Monthly</b><span>US$9.99 / mo</span><button class="btn small" data-plan="monthly">Buy</button></div>
+    <div class="plan"><b>Yearly</b><span>US$88 / yr</span><button class="btn small" data-plan="yearly">Buy</button></div>
+    <div class="plan"><b>Lifetime</b><span>US$166 once</span><button class="btn small" data-plan="lifetime">Buy</button></div>
+  </div>
+  <div class="rowbtns"><button class="btn ghost" id="proClose">Close</button></div>
+</div></div>
+
+<input type="file" id="fileInput" accept="image/*" hidden>
+<input type="file" id="jsonInput" accept="application/json,.json" hidden>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ================= config ================= */
+const $ = id => document.getElementById(id);
+const CONFIG = {
+  validateUrl: "https://openx-mo.vercel.app/api/pro/validate",
+  paddleToken: "PASTE_PADDLE_CLIENT_TOKEN_HERE", /* live_… — Paddle Dashboard → Developer Tools → Authentication → Client-side token */
+  prices: { monthly: "pri_01m7kvp83vcm8er25hqqzey728", yearly: "pri_01m7kvmzv61za2am9qq5qnfp1e", lifetime: "pri_01m7kvkyw12hxegjqpkbawgcbf" }
+};
+if (window.Paddle && CONFIG.paddleToken.indexOf("PASTE_") !== 0) {
+  try { Paddle.Environment.set("production"); Paddle.Initialize({ token: CONFIG.paddleToken }); } catch (e) {}
+}
+
+/* ================= i18n ================= */
+const I18N = {
+en: {
+  sub: "Photo → 3D atmosphere",
+  hint: "Drag to look around · the photo floats in layers",
+  sectPhoto: "Photo", sectMood: "Mood", sectDepth: "Depth layers", sectScene: "Scene", sectExport: "Export",
+  upload: "Upload a photo", demo: "Use demo scene",
+  srcDemo: "Demo scene · procedural sunset, drawn in-browser",
+  srcUpload: n => `Photo · ${n}`,
+  orbit: "Auto-orbit", sound: "Ambient sound",
+  exportBtn: "Export PNG snapshot", save: "Save scene", load: "Load scene", reset: "Reset everything",
+  layerFree: "Free: up to 5 layers · Pro: 8",
+  layerPro: "Pro · up to 8 layers",
+  exportFree: "Free export: 1024px · Pro: 2048px",
+  exportPro: "Pro export: 2048px",
+  foot: "Your photo never leaves this browser. Depth is guessed from light and height — no AI, no uploads.",
+  dropHint: "Drop your photo to blast it",
+  drawerTitle: "Blast studio",
+  moods: { day: "Day", dusk: "Dusk", night: "Night", neon: "Neon" },
+  proBlurb: "Pro unlocks the Neon mood, 8 depth layers, 2048px exports and scene save / load.",
+  key_ok: "Pro unlocked — welcome aboard.", key_bad: "That key did not validate. Check it and try again.",
+  key_net: "Could not reach the license server. Check your connection and try again.",
+  key_saved: "Checking your key…", checkoutSoon: "Checkout opens soon — Pro keys are coming to Blast Mo.",
+  proActive: "Pro is active on this device.", needPro: "That is a Pro feature — unlock OpenX Pro to use it.",
+  notImage: "That file is not an image — pick a photo (JPG / PNG / WebP).",
+  loaded: "Photo blasted into 3D", demoLoaded: "Demo scene blasted into 3D",
+  exported: "Snapshot saved", exportFail: "Export failed — try again.",
+  saved: "Scene saved", loadedScene: "Scene loaded", badScene: "That file is not a Blast Mo scene.",
+  resetDone: "Reset to the demo scene",
+  soundOn: "Ambient sound on", soundOff: "Ambient sound off",
+  fbTitle: "Blast Mo needs WebGL",
+  fbText: "Your browser could not start 3D, so the atmosphere cannot be built here. Try a browser with WebGL enabled."
+},
+zh: {
+  sub: "相片 → 3D 氛圍",
+  hint: "拖動環視 · 相片分層浮喺空間入面",
+  sectPhoto: "相片", sectMood: "氣氛", sectDepth: "景深層數", sectScene: "場景", sectExport: "匯出",
+  upload: "上傳相片", demo: "用示範場景",
+  srcDemo: "示範場景 · 瀏覽器即場畫嘅日落",
+  srcUpload: n => `相片 · ${n}`,
+  orbit: "自動環迴", sound: "環境音",
+  exportBtn: "匯出 PNG 快照", save: "儲存場景", load: "載入場景", reset: "全部重設",
+  layerFree: "免費：最多 5 層 · Pro：8 層",
+  layerPro: "Pro · 最多 8 層",
+  exportFree: "免費匯出：1024px · Pro：2048px",
+  exportPro: "Pro 匯出：2048px",
+  foot: "你嘅相片唔會離開呢個瀏覽器。景深係由光暗同高度估出嚟——冇 AI，冇上傳。",
+  dropHint: "放低相片，即刻變 3D",
+  drawerTitle: "Blast 工作室",
+  moods: { day: "日頭", dusk: "黃昏", night: "夜晚", neon: "霓虹" },
+  proBlurb: "Pro 解鎖霓虹氣氛、8 層景深、2048px 匯出同場景儲存／載入。",
+  key_ok: "Pro 已解鎖，歡迎加入。", key_bad: "呢條 key 驗證唔到，再檢查一次。",
+  key_net: "連唔到授權伺服器，檢查網絡再試一次。",
+  key_saved: "驗證緊你嘅 key…", checkoutSoon: "結帳功能即將開通 —— Pro key 好快嚟到 Blast Mo。",
+  proActive: "呢部裝置已啟用 Pro。", needPro: "呢個係 Pro 功能 —— 解鎖 OpenX Pro 先用得。",
+  notImage: "呢個唔係圖片檔 —— 揀張相（JPG / PNG / WebP）。",
+  loaded: "相片已經變成 3D", demoLoaded: "示範場景已經變成 3D",
+  exported: "快照已儲存", exportFail: "匯出失敗 —— 再試一次。",
+  saved: "場景已儲存", loadedScene: "場景已載入", badScene: "呢個唔係 Blast Mo 場景檔。",
+  resetDone: "已重設返示範場景",
+  soundOn: "環境音已開", soundOff: "環境音已關",
+  fbTitle: "Blast Mo 需要 WebGL",
+  fbText: "你嘅瀏覽器開唔到 3D，呢度做唔到氛圍場景。試下開 WebGL 嘅瀏覽器。"
+}};
+const T = k => I18N[state.lang][k];
+const moodName = id => I18N[state.lang].moods[id];
+
+/* ================= data ================= */
+const MOODS = ["day", "dusk", "night", "neon"];
+const FREE_LAYERS = 5, MAX_LAYERS = 8, FREE_EXPORT = 1024, PRO_EXPORT = 2048;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const saved = store.get("blastmo-v1", {});
+const state = {
+  lang: store.get("blastmo_lang", "en") === "zh" ? "zh" : "en",
+  theme: ["white", "silver", "black"].includes(store.get("blastmo_theme", "silver")) ? store.get("blastmo_theme", "silver") : "silver",
+  mood: MOODS.includes(saved.mood) ? saved.mood : "dusk",
+  layers: Number.isInteger(saved.layers) ? Math.max(3, Math.min(8, saved.layers)) : 5,
+  orbit: saved.orbit !== false,
+  soundPref: saved.sound === true,
+  PRO: false,
+  sourceKind: "demo",
+  sourceName: ""
+};
+if (state.layers > FREE_LAYERS) state.layers = FREE_LAYERS; // free cap until Pro revalidates
+
+/* ================= toast ================= */
+let toastTimer = null;
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+function persist() {
+  const o = { mood: state.mood, layers: state.layers, orbit: state.orbit, sound: state.soundPref };
+  if (state.sourceKind === "upload" && state.photoDataUrl && state.photoDataUrl.length < 800 * 1024) o.photo = state.photoDataUrl;
+  store.set("blastmo-v1", o);
+}
+
+/* ================= Pro ================= */
+function storedPro() { const s = store.get("blastmo_pro", null); return s && s.key ? s : null; }
+function savePro(k) { store.set("blastmo_pro", { key: k, at: Date.now() }); }
+function clearPro() { try { localStorage.removeItem("blastmo_pro"); } catch (e) {} }
+function refreshPro() {
+  $("proBtn").textContent = state.PRO ? "Pro ✓" : "Pro";
+  $("proBtn").classList.toggle("on", state.PRO);
+  const pm = $("proMsg"); if (state.PRO) pm.textContent = T("proActive");
+  $("layerLine").textContent = state.PRO ? T("layerPro") : T("layerFree");
+  $("exportLine").textContent = state.PRO ? T("exportPro") : T("exportFree");
+  renderMoodChips();
+}
+async function validateKey() {
+  const inp = $("proKeyIn"), msg = $("proMsg"), key = inp.value.trim();
+  if (!key) { msg.textContent = T("key_bad"); msg.className = "msg err"; return; }
+  msg.textContent = T("key_saved"); msg.className = "msg";
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (data && data.valid === true) {
+      savePro(key); state.PRO = true; refreshPro();
+      msg.textContent = T("key_ok"); msg.className = "msg ok";
+      setTimeout(() => $("proModal").classList.remove("show"), 900);
+    } else { msg.textContent = T("key_bad"); msg.className = "msg err"; }
+  } catch (err) { msg.textContent = T("key_net"); msg.className = "msg err"; }
+}
+async function revalidatePro() {
+  const s = storedPro(); if (!s || !s.key) return;
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: s.key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (!(data && data.valid === true)) { clearPro(); state.PRO = false; refreshPro(); }
+    else { state.PRO = true; refreshPro(); }
+  } catch (err) { state.PRO = true; refreshPro(); /* offline grace: keep Pro until a check succeeds */ }
+}
+function needPro() { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); }
+function openCheckout(plan) {
+  const priceId = CONFIG.prices[plan]; if (!priceId) return;
+  if (!window.Paddle || CONFIG.paddleToken.indexOf("PASTE_") === 0) {
+    const m = $("proMsg"); if (m) { m.textContent = T("checkoutSoon"); m.className = "msg err"; } return;
+  }
+  Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
+}
+
+/* ================= demo scene (procedural, no external image) ================= */
+function paintDemoScene() {
+  const W = 960, H = 600;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  // sunset sky: deep purple top -> orange -> pale gold at the horizon
+  const sky = x.createLinearGradient(0, 0, 0, H * 0.62);
+  sky.addColorStop(0, "#2b1a4e"); sky.addColorStop(0.45, "#7a3a6e"); sky.addColorStop(0.8, "#ff7a3c"); sky.addColorStop(1, "#ffc98a");
+  x.fillStyle = sky; x.fillRect(0, 0, W, H * 0.62);
+  // faint stars up high
+  x.fillStyle = "rgba(255,255,255,.8)";
+  for (let i = 0; i < 40; i++) { const sx = Math.random() * W, sy = Math.random() * H * 0.22; x.globalAlpha = 0.25 + Math.random() * 0.55; x.fillRect(sx, sy, 1.6, 1.6); }
+  x.globalAlpha = 1;
+  // sun: a SOLID disc with a sharp edge. A soft radial glow gradient would
+  // be split by the depth bands into concentric rings on different z planes,
+  // which separate into dark crescent gaps at any camera angle. The 3D glow
+  // sprite behind the layers provides the halo instead — one additive layer,
+  // no banding.
+  x.fillStyle = "#fff3c4"; x.beginPath(); x.arc(W * 0.68, H * 0.3, 42, 0, Math.PI * 2); x.fill();
+  // birds
+  x.strokeStyle = "rgba(30,16,40,.85)"; x.lineWidth = 3; x.lineCap = "round";
+  [[0.2, 0.2], [0.27, 0.15], [0.82, 0.18], [0.76, 0.26]].forEach(([bx, by]) => {
+    const px = bx * W, py = by * H;
+    x.beginPath(); x.moveTo(px - 12, py); x.quadraticCurveTo(px - 4, py - 8, px, py); x.quadraticCurveTo(px + 4, py - 8, px + 12, py); x.stroke();
+  });
+  // mountain ridges, far -> near (lighter -> darker, higher -> lower)
+  const ridge = (baseY, amp, col, seed) => {
+    x.fillStyle = col; x.beginPath(); x.moveTo(0, H);
+    let s = seed;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let px = 0; px <= W; px += 24) {
+      const y = baseY - rnd() * amp - Math.sin(px / W * Math.PI * 2 + seed) * amp * 0.35;
+      x.lineTo(px, y);
+    }
+    x.lineTo(W, H); x.closePath(); x.fill();
+  };
+  ridge(H * 0.52, 70, "#6b4a8a", 11);
+  ridge(H * 0.64, 90, "#4a2f66", 29);
+  ridge(H * 0.8, 80, "#241633", 47);
+  // dark foreground floor
+  const fg = x.createLinearGradient(0, H * 0.88, 0, H);
+  fg.addColorStop(0, "#1a0f28"); fg.addColorStop(1, "#0c0616");
+  x.fillStyle = fg; x.fillRect(0, H * 0.88, W, H * 0.12);
+  return c;
+}
+
+/* ================= depth estimation =================
+   Heuristic (documented, no AI): a pixel is NEARER when it is DARKER and
+   LOWER in the frame; FARTHER when it is BRIGHTER and HIGHER.
+     depth = 0.55 * (1 - luminance) + 0.45 * (y / (h - 1))
+   0 = far (bright sky), 1 = near (dark foreground). The image is quantised
+   into N bands; each band becomes one plane. */
+const DEPTH_LUM_W = 0.55, DEPTH_Y_W = 0.45;
+function buildLayersFromImage(img, n) {
+  const MAXW = 640;
+  const scale = Math.min(1, MAXW / img.width);
+  const w = Math.max(2, Math.round(img.width * scale));
+  const h = Math.max(2, Math.round(img.height * scale));
+  const src = document.createElement("canvas"); src.width = w; src.height = h;
+  const sx = src.getContext("2d", { willReadFrequently: true });
+  sx.drawImage(img, 0, 0, w, h);
+  const data = sx.getImageData(0, 0, w, h).data;
+  const depth = new Float32Array(w * h);
+  let bSumX = 0, bSumY = 0, bCount = 0; // brightest-pixel centroid (for the glow)
+  for (let y = 0; y < h; y++) {
+    for (let px = 0; px < w; px++) {
+      const i = (y * w + px) * 4;
+      const lum = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+      depth[y * w + px] = DEPTH_LUM_W * (1 - lum) + DEPTH_Y_W * (y / (h - 1));
+      if (lum > 0.85) { bSumX += px; bSumY += y; bCount++; }
+    }
+  }
+  const glowAt = bCount > 20
+    ? { x: bSumX / bCount / w, y: bSumY / bCount / h }
+    : { x: 0.5, y: 0.25 };
+  const layers = [];
+  for (let k = 0; k < n; k++) {
+    const lo = k / n, hi = (k + 1) / n;
+    const lc = document.createElement("canvas"); lc.width = w; lc.height = h;
+    const lx = lc.getContext("2d");
+    const out = lx.createImageData(w, h);
+    for (let p = 0; p < w * h; p++) {
+      const d = depth[p];
+      if (d >= lo && (d < hi || (k === n - 1 && d <= hi))) {
+        const i = p * 4;
+        out.data[i] = data[i]; out.data[i + 1] = data[i + 1]; out.data[i + 2] = data[i + 2]; out.data[i + 3] = 255;
+      }
+    }
+    lx.putImageData(out, 0, 0);
+    // dilate the layer by 8px: neighbouring bands of a smooth gradient (the
+    // sun glow, the horizon) live on different z planes, and at any camera
+    // angle their hard edges separate into visible crescent gaps — up to
+    // ~12 screen px for bright spots far off the optical axis. Growing each
+    // band's opaque region makes adjacent bands overlap slightly instead of
+    // parting — the gap lines disappear, the parallax stays.
+    const tmp = document.createElement("canvas"); tmp.width = w; tmp.height = h;
+    tmp.getContext("2d").drawImage(lc, 0, 0);
+    [[-8, 0], [8, 0], [0, -8], [0, 8]].forEach(([dx, dy]) => lx.drawImage(tmp, dx, dy));
+    layers.push({ canvas: lc, z: -(n - 1 - k) * 0.4 });
+  }
+  return { layers, aspect: w / h, glowAt };
+}
+
+/* ================= moods ================= */
+const MOOD_DEF = {
+  day:  { bg: 0xe6edf2, fog: 0xdfe9f0, fogD: 0.035, dir: 0xffffff, dirI: 1.25, amb: 0.75, part: 0xffffff, partO: 0.7, glow: 0xffe9a8, glowO: 0.55, grade: "" },
+  dusk: { bg: 0x2e1b2e, fog: 0xc96f3f, fogD: 0.05,  dir: 0xffb37a, dirI: 1.0,  amb: 0.45, part: 0xffc98a, partO: 0.8, glow: 0xff7a3c, glowO: 0.7,  grade: "dusk" },
+  night:{ bg: 0x0a1226, fog: 0x0d1b3a, fogD: 0.055, dir: 0x8fa8ff, dirI: 0.55, amb: 0.32, part: 0xd6e4ff, partO: 0.95, glow: 0x4a6cff, glowO: 0.45, grade: "night" },
+  neon: { bg: 0x14081f, fog: 0x2a0f45, fogD: 0.05,  dir: 0xff2fb3, dirI: 0.9,  amb: 0.4,  part: 0x00f0ff, partO: 0.9, glow: 0xff2fd6, glowO: 0.75, grade: "neon" }
+};
+const MOOD_DOT = { day: "#ffe9a8", dusk: "#ff7a3c", night: "#4a6cff", neon: "#ff2fd6" };
+
+/* ================= 3D stage ================= */
+let renderer = null, scene = null, camera = null, clock = null;
+let layersGroup = null, particles = null, particleBase = null, glowSprite = null;
+let dirLight = null, ambLight = null, webglOK = false;
+let layerMeshes = [], planeW = 4.6, planeH = 4.6;
+const cam = { theta: 0, elev: 0.08, radius: 7.4, target: new THREE.Vector3(0, 0, -1.1), lastInteract: 0 };
+const PARTICLE_COUNT = 600;
+
+function makeGlowTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const x = c.getContext("2d");
+  const g = x.createRadialGradient(128, 128, 4, 128, 128, 128);
+  g.addColorStop(0, "rgba(255,255,255,0.9)"); g.addColorStop(0.4, "rgba(255,255,255,0.35)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+let glowTex = null;
+function initStage() {
+  const canvas = $("stage");
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); }
+  catch (e) { showFallback(); return; }
+  if (!renderer.getContext()) { showFallback(); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+  clock = new THREE.Clock();
+  ambLight = new THREE.AmbientLight(0xffffff, 0.5); scene.add(ambLight);
+  dirLight = new THREE.DirectionalLight(0xffffff, 1.0); dirLight.position.set(3, 5, 4); scene.add(dirLight);
+  layersGroup = new THREE.Group(); scene.add(layersGroup);
+  // floating dust / light particles
+  const pos = new Float32Array(PARTICLE_COUNT * 3);
+  particleBase = new Float32Array(PARTICLE_COUNT * 3);
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    const px = (Math.random() - 0.5) * 12, py = (Math.random() - 0.5) * 6, pz = -4 + Math.random() * 5;
+    pos.set([px, py, pz], i * 3); particleBase.set([px, py, pz], i * 3);
+  }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  particles = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+  scene.add(particles);
+  glowTex = makeGlowTexture();
+  glowSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glowSprite.scale.set(3.2, 3.2, 1);
+  scene.add(glowSprite);
+  window.addEventListener("resize", onResize);
+  webglOK = true;
+  renderer.setAnimationLoop(animate);
+  applyMood(state.mood, true);
+}
+function rebuildLayers(img, n) {
+  while (layersGroup.children.length) {
+    const m = layersGroup.children.pop();
+    m.material.map.dispose(); m.material.dispose(); m.geometry.dispose();
+  }
+  layerMeshes = [];
+  const { layers, aspect, glowAt } = buildLayersFromImage(img, n);
+  planeH = 4.6;
+  planeW = Math.min(9.2, planeH * aspect);
+  layers.forEach(({ canvas, z }) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.08, depthWrite: true, fog: true });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH), mat);
+    mesh.position.set(0, 0, z);
+    layersGroup.add(mesh);
+    layerMeshes.push(mesh);
+  });
+  // glow sits just IN FRONT of the nearest layer, over the brightest part of
+  // the photo: a sprite behind the layers is occluded by the opaque sky and
+  // never shows. In front, additive, it reads as a soft bloom / halo.
+  glowSprite.position.set((glowAt.x - 0.5) * planeW, (0.5 - glowAt.y) * planeH, 0.5);
+  fitCamera();
+}
+function fitCamera() {
+  const aspect = window.innerWidth / window.innerHeight;
+  cam.radius = aspect < 0.8 ? 9.6 : 7.4;
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+function onResize() { if (renderer) fitCamera(); }
+function applyMood(id, silent) {
+  const m = MOOD_DEF[id]; if (!m) return;
+  state.mood = id;
+  scene.background = new THREE.Color(m.bg);
+  scene.fog = new THREE.FogExp2(m.fog, m.fogD);
+  dirLight.color.setHex(m.dir); dirLight.intensity = m.dirI;
+  ambLight.intensity = m.amb;
+  particles.material.color.setHex(m.part); particles.material.opacity = m.partO;
+  glowSprite.material.color.setHex(m.glow); glowSprite.material.opacity = m.glowO;
+  $("grade").className = m.grade;
+  renderMoodChips();
+  if (!silent) persist();
+}
+function animate() {
+  const dt = Math.min(0.05, clock.getDelta());
+  const t = clock.elapsedTime;
+  // auto-orbit is a gentle sway (±0.35 rad), NOT a full spin: a flat layered
+  // photo viewed edge-on disappears, so the camera always eases back into a
+  // range where the layers stay visible. Manual drag is still free.
+  if (state.orbit && performance.now() - cam.lastInteract > 3000) {
+    const sway = 0.35 * Math.sin(t * 0.08);
+    cam.theta += (sway - cam.theta) * Math.min(1, dt * 0.8);
+  }
+  // gentle idle float
+  const floatY = Math.sin(t * 0.5) * 0.05;
+  const ce = Math.cos(cam.elev), se = Math.sin(cam.elev);
+  camera.position.set(
+    cam.target.x + cam.radius * Math.sin(cam.theta) * ce,
+    cam.target.y + cam.radius * se + floatY,
+    cam.target.z + cam.radius * Math.cos(cam.theta) * ce
+  );
+  camera.lookAt(cam.target);
+  // dust drifts upward slowly, wraps around
+  const pos = particles.geometry.attributes.position;
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    let y = particleBase[i * 3 + 1] + ((t * 0.12 + i * 0.37) % 6);
+    if (y > 3) y -= 6;
+    pos.array[i * 3 + 1] = y;
+    pos.array[i * 3] = particleBase[i * 3] + Math.sin(t * 0.3 + i) * 0.15;
+  }
+  pos.needsUpdate = true;
+  renderer.render(scene, camera);
+}
+function showFallback() {
+  $("stage").style.display = "none";
+  $("fallback").style.display = "grid";
+}
+
+/* ================= ambient sound (WebAudio, generated — no files) ================= */
+let audioCtx = null, audioNodes = null;
+function startSound() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const master = audioCtx.createGain(); master.gain.value = 0; master.connect(audioCtx.destination);
+    const o1 = audioCtx.createOscillator(); o1.type = "sine"; o1.frequency.value = 55;
+    const o2 = audioCtx.createOscillator(); o2.type = "sine"; o2.frequency.value = 55.6; // slow beat
+    const o3 = audioCtx.createOscillator(); o3.type = "triangle"; o3.frequency.value = 110.3;
+    const g1 = audioCtx.createGain(); g1.gain.value = 0.5;
+    const g2 = audioCtx.createGain(); g2.gain.value = 0.5;
+    const g3 = audioCtx.createGain(); g3.gain.value = 0.12;
+    o1.connect(g1); o2.connect(g2); o3.connect(g3);
+    g1.connect(master); g2.connect(master); g3.connect(master);
+    // filtered noise = air / wind
+    const len = audioCtx.sampleRate * 2;
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    const noise = audioCtx.createBufferSource(); noise.buffer = buf; noise.loop = true;
+    const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 320; lp.Q.value = 0.6;
+    const ng = audioCtx.createGain(); ng.gain.value = 0.06;
+    noise.connect(lp); lp.connect(ng); ng.connect(master);
+    // slow LFO breathes the filter open and closed
+    const lfo = audioCtx.createOscillator(); lfo.frequency.value = 0.08;
+    const lfoG = audioCtx.createGain(); lfoG.gain.value = 160;
+    lfo.connect(lfoG); lfoG.connect(lp.frequency);
+    o1.start(); o2.start(); o3.start(); noise.start(); lfo.start();
+    audioNodes = { master };
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } else if (audioCtx.state === "suspended") { audioCtx.resume(); }
+  audioNodes.master.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 1.5);
+}
+function stopSound() {
+  if (audioCtx && audioNodes) audioNodes.master.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.4);
+}
+function setSound(on, silent) {
+  state.soundPref = on;
+  $("soundToggle").classList.toggle("on", on);
+  if (on) { try { startSound(); } catch (e) {} if (!silent) toast(T("soundOn")); }
+  else { stopSound(); if (!silent) toast(T("soundOff")); }
+  persist();
+}
+
+/* ================= photo loading ================= */
+let currentImg = null;
+function loadImageFromDataUrl(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+async function useDemoScene(announce) {
+  const canvas = paintDemoScene();
+  currentImg = canvas;
+  state.sourceKind = "demo"; state.sourceName = "";
+  state.photoDataUrl = null;
+  rebuildLayers(canvas, state.layers);
+  $("srcLine").textContent = T("srcDemo");
+  $("srcline").textContent = `${moodName(state.mood)} · ${state.layers} ${state.lang === "zh" ? "層" : "layers"}`;
+  if (announce) toast(T("demoLoaded"));
+  persist();
+}
+async function useUploadedFile(file) {
+  if (!file || !file.type || file.type.indexOf("image/") !== 0) { toast(T("notImage")); return false; }
+  const dataUrl = await new Promise((res, rej) => {
+    const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file);
+  });
+  const img = await loadImageFromDataUrl(dataUrl);
+  currentImg = img;
+  state.sourceKind = "upload"; state.sourceName = file.name || "photo";
+  state.photoDataUrl = dataUrl;
+  rebuildLayers(img, state.layers);
+  $("srcLine").textContent = T("srcUpload")(state.sourceName);
+  $("srcline").textContent = `${moodName(state.mood)} · ${state.layers} ${state.lang === "zh" ? "層" : "layers"}`;
+  toast(T("loaded"));
+  persist();
+  return true;
+}
+
+/* ================= export ================= */
+async function exportDataURL() {
+  if (!webglOK) throw new Error("no webgl");
+  const maxDim = state.PRO ? PRO_EXPORT : FREE_EXPORT;
+  renderer.render(scene, camera);
+  const src = renderer.domElement;
+  const scale = Math.min(1, maxDim / Math.max(src.width, src.height));
+  const w = Math.max(1, Math.round(src.width * scale));
+  const h = Math.max(1, Math.round(src.height * scale));
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  c.getContext("2d").drawImage(src, 0, 0, w, h);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(URL.createObjectURL(b)) : rej(new Error("blob")), "image/png"));
+}
+async function exportPNG() {
+  try {
+    const url = await exportDataURL();
+    const a = document.createElement("a");
+    a.href = url; a.download = `blast-mo-${state.mood}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast(T("exported"));
+  } catch (e) { toast(T("exportFail")); }
+}
+
+/* ================= scene JSON (Pro) ================= */
+function saveScene() {
+  if (!state.PRO) { needPro(); return; }
+  const o = { app: "blast-mo", v: 1, mood: state.mood, layers: state.layers, orbit: state.orbit };
+  if (state.sourceKind === "upload" && state.photoDataUrl) o.photo = state.photoDataUrl;
+  const blob = new Blob([JSON.stringify(o)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "blast-mo-scene.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast(T("saved"));
+}
+async function loadSceneFile(file) {
+  if (!state.PRO) { needPro(); return; }
+  let o = null;
+  try { o = JSON.parse(await file.text()); } catch (e) {}
+  if (!o || o.app !== "blast-mo") { toast(T("badScene")); return; }
+  if (MOODS.includes(o.mood) && (o.mood !== "neon" || state.PRO)) applyMood(o.mood);
+  if (Number.isInteger(o.layers)) setLayers(Math.max(3, Math.min(8, o.layers)), true);
+  if (typeof o.orbit === "boolean") setOrbit(o.orbit);
+  if (o.photo) {
+    try {
+      const img = await loadImageFromDataUrl(o.photo);
+      currentImg = img; state.sourceKind = "upload"; state.sourceName = "scene photo"; state.photoDataUrl = o.photo;
+      rebuildLayers(img, state.layers);
+      $("srcLine").textContent = T("srcUpload")(state.sourceName);
+    } catch (e) {}
+  }
+  toast(T("loadedScene"));
+  persist();
+}
+
+/* ================= controls ================= */
+function setLayers(n, force) {
+  n = Math.max(3, Math.min(8, n));
+  if (n > FREE_LAYERS && !state.PRO && !force) {
+    needPro();
+    $("layerSlider").value = FREE_LAYERS; $("layerVal").textContent = FREE_LAYERS;
+    if (state.layers !== FREE_LAYERS) { state.layers = FREE_LAYERS; if (currentImg) rebuildLayers(currentImg, FREE_LAYERS); }
+    return;
+  }
+  state.layers = n;
+  $("layerSlider").value = n; $("layerVal").textContent = n;
+  $("srcline").textContent = `${moodName(state.mood)} · ${state.layers} ${state.lang === "zh" ? "層" : "layers"}`;
+  if (currentImg) rebuildLayers(currentImg, n);
+  persist();
+}
+function setOrbit(on) {
+  state.orbit = on;
+  $("orbitToggle").classList.toggle("on", on);
+  persist();
+}
+function selectMood(id) {
+  if (id === "neon" && !state.PRO) { needPro(); return; }
+  applyMood(id);
+  $("srcline").textContent = `${moodName(state.mood)} · ${state.layers} ${state.lang === "zh" ? "層" : "layers"}`;
+}
+function renderMoodChips() {
+  const box = $("moodChips"); box.innerHTML = "";
+  MOODS.forEach(id => {
+    const b = document.createElement("button");
+    b.className = "chip" + (state.mood === id ? " on" : "");
+    b.dataset.mood = id;
+    const dot = document.createElement("span"); dot.className = "dot"; dot.style.background = MOOD_DOT[id];
+    b.appendChild(dot);
+    const t = document.createElement("span"); t.textContent = moodName(id);
+    b.appendChild(t);
+    if (id === "neon") { const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = "PRO"; b.appendChild(tag); }
+    b.onclick = () => selectMood(id);
+    box.appendChild(b);
+  });
+}
+function applyI18n() {
+  document.documentElement.lang = state.lang === "zh" ? "zh-Hant" : "en";
+  $("brandSub").textContent = T("sub");
+  $("langBtn").textContent = state.lang === "zh" ? "EN" : "中";
+  $("hint").textContent = T("hint");
+  $("drawerTitle").textContent = T("drawerTitle");
+  $("sectPhoto").textContent = T("sectPhoto");
+  $("sectMood").textContent = T("sectMood");
+  $("sectDepth").textContent = T("sectDepth");
+  $("sectScene").textContent = T("sectScene");
+  $("sectExport").textContent = T("sectExport");
+  $("uploadBtn").textContent = T("upload");
+  $("demoBtn").textContent = T("demo");
+  $("orbitLabel").textContent = T("orbit");
+  $("soundLabel").textContent = T("sound");
+  $("exportBtn").textContent = T("exportBtn");
+  $("saveBtn").textContent = T("save");
+  $("loadBtn").textContent = T("load");
+  $("resetBtn").textContent = T("reset");
+  $("drawerFoot").textContent = T("foot");
+  $("dropHintText").textContent = T("dropHint");
+  $("proBlurb").textContent = T("proBlurb");
+  $("fbTitle").textContent = T("fbTitle");
+  $("fbText").textContent = T("fbText");
+  $("srcLine").textContent = state.sourceKind === "upload" ? T("srcUpload")(state.sourceName) : T("srcDemo");
+  $("srcline").textContent = `${moodName(state.mood)} · ${state.layers} ${state.lang === "zh" ? "層" : "layers"}`;
+  refreshPro();
+}
+function applyTheme() {
+  document.documentElement.setAttribute("data-theme", state.theme);
+  store.set("blastmo_theme", state.theme);
+}
+
+/* ================= drawer & wiring ================= */
+function openDrawer() { $("drawer").classList.add("show"); $("scrim").classList.add("show"); }
+function closeDrawer() { $("drawer").classList.remove("show"); $("scrim").classList.remove("show"); }
+$("menuBtn").onclick = openDrawer;
+$("drawerClose").onclick = closeDrawer;
+$("scrim").onclick = closeDrawer;
+$("uploadBtn").onclick = () => $("fileInput").click();
+$("fileInput").addEventListener("change", ev => {
+  const f = ev.target.files && ev.target.files[0];
+  if (f) useUploadedFile(f);
+  ev.target.value = "";
+});
+$("demoBtn").onclick = () => useDemoScene(true);
+$("layerSlider").addEventListener("input", ev => setLayers(parseInt(ev.target.value, 10)));
+$("orbitToggle").onclick = () => setOrbit(!state.orbit);
+$("soundToggle").onclick = () => setSound(!state.soundPref);
+$("exportBtn").onclick = exportPNG;
+$("saveBtn").onclick = saveScene;
+$("loadBtn").onclick = () => $("jsonInput").click();
+$("jsonInput").addEventListener("change", ev => {
+  const f = ev.target.files && ev.target.files[0];
+  if (f) loadSceneFile(f);
+  ev.target.value = "";
+});
+$("resetBtn").onclick = async () => {
+  state.layers = FREE_LAYERS; $("layerSlider").value = FREE_LAYERS; $("layerVal").textContent = FREE_LAYERS;
+  setOrbit(true);
+  if (state.soundPref) setSound(false, true);
+  await useDemoScene(false);
+  applyMood("dusk");
+  toast(T("resetDone"));
+};
+$("langBtn").onclick = () => { state.lang = state.lang === "zh" ? "en" : "zh"; store.set("blastmo_lang", state.lang); applyI18n(); };
+$("themeBtn").onclick = () => {
+  const order = ["white", "silver", "black"];
+  state.theme = order[(order.indexOf(state.theme) + 1) % order.length];
+  applyTheme();
+};
+$("proBtn").onclick = () => { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); };
+$("proClose").onclick = () => $("proModal").classList.remove("show");
+$("validateKeyBtn").onclick = validateKey;
+$("proKeyIn").addEventListener("keydown", ev => { if (ev.key === "Enter") validateKey(); });
+document.querySelectorAll(".plan button").forEach(b => b.onclick = () => openCheckout(b.dataset.plan));
+
+/* drag to look around (custom, no OrbitControls) + drop a photo anywhere */
+(function () {
+  const canvas = $("stage");
+  let down = false, lx = 0, ly = 0, moved = 0;
+  canvas.addEventListener("pointerdown", ev => {
+    down = true; moved = 0; lx = ev.clientX; ly = ev.clientY;
+    cam.lastInteract = performance.now();
+    canvas.classList.add("dragging");
+    canvas.setPointerCapture(ev.pointerId);
+  });
+  canvas.addEventListener("pointermove", ev => {
+    if (!down) return;
+    const dx = ev.clientX - lx, dy = ev.clientY - ly;
+    lx = ev.clientX; ly = ev.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    cam.theta -= dx * 0.005;
+    cam.elev = Math.max(-0.15, Math.min(0.6, cam.elev + dy * 0.003));
+    cam.lastInteract = performance.now();
+  });
+  const end = () => { down = false; canvas.classList.remove("dragging"); cam.lastInteract = performance.now(); };
+  canvas.addEventListener("pointerup", end);
+  canvas.addEventListener("pointercancel", end);
+  window.addEventListener("dragover", ev => { ev.preventDefault(); $("dropHint").classList.add("show"); $("stage").classList.add("drop-ok"); });
+  window.addEventListener("dragleave", ev => { if (ev.relatedTarget === null) { $("dropHint").classList.remove("show"); $("stage").classList.remove("drop-ok"); } });
+  window.addEventListener("drop", ev => {
+    ev.preventDefault();
+    $("dropHint").classList.remove("show"); $("stage").classList.remove("drop-ok");
+    const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+    if (f) useUploadedFile(f);
+  });
+})();
+
+/* ================= init ================= */
+applyTheme();
+applyI18n();
+$("layerSlider").value = state.layers; $("layerVal").textContent = state.layers;
+$("orbitToggle").classList.toggle("on", state.orbit);
+$("soundToggle").classList.toggle("on", state.soundPref);
+initStage();
+(async () => {
+  if (saved.photo && state.sourceKind === "demo") {
+    try {
+      const img = await loadImageFromDataUrl(saved.photo);
+      currentImg = img; state.sourceKind = "upload"; state.sourceName = "saved photo"; state.photoDataUrl = saved.photo;
+      if (webglOK) { rebuildLayers(img, state.layers); $("srcLine").textContent = T("srcUpload")(state.sourceName); }
+    } catch (e) { if (webglOK) useDemoScene(false); }
+  } else if (webglOK) { useDemoScene(false); }
+})();
+revalidatePro();
+
+/* test hooks (not part of the UI) */
+window.__blastmo = {
+  state, MOODS,
+  webgl: () => webglOK,
+  layerCount: () => layerMeshes.length,
+  layerZ: () => layerMeshes.map(m => +m.position.z.toFixed(2)),
+  fogColor: () => (scene && scene.fog) ? "#" + scene.fog.color.getHexString() : null,
+  fogDensity: () => (scene && scene.fog) ? scene.fog.density : null,
+  azimuth: () => cam.theta,
+  elev: () => cam.elev,
+  mood: () => state.mood,
+  sourceKind: () => state.sourceKind,
+  sourceName: () => state.sourceName,
+  particleCount: () => PARTICLE_COUNT,
+  glowExists: () => !!glowSprite,
+  glowZ: () => glowSprite ? +glowSprite.position.z.toFixed(2) : null,
+  selectMood, setLayers, setOrbit, setSound, useDemoScene,
+  resetView: () => { cam.theta = 0; cam.elev = 0.08; cam.lastInteract = performance.now(); },
+  uploadDataUrl: async (dataUrl, name) => {
+    const img = await loadImageFromDataUrl(dataUrl);
+    currentImg = img; state.sourceKind = "upload"; state.sourceName = name || "test";
+    state.photoDataUrl = dataUrl;
+    rebuildLayers(img, state.layers);
+    return true;
+  },
+  exportDataURL: async () => {
+    const url = await exportDataURL();
+    const res = await fetch(url); const blob = await res.blob();
+    return new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob); });
+  },
+  audioState: () => (audioCtx ? audioCtx.state : "none")
+};
+</script>
+</body>
+</html>
