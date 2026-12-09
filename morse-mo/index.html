@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="silver">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Morse Mo — Pocket Telegraph Station</title>
+<meta name="description" content="Morse Mo is a pocket telegraph station: type a message and watch it flash and beep in International Morse code, send your own with the brass key, and learn it by ear with Koch lessons. Single HTML file, local-first, zero dependencies.">
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1b1b1d; --muted:#6d6a63; --line:#c9cccf; --panel:#f4f5f6; --panel2:#eceeef;
+  --accent:#b98a2f; --accent2:#8a6d1f; --lamp:#ffb43a; --lamp-dim:#8a7a5c;
+  --good:#2e7d4f; --bad:#b3362b; --key:#c9a227; --key-face:#e8c85a;
+  --radius:14px; --topbar:58px;
+}
+html[data-theme="white"]{ --ink:#141414; --muted:#6f6c66; --line:#dcdcdc; --panel:#fbfbfb; --panel2:#f1f1f1; --lamp-dim:#a08c66; }
+html[data-theme="silver"]{ --ink:#1b1b1d; --muted:#6d6a63; --line:#c9cccf; --panel:#f4f5f6; --panel2:#eceeef; }
+html[data-theme="black"]{ --ink:#ececee; --muted:#9a978f; --line:#33363a; --panel:#1d1d20; --panel2:#26262a; --lamp-dim:#7d6f52; --key-face:#d9b84a; }
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; height:100%; }
+body{
+  font-family:"Noto Sans TC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background:var(--bg, #EAEDEF); color:var(--ink);
+  background:#EAEDEF;
+}
+html[data-theme="white"] body{ background:#ffffff; }
+html[data-theme="silver"] body{ background:#EAEDEF; }
+html[data-theme="black"] body{ background:#131315; }
+.dela{ font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-weight:400; }
+.mono{ font-family:"IBM Plex Mono", ui-monospace, monospace; }
+button{ font-family:inherit; cursor:pointer; }
+input,textarea,select{ font-family:inherit; }
+
+/* ---------- top bar ---------- */
+.topbar{
+  height:var(--topbar); display:flex; align-items:center; gap:10px; padding:0 14px;
+  border-bottom:1px solid var(--line); background:var(--panel); position:relative; z-index:30;
+}
+.iconbtn{
+  width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:transparent;
+  color:#8a867e; font-size:18px; line-height:1; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
+}
+.iconbtn:hover{ background:var(--panel2); }
+.brand{ display:flex; flex-direction:column; line-height:1.05; min-width:0; }
+.brand b{ font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-size:19px; letter-spacing:.5px; white-space:nowrap; }
+.brand span{ font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.spacer{ flex:1; }
+.pillbtn{
+  border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:999px;
+  height:34px; padding:0 13px; font-size:13px; font-weight:700;
+}
+.pillbtn.on{ background:var(--ink); color:var(--panel); border-color:var(--ink); }
+.coffee{ text-decoration:none; font-size:20px; line-height:1; color:#8a867e; padding:6px; }
+
+/* ---------- stage ---------- */
+.stage{
+  height:calc(100dvh - var(--topbar)); display:flex; flex-direction:column; align-items:center;
+  padding:14px 16px 18px; gap:10px; overflow:hidden;
+}
+.hintline{ font-size:12px; color:var(--muted); text-align:center; min-height:16px; }
+.lampwrap{ display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:2px; }
+.lamp{
+  width:172px; height:172px; border-radius:50%; position:relative;
+  background:radial-gradient(circle at 38% 32%, #f6f1e4 0%, #d9cba6 42%, #b39b62 78%, #8a7a52 100%);
+  border:6px solid #6e5f3c; box-shadow:0 10px 26px rgba(0,0,0,.28), inset 0 2px 10px rgba(255,255,255,.5);
+  transition:box-shadow .06s, background .06s;
+}
+.lamp::after{
+  content:""; position:absolute; inset:22%; border-radius:50%;
+  background:radial-gradient(circle, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 62%);
+  opacity:.35;
+}
+.lamp.on{
+  background:radial-gradient(circle at 38% 32%, #fff6cf 0%, #ffd75e 38%, #ff9d00 72%, #e07b00 100%);
+  box-shadow:0 0 0 6px rgba(255,180,58,.25), 0 0 64px 26px rgba(255,170,40,.55), 0 10px 26px rgba(0,0,0,.28);
+}
+.lamp.on::after{ opacity:.9; }
+.lampstate{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.lampstate.live{ color:var(--accent2); font-weight:700; }
+.readout{ width:min(860px, 100%); text-align:center; }
+.decoded{
+  font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-size:clamp(22px, 4.4vw, 40px);
+  min-height:1.3em; letter-spacing:.06em; word-break:break-word;
+}
+.decoded .caret{ display:inline-block; width:3px; height:1em; background:var(--accent); vertical-align:-0.12em; animation:blink 1s steps(1) infinite; }
+@keyframes blink{ 50%{ opacity:0; } }
+.morseline{
+  font-family:"IBM Plex Mono", monospace; font-size:clamp(15px, 2.6vw, 22px); color:var(--muted);
+  min-height:1.5em; letter-spacing:.18em; word-break:break-all; margin-top:2px;
+}
+.tapewrap{ width:min(860px, 100%); }
+#tape{
+  width:100%; height:88px; display:block; border:1px solid var(--line); border-radius:var(--radius);
+  background:var(--panel);
+}
+.keyrow{ display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:auto; width:100%; }
+.transport{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center; }
+.btn{
+  border:1px solid var(--ink); background:var(--ink); color:var(--panel); border-radius:999px;
+  padding:10px 20px; font-size:14px; font-weight:700;
+}
+.btn.ghost{ background:transparent; color:var(--ink); border-color:var(--line); }
+.btn.small{ padding:7px 13px; font-size:13px; }
+.btn.block{ width:100%; }
+.btn:disabled{ opacity:.45; cursor:default; }
+.keybtn{
+  width:min(420px, 92vw); height:84px; border-radius:18px; border:2px solid #6e5f3c;
+  background:linear-gradient(#f3df9a, var(--key-face) 45%, #c39a1e);
+  color:#4a3a08; font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-size:19px; letter-spacing:.08em;
+  box-shadow:0 6px 0 #8a6d1f, 0 12px 22px rgba(0,0,0,.25);
+  touch-action:none; user-select:none; -webkit-user-select:none;
+}
+.keybtn.pressed{ transform:translateY(5px); box-shadow:0 1px 0 #8a6d1f, 0 4px 10px rgba(0,0,0,.25); }
+.keyhint{ font-size:12px; color:var(--muted); text-align:center; }
+.wpmdisp{ font-size:13px; color:var(--muted); }
+.wpmdisp b{ color:var(--ink); font-size:15px; }
+
+/* ---------- drawer ---------- */
+.drawer{
+  position:fixed; top:0; right:0; height:100dvh; width:min(390px, 100vw); z-index:50;
+  background:var(--panel); border-left:1px solid var(--line);
+  transform:translateX(102%); transition:transform .28s ease; display:flex; flex-direction:column;
+  box-shadow:-12px 0 32px rgba(0,0,0,.18);
+}
+.drawer.show{ transform:translateX(0); }
+.drawerhead{ display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); }
+.drawerhead b{ font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-size:17px; }
+.drawerbody{ overflow-y:auto; padding:14px 16px 20px; display:flex; flex-direction:column; gap:18px; }
+.sect h3{ margin:0 0 8px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.sect p.note{ margin:6px 0 0; font-size:12px; color:var(--muted); line-height:1.55; }
+.field{ width:100%; border:1px solid var(--line); border-radius:10px; background:var(--panel2); color:var(--ink); padding:10px 12px; font-size:14px; }
+textarea.field{ min-height:74px; resize:vertical; line-height:1.5; }
+select.field{ padding:9px 10px; }
+label.rowlab{ display:flex; justify-content:space-between; align-items:baseline; font-size:13px; margin:10px 0 4px; }
+label.rowlab output{ font-weight:700; }
+input[type="range"]{ width:100%; accent-color:var(--accent); }
+.btnrow{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.btnrow .btn{ flex:1; white-space:nowrap; }
+.chips{ display:flex; gap:6px; flex-wrap:wrap; }
+.chip{
+  border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:999px;
+  padding:7px 12px; font-size:13px;
+}
+.chip.on{ background:var(--ink); color:var(--panel); border-color:var(--ink); }
+.chip.locked{ opacity:.55; }
+.tag{
+  display:inline-block; font-size:9px; font-weight:700; letter-spacing:.08em; color:#fff; background:var(--accent);
+  border-radius:4px; padding:1px 4px; margin-left:4px; vertical-align:2px;
+}
+.chart{ display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; }
+.chart button{
+  border:1px solid var(--line); background:var(--panel2); color:var(--ink); border-radius:9px;
+  padding:8px 2px 6px; font-size:13px; line-height:1.25;
+}
+.chart button b{ display:block; font-size:15px; }
+.chart button span{ font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--muted); }
+.chart button:hover{ border-color:var(--accent); }
+.limitline{ font-size:12px; color:var(--muted); margin-top:8px; }
+.quizbox{ border:1px dashed var(--line); border-radius:12px; padding:12px; }
+.quizbox .q{ font-family:"IBM Plex Mono",monospace; font-size:20px; letter-spacing:.2em; text-align:center; min-height:30px; }
+.score{ display:flex; gap:14px; font-size:13px; color:var(--muted); margin-top:8px; justify-content:center; }
+.score b{ color:var(--ink); }
+.hist{ display:flex; flex-direction:column; gap:6px; }
+.hist .hrow{
+  border:1px solid var(--line); border-radius:9px; padding:8px 10px; font-size:13px; background:var(--panel2);
+}
+.hist .hrow .m{ font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--muted); word-break:break-all; }
+.hist .hrow .t{ font-size:11px; color:var(--muted); }
+.foot{ font-size:12px; color:var(--muted); line-height:1.6; border-top:1px solid var(--line); padding-top:12px; }
+
+/* ---------- modal / toast ---------- */
+.modal{
+  position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.45); display:none;
+  align-items:center; justify-content:center; padding:18px;
+}
+.modal.show{ display:flex; }
+.sheet{
+  background:var(--panel); color:var(--ink); border-radius:18px; padding:22px; width:min(430px, 100%);
+  border:1px solid var(--line); max-height:88dvh; overflow-y:auto;
+}
+.sheet h2{ margin:0 0 6px; font-size:22px; }
+.sheet p{ font-size:14px; line-height:1.6; color:var(--muted); }
+.passrow{ display:flex; gap:8px; margin-top:12px; }
+.passrow input{ flex:1; min-width:0; }
+.msg{ font-size:13px; margin-top:10px; min-height:18px; }
+.msg.ok{ color:var(--good); } .msg.err{ color:var(--bad); }
+.plans{ display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+.plan{
+  display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px; padding:10px 12px;
+}
+.plan b{ font-size:14px; } .plan span{ flex:1; font-size:13px; color:var(--muted); }
+.rowbtns{ display:flex; justify-content:flex-end; margin-top:14px; }
+#toast{
+  position:fixed; left:50%; bottom:26px; transform:translate(-50%, 20px); z-index:90;
+  background:var(--ink); color:var(--panel); border-radius:999px; padding:10px 18px; font-size:13px;
+  opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:92vw; text-align:center;
+}
+#toast.show{ opacity:1; transform:translate(-50%, 0); }
+@media (max-width: 560px){
+  .lamp{ width:132px; height:132px; }
+  .brand b{ font-size:16px; }
+  .stage{ padding:10px 12px 14px; }
+  #tape{ height:72px; }
+  .keybtn{ height:76px; font-size:17px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button class="iconbtn" id="menuBtn" aria-label="Open studio">☰</button>
+  <div class="brand"><b>Morse Mo</b><span id="brandSub">Pocket telegraph station</span></div>
+  <div class="spacer"></div>
+  <button class="pillbtn" id="langBtn">繁中</button>
+  <button class="iconbtn" id="themeBtn" aria-label="Change theme">◐</button>
+  <button class="pillbtn" id="proBtn">Pro</button>
+  <a class="coffee" href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener" aria-label="Buy me a coffee">☕</a>
+</header>
+
+<main class="stage" id="stage">
+  <div class="hintline" id="hintLine">Type a message, press play — or hold the brass key and send it yourself.</div>
+  <div class="lampwrap">
+    <div class="lamp" id="lamp" role="img" aria-label="Signal lamp"></div>
+    <div class="lampstate" id="lampState">Idle</div>
+  </div>
+  <div class="readout">
+    <div class="decoded" id="decodedText"><span class="caret"></span></div>
+    <div class="morseline" id="morseLine"></div>
+  </div>
+  <div class="tapewrap"><canvas id="tape" width="860" height="88"></canvas></div>
+  <div class="keyrow">
+    <div class="transport">
+      <button class="btn" id="playBtn">▶ Send message</button>
+      <button class="btn ghost" id="stopBtn">■ Stop</button>
+      <span class="wpmdisp"><b id="wpmDisp">12</b> WPM · <span id="toneDisp">600 Hz</span></span>
+    </div>
+    <button class="keybtn" id="keyBtn">HOLD TO SEND</button>
+    <div class="keyhint" id="keyHint">Press and hold — short tap = dit · , long hold = dah — · release to finish a letter. Space bar works too.</div>
+  </div>
+</main>
+
+<aside class="drawer" id="drawer" aria-label="Morse studio">
+  <div class="drawerhead">
+    <b id="drawerTitle">Morse studio</b>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="drawerClose" aria-label="Close">✕</button>
+  </div>
+  <div class="drawerbody">
+    <section class="sect">
+      <h3 id="sectSend">Send a message</h3>
+      <textarea class="field" id="msgIn" rows="2" maxlength="280">HELLO WORLD</textarea>
+      <div class="btnrow">
+        <button class="btn" id="playBtn2">▶ Play</button>
+        <button class="btn ghost" id="copyMorseBtn">Copy Morse</button>
+      </div>
+      <label class="rowlab"><span id="wpmLab">Speed</span><output id="wpmOut">12 WPM</output></label>
+      <input type="range" id="wpmSlider" min="5" max="40" step="1" value="12">
+      <label class="rowlab"><span id="toneLab">Tone</span><output id="toneOut">600 Hz</output></label>
+      <input type="range" id="toneSlider" min="400" max="900" step="10" value="600">
+      <label class="rowlab"><span id="volLab">Volume</span><output id="volOut">70%</output></label>
+      <input type="range" id="volSlider" min="0" max="100" step="5" value="70">
+      <div class="limitline" id="wpmLine">Free: up to 15 WPM · Pro: up to 40 WPM</div>
+      <p class="note" id="sendNote">The lamp flashes and the tone beeps in step, at International Morse timing: dit 1 unit, dah 3, letter gap 3, word gap 7.</p>
+    </section>
+
+    <section class="sect">
+      <h3 id="sectLearn">Learn by ear — Koch method</h3>
+      <p class="note" id="kochNote">Koch starts with just two letters at full speed and adds more as you master them. Listen, type what you hear, aim for 80% to unlock the next lesson.</p>
+      <div class="btnrow"><select class="field" id="lessonSel" style="flex:1"></select></div>
+      <div class="btnrow">
+        <button class="btn" id="kochPlayBtn">▶ Hear 5 letters</button>
+        <button class="btn ghost" id="kochCheckBtn">Check</button>
+      </div>
+      <div style="margin-top:8px"><input class="field mono" id="kochAnswer" placeholder="Type what you heard…" autocomplete="off" maxlength="5"></div>
+      <div class="score"><span id="kochScore">Accuracy —</span><span id="kochBest">Best —</span></div>
+      <div class="limitline" id="kochLine">Free: lessons 1–2 · Pro: all 20 lessons</div>
+    </section>
+
+    <section class="sect">
+      <h3 id="sectPractice">Practice — listen &amp; type</h3>
+      <div class="chips" id="practiceModes">
+        <button class="chip on" data-mode="letters">Letters</button>
+        <button class="chip" data-mode="groups">Groups<span class="tag">PRO</span></button>
+        <button class="chip" data-mode="words">Words<span class="tag">PRO</span></button>
+      </div>
+      <div class="quizbox" style="margin-top:10px">
+        <div class="q" id="quizQ">—</div>
+        <div class="btnrow">
+          <button class="btn" id="quizPlayBtn">▶ Play round</button>
+          <button class="btn ghost" id="quizCheckBtn">Check</button>
+        </div>
+        <div style="margin-top:8px"><input class="field mono" id="quizAnswer" placeholder="Type what you heard…" autocomplete="off"></div>
+        <div class="score"><span id="quizScore">Score 0</span><span id="quizStreak">Streak 0</span><span id="quizBest">Best 0</span></div>
+      </div>
+      <div class="limitline" id="practiceLine">Free: letters mode · Pro: groups, words and custom lists</div>
+    </section>
+
+    <section class="sect">
+      <h3 id="sectChart">Reference chart</h3>
+      <div class="chart" id="chartGrid"></div>
+      <p class="note" id="chartNote">Tap any character to hear it.</p>
+    </section>
+
+    <section class="sect">
+      <h3 id="sectHistory">History</h3>
+      <div class="hist" id="histList"></div>
+      <div class="limitline" id="histLine">Free: last 12 entries · Pro: unlimited</div>
+    </section>
+
+    <section class="sect">
+      <h3 id="sectExport">Export &amp; share</h3>
+      <button class="btn block" id="pngBtn">Export Morse poster PNG</button>
+      <div class="btnrow">
+        <button class="btn ghost" id="wavBtn">Export WAV audio<span class="tag">PRO</span></button>
+        <button class="btn ghost" id="shareBtn">Copy share link</button>
+      </div>
+      <div class="limitline" id="exportLine">Free poster: 1024px · Pro: 2048px + WAV audio</div>
+      <div style="margin-top:16px"><button class="btn ghost block" id="resetBtn">Reset everything</button></div>
+    </section>
+
+    <div class="foot" id="drawerFoot">Morse code is real — the International (ITU) code, used by telegraph operators since the 1840s. This app sends no radio signals: the lamp and the tone are a simulation for learning and play. Nothing you type leaves this browser.</div>
+  </div>
+</aside>
+
+<div class="modal" id="proModal"><div class="sheet">
+  <h2 class="dela">OpenX Pro</h2>
+  <p id="proBlurb">Pro unlocks 40 WPM, all 20 Koch lessons, groups &amp; words practice, 2048px posters, WAV audio export and unlimited history.</p>
+  <div class="passrow"><input type="text" id="proKeyIn" placeholder="Paste your license key" autocomplete="off"><button class="btn small" id="validateKeyBtn">Validate</button></div>
+  <div class="msg" id="proMsg"></div>
+  <div class="plans">
+    <div class="plan"><b>Monthly</b><span>US$9.99 / mo</span><button class="btn small" data-plan="monthly">Buy</button></div>
+    <div class="plan"><b>Yearly</b><span>US$88 / yr</span><button class="btn small" data-plan="yearly">Buy</button></div>
+    <div class="plan"><b>Lifetime</b><span>US$166 once</span><button class="btn small" data-plan="lifetime">Buy</button></div>
+  </div>
+  <div class="rowbtns"><button class="btn ghost" id="proClose">Close</button></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+/* ================= config ================= */
+const $ = id => document.getElementById(id);
+const CONFIG = {
+  validateUrl: "https://openx-mo.vercel.app/api/pro/validate",
+  paddleToken: "PASTE_PADDLE_CLIENT_TOKEN_HERE", /* live_… — Paddle Dashboard → Developer Tools → Authentication → Client-side token */
+  prices: { monthly: "pri_01m7kvp83vcm8er25hqqzey728", yearly: "pri_01m7kvmzv61za2am9qq5qnfp1e", lifetime: "pri_01m7kvkyw12hxegjqpkbawgcbf" }
+};
+if (window.Paddle && CONFIG.paddleToken.indexOf("PASTE_") !== 0) {
+  try { Paddle.Environment.set("production"); Paddle.Initialize({ token: CONFIG.paddleToken }); } catch (e) {}
+}
+
+/* ================= i18n ================= */
+const I18N = {
+en: {
+  sub: "Pocket telegraph station",
+  hint: "Type a message, press play — or hold the brass key and send it yourself.",
+  drawerTitle: "Morse studio",
+  sectSend: "Send a message", sectLearn: "Learn by ear — Koch method", sectPractice: "Practice — listen & type",
+  sectChart: "Reference chart", sectHistory: "History", sectExport: "Export & share",
+  play: "▶ Send message", stop: "■ Stop", play2: "▶ Play", copyMorse: "Copy Morse",
+  wpmLab: "Speed", toneLab: "Tone", volLab: "Volume",
+  wpmLineFree: "Free: up to 15 WPM · Pro: up to 40 WPM", wpmLinePro: "Pro · up to 40 WPM",
+  sendNote: "The lamp flashes and the tone beeps in step, at International Morse timing: dit 1 unit, dah 3, letter gap 3, word gap 7.",
+  kochNote: "Koch starts with just two letters at full speed and adds more as you master them. Listen, type what you hear, aim for 80% to unlock the next lesson.",
+  kochPlay: "▶ Hear 5 letters", kochCheck: "Check",
+  kochLineFree: "Free: lessons 1–2 · Pro: all 20 lessons", kochLinePro: "Pro · all 20 lessons",
+  practiceLineFree: "Free: letters mode · Pro: groups, words and custom lists", practiceLinePro: "Pro · all practice modes",
+  chartNote: "Tap any character to hear it.",
+  histLineFree: "Free: last 12 entries · Pro: unlimited", histLinePro: "Pro · unlimited history",
+  exportLineFree: "Free poster: 1024px · Pro: 2048px + WAV audio", exportLinePro: "Pro poster: 2048px + WAV audio",
+  pngBtn: "Export Morse poster PNG", wavBtn: "Export WAV audio", shareBtn: "Copy share link", resetBtn: "Reset everything",
+  foot: "Morse code is real — the International (ITU) code, used by telegraph operators since the 1840s. This app sends no radio signals: the lamp and the tone are a simulation for learning and play. Nothing you type leaves this browser.",
+  keyBtn: "HOLD TO SEND",
+  keyHint: "Press and hold — short tap = dit · , long hold = dah — · release to finish a letter. Space bar works too.",
+  idle: "Idle", sending: "Sending…", receiving: "Receiving…", playing: "Playing…",
+  proBlurb: "Pro unlocks 40 WPM, all 20 Koch lessons, groups & words practice, 2048px posters, WAV audio export and unlimited history.",
+  key_ok: "Pro unlocked — welcome aboard.", key_bad: "That key did not validate. Check it and try again.",
+  key_net: "Could not reach the license server. Check your connection and try again.",
+  key_saved: "Checking your key…", checkoutSoon: "Checkout opens soon — Pro keys are coming to Morse Mo.",
+  proActive: "Pro is active on this device.", needPro: "That is a Pro feature — unlock OpenX Pro to use it.",
+  copied: "Morse copied", linkCopied: "Share link copied", linkFail: "Could not copy the link — copy the address bar URL instead.",
+  exported: "Poster saved", exportFail: "Export failed — try again.",
+  wavSaved: "WAV audio saved", wavFail: "WAV export failed — try again.",
+  resetDone: "Reset to a fresh station",
+  kochCorrect: n => `You got ${n} of 5 — ${n >= 4 ? "lesson mastered, next one unlocked!" : "keep listening, try again."}`,
+  kochLocked: "That lesson is Pro — unlock OpenX Pro to learn the full alphabet.",
+  kochEmpty: "Press ▶ Hear 5 letters first.",
+  quizCorrect: "Correct — nice ears!", quizWrong: a => `Not quite — it was ${a}.`,
+  quizEmpty: "Press ▶ Play round first.",
+  histEmpty: "Nothing yet — send or play a message and it will show up here.",
+  noText: "Type a message first.",
+  proWpm: "15 WPM is the free limit — Pro goes to 40.",
+  keyDit: "dit", keyDah: "dah",
+  chartPlay: c => `Playing ${c}`,
+  lesson: n => `Lesson ${n}`,
+  accuracy: a => a === "—" ? "Accuracy —" : `Accuracy ${a}%`, best: b => b === "—" ? "Best —" : `Best ${b}%`,
+  score: s => `Score ${s}`, streak: s => `Streak ${s}`, bestScore: s => `Best ${s}`,
+  sent: "Sent", played: "Played", decoded: "Decoded",
+  langBtn: "繁中"
+},
+zh: {
+  sub: "口袋電報站",
+  hint: "打句訊息，撳播放——或者㩒住個銅掣，自己發出去。",
+  drawerTitle: "摩斯工作室",
+  sectSend: "發訊息", sectLearn: "用耳學 —— Koch 教學法", sectPractice: "練習 —— 聽住打",
+  sectChart: "對照表", sectHistory: "紀錄", sectExport: "匯出同分享",
+  play: "▶ 發送訊息", stop: "■ 停", play2: "▶ 播放", copyMorse: "複製摩斯碼",
+  wpmLab: "速度", toneLab: "音調", volLab: "音量",
+  wpmLineFree: "免費：最高 15 WPM · Pro：最高 40 WPM", wpmLinePro: "Pro · 最高 40 WPM",
+  sendNote: "燈同嗶聲同步，按國際摩斯時序：短 1 單位、長 3 單位、字母間隔 3、單詞間隔 7。",
+  kochNote: "Koch 由頭兩個字母全速開始，識咗先加新字母。聽住打返出嚟，80% 準確率就開下一課。",
+  kochPlay: "▶ 聽 5 個字母", kochCheck: "檢查",
+  kochLineFree: "免費：第 1–2 課 · Pro：全部 20 課", kochLinePro: "Pro · 全部 20 課",
+  practiceLineFree: "免費：字母模式 · Pro：字母組、單詞同自訂清單", practiceLinePro: "Pro · 全部練習模式",
+  chartNote: "撳任何一個字元即刻聽佢嘅摩斯碼。",
+  histLineFree: "免費：最近 12 條 · Pro：無上限", histLinePro: "Pro · 紀錄無上限",
+  exportLineFree: "免費海報：1024px · Pro：2048px ＋ WAV 音訊", exportLinePro: "Pro 海報：2048px ＋ WAV 音訊",
+  pngBtn: "匯出摩斯海報 PNG", wavBtn: "匯出 WAV 音訊", shareBtn: "複製分享連結", resetBtn: "全部重設",
+  foot: "摩斯碼係真嘅——國際（ITU）碼，1840 年代起電報員就係用佢。呢個 app 唔會發射任何無線電訊號：燈同聲只係模擬，等你學同玩。你打嘅嘢唔會離開呢個瀏覽器。",
+  keyBtn: "㩒住發送",
+  keyHint: "㩒住唔放——短撳係 dit ·，長㩒係 dah —，放開就完成一個字母。空格鍵都得。",
+  idle: "待命", sending: "發送緊…", receiving: "接收緊…", playing: "播放緊…",
+  proBlurb: "Pro 解鎖 40 WPM、全部 20 課 Koch、字母組同單詞練習、2048px 海報、WAV 音訊匯出同無上限紀錄。",
+  key_ok: "Pro 已解鎖，歡迎加入。", key_bad: "呢條 key 驗證唔到，再檢查一次。",
+  key_net: "連唔到授權伺服器，檢查網絡再試一次。",
+  key_saved: "驗證緊你嘅 key…", checkoutSoon: "結帳功能即將開通 —— Pro key 好快嚟到 Morse Mo。",
+  proActive: "呢部裝置已啟用 Pro。", needPro: "呢個係 Pro 功能 —— 解鎖 OpenX Pro 先用得。",
+  copied: "摩斯碼已複製", linkCopied: "分享連結已複製", linkFail: "複製唔到連結 —— 直接複製網址列嘅 URL。",
+  exported: "海報已儲存", exportFail: "匯出失敗 —— 再試一次。",
+  wavSaved: "WAV 音訊已儲存", wavFail: "WAV 匯出失敗 —— 再試一次。",
+  resetDone: "已重設返新電報站",
+  kochCorrect: n => `你啱咗 ${n} 個，共 5 個 —— ${n >= 4 ? "呢課掌握咗，下一課已解鎖！" : "繼續聽，再試一次。"}`,
+  kochLocked: "呢課係 Pro —— 解鎖 OpenX Pro 先學得晒成個字母表。",
+  kochEmpty: "先撳 ▶ 聽 5 個字母。",
+  quizCorrect: "啱晒 —— 耳仔好靈！", quizWrong: a => `差少少 —— 答案係 ${a}。`,
+  quizEmpty: "先撳 ▶ 開始一局。",
+  histEmpty: "仲未有紀錄 —— 發送或者播放訊息，就會喺呢度出現。",
+  noText: "先打句訊息。",
+  proWpm: "免費上限係 15 WPM —— Pro 去到 40。",
+  keyDit: "短", keyDah: "長",
+  chartPlay: c => `播放緊 ${c}`,
+  lesson: n => `第 ${n} 課`,
+  accuracy: a => a === "—" ? "準確率 —" : `準確率 ${a}%`, best: b => b === "—" ? "最高 —" : `最高 ${b}%`,
+  score: s => `分數 ${s}`, streak: s => `連勝 ${s}`, bestScore: s => `最高 ${s}`,
+  sent: "已發送", played: "已播放", decoded: "已解碼",
+  langBtn: "EN"
+}};
+const T = k => I18N[state.lang][k];
+
+/* ================= data ================= */
+/* International (ITU) Morse code — public-domain standard, in use since the 1840s. */
+const MORSE = {
+  A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....", I: "..",
+  J: ".---", K: "-.-", L: ".-..", M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.",
+  S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--..",
+  "0": "-----", "1": ".----", "2": "..---", "3": "...--", "4": "....-", "5": ".....",
+  "6": "-....", "7": "--...", "8": "---..", "9": "----.",
+  ".": ".-.-.-", ",": "--..--", "?": "..--..", "'": ".----.", "!": "-.-.--", "/": "-..-.",
+  "(": "-.--.", ")": "-.--.-", "&": ".-...", ":": "---...", ";": "-.-.-.", "=": "-...-",
+  "+": ".-.-.", "-": "-....-", "_": "..--.-", '"': ".-..-.", "$": "...-..-", "@": ".--.-."
+};
+const REVERSE = {}; Object.keys(MORSE).forEach(c => REVERSE[MORSE[c]] = c);
+/* Koch order (LCWO / Wikipedia): two new characters per lesson, cumulative. */
+const KOCH_ORDER = ["K","M","R","S","U","A","P","T","L","O","W","I",".","N","J","E","F","0","Y",",","V","G","5","/","Q","9","Z","H","3","8","B","?","4","2","7","C","1","D","6","X"];
+const KOCH_LESSONS = [];
+for (let i = 0; i < KOCH_ORDER.length; i += 2) KOCH_LESSONS.push(KOCH_ORDER.slice(0, i + 2));
+const PRACTICE_WORDS = ["SOS","CQ","HELLO","MORSE","RADIO","CODE","LIGHT","SOUND","KEY","SIGNAL","STATION","TELEGRAPH","OPENX","HELLO WORLD","GOOD LUCK","73","88","CQ CQ","WAVE","TONE","BRASS","WIRE","NIGHT","STORM"];
+const FREE_WPM = 15, MAX_WPM = 40, FREE_LESSONS = 2, FREE_EXPORT = 1024, PRO_EXPORT = 2048, FREE_HIST = 12;
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const saved = store.get("morsemo-v1", {});
+const state = {
+  lang: store.get("morsemo_lang", "en") === "zh" ? "zh" : "en",
+  theme: ["white", "silver", "black"].includes(store.get("morsemo_theme", "silver")) ? store.get("morsemo_theme", "silver") : "silver",
+  wpm: Number.isInteger(saved.wpm) ? Math.max(5, Math.min(40, saved.wpm)) : 12,
+  tone: Number.isInteger(saved.tone) ? Math.max(400, Math.min(900, saved.tone)) : 600,
+  vol: Number.isInteger(saved.vol) ? Math.max(0, Math.min(100, saved.vol)) : 70,
+  PRO: false,
+  playing: false,
+  practiceMode: "letters",
+  quiz: { current: "", score: 0, streak: 0, best: store.get("morsemo_quiz_best", 0) },
+  koch: { lesson: 0, current: "", best: store.get("morsemo_koch_best", {}) }
+};
+if (state.wpm > FREE_WPM) state.wpm = FREE_WPM; // free cap until Pro revalidates
+
+/* ================= toast ================= */
+let toastTimer = null;
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+function persist() {
+  store.set("morsemo-v1", { wpm: state.wpm, tone: state.tone, vol: state.vol });
+}
+
+/* ================= Pro ================= */
+function storedPro() { const s = store.get("morsemo_pro", null); return s && s.key ? s : null; }
+function savePro(k) { store.set("morsemo_pro", { key: k, at: Date.now() }); }
+function clearPro() { try { localStorage.removeItem("morsemo_pro"); } catch (e) {} }
+function refreshPro() {
+  $("proBtn").textContent = state.PRO ? "Pro ✓" : "Pro";
+  $("proBtn").classList.toggle("on", state.PRO);
+  const pm = $("proMsg"); if (state.PRO) pm.textContent = T("proActive");
+  $("wpmLine").textContent = state.PRO ? T("wpmLinePro") : T("wpmLineFree");
+  $("kochLine").textContent = state.PRO ? T("kochLinePro") : T("kochLineFree");
+  $("practiceLine").textContent = state.PRO ? T("practiceLinePro") : T("practiceLineFree");
+  $("histLine").textContent = state.PRO ? T("histLinePro") : T("histLineFree");
+  $("exportLine").textContent = state.PRO ? T("exportLinePro") : T("exportLineFree");
+  buildLessonOptions();
+  renderHistory();
+}
+async function validateKey() {
+  const inp = $("proKeyIn"), msg = $("proMsg"), key = inp.value.trim();
+  if (!key) { msg.textContent = T("key_bad"); msg.className = "msg err"; return; }
+  msg.textContent = T("key_saved"); msg.className = "msg";
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (data && data.valid === true) {
+      savePro(key); state.PRO = true; refreshPro();
+      msg.textContent = T("key_ok"); msg.className = "msg ok";
+      setTimeout(() => $("proModal").classList.remove("show"), 900);
+    } else { msg.textContent = T("key_bad"); msg.className = "msg err"; }
+  } catch (err) { msg.textContent = T("key_net"); msg.className = "msg err"; }
+}
+async function revalidatePro() {
+  const s = storedPro(); if (!s || !s.key) return;
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: s.key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (!(data && data.valid === true)) { clearPro(); state.PRO = false; refreshPro(); }
+    else { state.PRO = true; refreshPro(); }
+  } catch (err) { state.PRO = true; refreshPro(); /* offline grace: keep Pro until a check succeeds */ }
+}
+function needPro() { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); }
+function openCheckout(plan) {
+  const priceId = CONFIG.prices[plan]; if (!priceId) return;
+  if (!window.Paddle || CONFIG.paddleToken.indexOf("PASTE_") === 0) {
+    const m = $("proMsg"); if (m) { m.textContent = T("checkoutSoon"); m.className = "msg err"; } return;
+  }
+  Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
+}
+
+/* ================= Morse engine ================= */
+function unitMs(wpm) { return 1200 / wpm; }
+function cleanText(t) {
+  return (t || "").toUpperCase().replace(/[^A-Z0-9.,?'!\/()&:;=+\-_"$@ ]/g, "").replace(/\s+/g, " ").trim();
+}
+/* Encode text into timed events: {on, dur} in units. dit 1, dah 3, intra 1, letter 3, word 7. */
+function encodeEvents(text, wpm) {
+  const ev = [];
+  const words = cleanText(text).split(" ");
+  words.forEach((word, wi) => {
+    [...word].forEach((ch, ci) => {
+      const code = MORSE[ch]; if (!code) return;
+      [...code].forEach((s, si) => {
+        ev.push({ on: true, dur: s === "." ? 1 : 3 });
+        if (si < code.length - 1) ev.push({ on: false, dur: 1 });
+      });
+      if (ci < word.length - 1) ev.push({ on: false, dur: 3 });
+    });
+    if (wi < words.length - 1) ev.push({ on: false, dur: 7 });
+  });
+  return ev;
+}
+function morseOf(text) {
+  return cleanText(text).split("").map(ch => ch === " " ? "/" : (MORSE[ch] || "?")).join(" ");
+}
+function decodeSeq(seq) { return REVERSE[seq] || "▯"; }
+
+/* ================= audio ================= */
+let actx = null, masterGain = null;
+function audio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    actx = new AC();
+    masterGain = actx.createGain(); masterGain.gain.value = state.vol / 100; masterGain.connect(actx.destination);
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function beepStart() {
+  const ac = audio(); if (!ac) return null;
+  const osc = ac.createOscillator(), g = ac.createGain();
+  osc.type = "sine"; osc.frequency.value = state.tone;
+  g.gain.setValueAtTime(0, ac.currentTime);
+  g.gain.linearRampToValueAtTime(1, ac.currentTime + 0.008);
+  osc.connect(g); g.connect(masterGain); osc.start();
+  return { osc, g };
+}
+function beepStop(node) {
+  if (!node || !actx) return;
+  const t = actx.currentTime;
+  node.g.gain.cancelScheduledValues(t);
+  node.g.gain.setValueAtTime(node.g.gain.value, t);
+  node.g.gain.linearRampToValueAtTime(0, t + 0.008);
+  try { node.osc.stop(t + 0.02); } catch (e) {}
+}
+
+/* ================= lamp + tape ================= */
+function lampOn(on) { $("lamp").classList.toggle("on", !!on); }
+function setLampState(txt, live) {
+  const el = $("lampState"); el.textContent = txt; el.classList.toggle("live", !!live);
+}
+/* Paper tape: a scrolling strip of the signal, newest at the right edge. */
+const tape = { segs: [] }; /* {t0, t1, on} in ms, performance.now() clock */
+function tapePush(on, durMs, t0) {
+  const now = t0 || performance.now();
+  tape.segs.push({ t0: now, t1: now + durMs, on });
+  if (tape.segs.length > 400) tape.segs.splice(0, tape.segs.length - 400);
+}
+function drawTape() {
+  const c = $("tape"), x = c.getContext("2d");
+  const W = c.width, H = c.height;
+  const cs = getComputedStyle(document.documentElement);
+  const dark = document.documentElement.getAttribute("data-theme") === "black";
+  x.fillStyle = dark ? "#1d1d20" : "#f7f3ea";
+  x.fillRect(0, 0, W, H);
+  x.strokeStyle = dark ? "#33363a" : "#ddd6c4"; x.lineWidth = 1;
+  for (let gy = 12; gy < H; gy += 14) { x.beginPath(); x.moveTo(0, gy + .5); x.lineTo(W, gy + .5); x.stroke(); }
+  const now = performance.now(), span = 9000, pxPerMs = W / span;
+  const midY = H / 2, barH = 30;
+  x.fillStyle = dark ? "#ffb43a" : "#3a2f14";
+  tape.segs.forEach(s => {
+    const x0 = W - (now - s.t0) * pxPerMs, x1 = W - (now - s.t1) * pxPerMs;
+    if (x1 < 0 || x0 > W) return;
+    if (s.on) x.fillRect(Math.max(0, x1), midY - barH / 2, Math.max(1, x0 - Math.max(0, x1)), barH);
+  });
+  x.fillStyle = dark ? "#ffb43a" : "#b98a2f";
+  x.fillRect(W - 2, 6, 2, H - 12);
+  requestAnimationFrame(drawTape);
+}
+
+/* ================= readout ================= */
+let decoded = "", morseShown = "";
+function setDecoded(t) { decoded = t; renderReadout(); }
+function renderReadout() {
+  $("decodedText").innerHTML = "";
+  const span = document.createElement("span"); span.textContent = decoded;
+  $("decodedText").appendChild(span);
+  const caret = document.createElement("span"); caret.className = "caret";
+  $("decodedText").appendChild(caret);
+  $("morseLine").textContent = morseShown;
+}
+function appendDecoded(ch) { setDecoded(decoded + ch); }
+function appendMorse(s) { morseShown = (morseShown + " " + s).trim().slice(-90); renderReadout(); }
+
+/* ================= playback ================= */
+let playTimers = [];
+function stopPlayback() {
+  playTimers.forEach(clearTimeout); playTimers = [];
+  state.playing = false;
+  lampOn(false); setLampState(T("idle"), false);
+  if (keyNode) { beepStop(keyNode); keyNode = null; }
+}
+function playText(text, onDone) {
+  text = cleanText(text);
+  if (!text) { toast(T("noText")); return false; }
+  stopPlayback();
+  const ev = encodeEvents(text, state.wpm);
+  const u = unitMs(state.wpm);
+  let t = 60; /* small lead-in so the lamp and the first beep land together */
+  const ac = audio();
+  state.playing = true;
+  setLampState(T("playing"), true);
+  setDecoded(""); morseShown = "";
+  /* Reveal one decoded character per letter as its sound finishes. */
+  let letterEnd = [];
+  { let a = 0;
+    const words = text.split(" ");
+    words.forEach((word, wi) => {
+      [...word].forEach((ch, ci2) => {
+        const code = MORSE[ch]; if (!code) return;
+        [...code].forEach((s, si) => { a += (s === "." ? 1 : 3); if (si < code.length - 1) a += 1; });
+        letterEnd.push({ at: a * u, ch });
+        if (ci2 < word.length - 1) a += 3;
+      });
+      if (wi < words.length - 1) { a += 7; letterEnd.push({ at: a * u, ch: " " }); }
+    });
+  }
+  ev.forEach(e => {
+    const durMs = e.dur * u;
+    if (e.on) {
+      playTimers.push(setTimeout(() => {
+        lampOn(true); tapePush(true, durMs);
+        if (ac) {
+          const node = beepStart();
+          playTimers.push(setTimeout(() => beepStop(node), durMs));
+        }
+      }, t));
+    } else {
+      playTimers.push(setTimeout(() => { lampOn(false); tapePush(false, durMs); }, t));
+    }
+    t += durMs;
+  });
+  letterEnd.forEach(le => {
+    playTimers.push(setTimeout(() => {
+      appendDecoded(le.ch);
+      appendMorse(le.ch === " " ? "/" : MORSE[le.ch]);
+    }, 60 + le.at));
+  });
+  playTimers.push(setTimeout(() => {
+    stopPlayback();
+    addHistory("played", text, morseOf(text));
+    if (onDone) onDone();
+  }, t + 120));
+  return true;
+}
+
+/* ================= telegraph key ================= */
+let keyNode = null, keyDownAt = 0, keyBuf = "", keyWordText = "", keyWordMorse = "", letterTimer = null, wordTimer = null;
+function keyClassify(durMs) {
+  const u = unitMs(state.wpm);
+  return durMs < 2.2 * u ? "." : "-";
+}
+function scheduleLetter() {
+  clearTimeout(letterTimer); clearTimeout(wordTimer);
+  const u = unitMs(state.wpm);
+  letterTimer = setTimeout(() => {
+    if (!keyBuf) return;
+    const ch = decodeSeq(keyBuf);
+    appendDecoded(ch); appendMorse(keyBuf);
+    keyWordText += ch;
+    keyWordMorse += (keyWordMorse ? " " : "") + keyBuf;
+    keyBuf = "";
+  }, 3 * u);
+  wordTimer = setTimeout(() => {
+    /* Word gap: bank the finished word as one history entry, then a space. */
+    if (keyWordText) {
+      addHistory("decoded", keyWordText, keyWordMorse);
+      keyWordText = ""; keyWordMorse = "";
+    }
+    if (decoded && !decoded.endsWith(" ")) appendDecoded(" ");
+  }, 7 * u);
+}
+function keyDown() {
+  if (keyNode) return;
+  audio();
+  keyDownAt = performance.now();
+  keyNode = beepStart();
+  lampOn(true); setLampState(T("receiving"), true);
+  $("keyBtn").classList.add("pressed");
+  clearTimeout(letterTimer); clearTimeout(wordTimer);
+}
+function keyUp() {
+  if (!keyNode) return;
+  const dur = performance.now() - keyDownAt;
+  beepStop(keyNode); keyNode = null;
+  lampOn(false); setLampState(T("idle"), false);
+  $("keyBtn").classList.remove("pressed");
+  tapePush(true, dur, keyDownAt);
+  keyBuf += keyClassify(dur);
+  scheduleLetter();
+}
+
+/* ================= history ================= */
+function getHistory() { return store.get("morsemo_history", []); }
+function addHistory(kind, text, morse) {
+  if (!text) return;
+  const h = getHistory();
+  h.unshift({ kind, text, morse, at: Date.now() });
+  store.set("morsemo_history", h.slice(0, 200));
+  renderHistory();
+}
+function renderHistory() {
+  const box = $("histList"); box.innerHTML = "";
+  const h = getHistory();
+  const shown = state.PRO ? h : h.slice(0, FREE_HIST);
+  if (!shown.length) { box.innerHTML = `<div class="hrow">${T("histEmpty")}</div>`; return; }
+  shown.forEach(e => {
+    const d = document.createElement("div"); d.className = "hrow";
+    const kind = e.kind === "sent" ? T("sent") : e.kind === "played" ? T("played") : T("decoded");
+    d.innerHTML = `<div><b>${kind}</b> · ${escapeHtml(e.text)}</div><div class="m">${escapeHtml(e.morse)}</div><div class="t">${new Date(e.at).toLocaleString()}</div>`;
+    box.appendChild(d);
+  });
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+/* ================= Koch lessons ================= */
+function kochSet(lessonIdx) { return KOCH_LESSONS[Math.max(0, Math.min(KOCH_LESSONS.length - 1, lessonIdx))]; }
+function kochUnlocked(lessonIdx) {
+  if (lessonIdx < FREE_LESSONS) return true;
+  if (state.PRO) return true;
+  const best = state.koch.best || {};
+  return (best[lessonIdx - 1] || 0) >= 80;
+}
+function buildLessonOptions() {
+  const sel = $("lessonSel"); sel.innerHTML = "";
+  KOCH_LESSONS.forEach((set, i) => {
+    const o = document.createElement("option");
+    o.value = i;
+    const locked = !kochUnlocked(i);
+    o.textContent = `${T("lesson")(i + 1)} · ${set.join(" ")}${locked ? " 🔒" : ""}`;
+    if (locked) o.disabled = true;
+    sel.appendChild(o);
+  });
+  sel.value = String(state.koch.lesson);
+  updateKochScore();
+}
+function updateKochScore() {
+  const best = (state.koch.best || {})[state.koch.lesson];
+  $("kochScore").textContent = T("accuracy")("—");
+  $("kochBest").textContent = T("best")(best === undefined ? "—" : best);
+}
+function playKoch() {
+  const li = state.koch.lesson;
+  if (!kochUnlocked(li)) { needPro(); return; }
+  const set = kochSet(li);
+  let seq = "";
+  for (let i = 0; i < 5; i++) seq += set[Math.floor(Math.random() * set.length)];
+  state.koch.current = seq;
+  $("kochAnswer").value = "";
+  playText(seq, () => {});
+}
+function checkKoch() {
+  const cur = state.koch.current;
+  if (!cur) { toast(T("kochEmpty")); return; }
+  const ans = cleanText($("kochAnswer").value);
+  let n = 0;
+  for (let i = 0; i < cur.length; i++) if (ans[i] === cur[i]) n++;
+  const acc = Math.round(n / cur.length * 100);
+  const best = state.koch.best || {};
+  best[state.koch.lesson] = Math.max(best[state.koch.lesson] || 0, acc);
+  state.koch.best = best;
+  store.set("morsemo_koch_best", best);
+  buildLessonOptions(); /* rebuilds the lesson list — and resets the score line, so set it after */
+  $("kochScore").textContent = T("accuracy")(acc);
+  $("kochBest").textContent = T("best")(best[state.koch.lesson]);
+  toast(T("kochCorrect")(n) + ` (${cur})`);
+}
+
+/* ================= practice game ================= */
+function pickPractice() {
+  const m = state.practiceMode;
+  if (m === "letters") {
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    return letters[Math.floor(Math.random() * letters.length)];
+  }
+  if (m === "groups") {
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    return letters[Math.floor(Math.random() * letters.length)] + letters[Math.floor(Math.random() * letters.length)];
+  }
+  return PRACTICE_WORDS[Math.floor(Math.random() * PRACTICE_WORDS.length)];
+}
+function playQuiz() {
+  const q = pickPractice();
+  state.quiz.current = q;
+  $("quizQ").textContent = "· · ·";
+  $("quizAnswer").value = "";
+  playText(q, () => { $("quizQ").textContent = "♪"; });
+}
+function checkQuiz() {
+  const cur = state.quiz.current;
+  if (!cur) { toast(T("quizEmpty")); return; }
+  const ans = cleanText($("quizAnswer").value).replace(/\s+/g, "");
+  const want = cur.replace(/\s+/g, "");
+  if (ans === want) {
+    state.quiz.score++; state.quiz.streak++;
+    state.quiz.best = Math.max(state.quiz.best, state.quiz.score);
+    store.set("morsemo_quiz_best", state.quiz.best);
+    toast(T("quizCorrect"));
+  } else {
+    state.quiz.streak = 0;
+    toast(T("quizWrong")(cur));
+  }
+  updateQuizScore();
+}
+function updateQuizScore() {
+  $("quizScore").textContent = T("score")(state.quiz.score);
+  $("quizStreak").textContent = T("streak")(state.quiz.streak);
+  $("quizBest").textContent = T("bestScore")(state.quiz.best);
+}
+
+/* ================= chart ================= */
+function buildChart() {
+  const g = $("chartGrid"); g.innerHTML = "";
+  Object.keys(MORSE).forEach(ch => {
+    const b = document.createElement("button");
+    b.innerHTML = `<b>${escapeHtml(ch)}</b><span>${MORSE[ch]}</span>`;
+    b.onclick = () => { toast(T("chartPlay")(ch)); playText(ch, () => {}); };
+    g.appendChild(b);
+  });
+}
+
+/* ================= export ================= */
+function download(filename, href) {
+  const a = document.createElement("a");
+  a.href = href; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function posterDataURL(size) {
+  const c = document.createElement("canvas"); c.width = size; c.height = size;
+  const x = c.getContext("2d");
+  const dark = document.documentElement.getAttribute("data-theme") === "black";
+  x.fillStyle = dark ? "#131315" : "#f7f3ea"; x.fillRect(0, 0, size, size);
+  x.strokeStyle = dark ? "#33363a" : "#ddd6c4"; x.lineWidth = 1;
+  for (let gy = 0; gy < size; gy += size / 24) { x.beginPath(); x.moveTo(0, gy); x.lineTo(size, gy); x.stroke(); }
+  const text = cleanText($("msgIn").value) || "HELLO WORLD";
+  const morse = morseOf(text);
+  x.fillStyle = dark ? "#ececee" : "#1b1b1d";
+  x.textAlign = "center";
+  const titleF = `900 ${Math.round(size * 0.075)}px "Dela Gothic One", sans-serif`;
+  x.font = titleF;
+  wrapText(x, text, size / 2, size * 0.16, size * 0.86, size * 0.095);
+  x.fillStyle = dark ? "#ffb43a" : "#8a6d1f";
+  x.font = `600 ${Math.round(size * 0.042)}px "IBM Plex Mono", monospace`;
+  wrapText(x, morse, size / 2, size * 0.34, size * 0.86, size * 0.062);
+  x.fillStyle = dark ? "#9a978f" : "#6d6a63";
+  x.font = `400 ${Math.round(size * 0.028)}px "IBM Plex Mono", monospace`;
+  x.fillText(`MORSE MO · ${state.wpm} WPM · INTERNATIONAL MORSE CODE`, size / 2, size * 0.88);
+  x.fillText("POCKET TELEGRAPH STATION", size / 2, size * 0.92);
+  return c.toDataURL("image/png");
+}
+function wrapText(x, text, cx, y, maxW, lh) {
+  const words = text.split(" ");
+  const lines = []; let line = "";
+  words.forEach(w => {
+    const t = line ? line + " " + w : w;
+    if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; }
+    else line = t;
+  });
+  if (line) lines.push(line);
+  lines.forEach((l, i) => x.fillText(l, cx, y + i * lh));
+}
+function exportPNG() {
+  try {
+    const size = state.PRO ? PRO_EXPORT : FREE_EXPORT;
+    download("morse-mo-poster.png", posterDataURL(size));
+    toast(T("exported"));
+  } catch (e) { toast(T("exportFail")); }
+}
+/* Synthesise a 16-bit mono WAV from the Morse events — no microphone, no server. */
+function wavDataURL(text) {
+  const sr = 8000, freq = state.tone;
+  const ev = encodeEvents(text, state.wpm);
+  const u = unitMs(state.wpm) / 1000;
+  let total = 0; ev.forEach(e => total += e.dur * u); total += 0.3;
+  const n = Math.floor(total * sr);
+  const data = new Int16Array(n);
+  let pos = 0;
+  ev.forEach(e => {
+    const len = Math.floor(e.dur * u * sr);
+    for (let i = 0; i < len && pos < n; i++, pos++) {
+      if (!e.on) { data[pos] = 0; continue; }
+      const ramp = Math.min(1, i / (0.005 * sr), (len - i) / (0.005 * sr));
+      data[pos] = Math.round(Math.sin(2 * Math.PI * freq * (pos / sr)) * 0.5 * 32767 * Math.max(0, ramp));
+    }
+  });
+  const buf = new ArrayBuffer(44 + n * 2);
+  const v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); ws(8, "WAVE"); ws(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  ws(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, data[i], true);
+  const bytes = new Uint8Array(buf);
+  let bin = ""; const CH = 8192;
+  for (let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return "data:audio/wav;base64," + btoa(bin);
+}
+function exportWAV() {
+  if (!state.PRO) { needPro(); return; }
+  try {
+    const text = cleanText($("msgIn").value);
+    if (!text) { toast(T("noText")); return; }
+    download("morse-mo.wav", wavDataURL(text));
+    toast(T("wavSaved"));
+  } catch (e) { toast(T("wavFail")); }
+}
+function shareLink() {
+  const payload = { t: cleanText($("msgIn").value) || "HELLO", w: state.wpm };
+  const hash = "#morse=" + btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const url = location.origin + location.pathname + hash;
+  const done = () => toast(T("linkCopied"));
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => toast(T("linkFail")));
+  else toast(T("linkFail"));
+}
+function loadHash() {
+  const m = location.hash.match(/#morse=([A-Za-z0-9\-_]+)/);
+  if (!m) return;
+  try {
+    const p = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
+    if (p.t) $("msgIn").value = cleanText(p.t);
+    if (Number.isInteger(p.w)) { state.wpm = Math.max(5, Math.min(state.PRO ? 40 : 15, p.w)); syncSpeedUI(); }
+  } catch (e) {}
+}
+
+/* ================= i18n apply + wiring ================= */
+function applyLang() {
+  const L = state.lang;
+  document.documentElement.lang = L === "zh" ? "zh-Hant" : "en";
+  $("brandSub").textContent = T("sub");
+  $("hintLine").textContent = T("hint");
+  $("drawerTitle").textContent = T("drawerTitle");
+  $("sectSend").textContent = T("sectSend");
+  $("sectLearn").textContent = T("sectLearn");
+  $("sectPractice").textContent = T("sectPractice");
+  $("sectChart").textContent = T("sectChart");
+  $("sectHistory").textContent = T("sectHistory");
+  $("sectExport").textContent = T("sectExport");
+  $("playBtn").textContent = T("play");
+  $("stopBtn").textContent = T("stop");
+  $("playBtn2").textContent = T("play2");
+  $("copyMorseBtn").textContent = T("copyMorse");
+  $("wpmLab").textContent = T("wpmLab");
+  $("toneLab").textContent = T("toneLab");
+  $("volLab").textContent = T("volLab");
+  $("sendNote").textContent = T("sendNote");
+  $("kochNote").textContent = T("kochNote");
+  $("kochPlayBtn").textContent = T("kochPlay");
+  $("kochCheckBtn").textContent = T("kochCheck");
+  $("chartNote").textContent = T("chartNote");
+  $("pngBtn").textContent = T("pngBtn");
+  $("wavBtn").innerHTML = T("wavBtn") + '<span class="tag">PRO</span>';
+  $("shareBtn").textContent = T("shareBtn");
+  $("resetBtn").textContent = T("resetBtn");
+  $("drawerFoot").textContent = T("foot");
+  $("keyBtn").textContent = T("keyBtn");
+  $("keyHint").textContent = T("keyHint");
+  $("proBlurb").textContent = T("proBlurb");
+  $("langBtn").textContent = T("langBtn");
+  if (!state.playing) setLampState(T("idle"), false);
+  refreshPro();
+  buildChart();
+  updateQuizScore();
+  updateKochScore();
+}
+function applyTheme() {
+  document.documentElement.setAttribute("data-theme", state.theme);
+  store.set("morsemo_theme", state.theme);
+}
+function syncSpeedUI() {
+  $("wpmSlider").value = state.wpm;
+  $("wpmOut").textContent = state.wpm + " WPM";
+  $("wpmDisp").textContent = state.wpm;
+  $("toneSlider").value = state.tone;
+  $("toneOut").textContent = state.tone + " Hz";
+  $("toneDisp").textContent = state.tone + " Hz";
+  $("volSlider").value = state.vol;
+  $("volOut").textContent = state.vol + "%";
+}
+
+$("menuBtn").onclick = () => $("drawer").classList.add("show");
+$("drawerClose").onclick = () => $("drawer").classList.remove("show");
+$("langBtn").onclick = () => {
+  state.lang = state.lang === "en" ? "zh" : "en";
+  store.set("morsemo_lang", state.lang);
+  applyLang();
+};
+$("themeBtn").onclick = () => {
+  state.theme = state.theme === "white" ? "silver" : state.theme === "silver" ? "black" : "white";
+  applyTheme();
+};
+$("proBtn").onclick = () => { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); };
+$("proClose").onclick = () => $("proModal").classList.remove("show");
+$("validateKeyBtn").onclick = validateKey;
+$("proKeyIn").addEventListener("keydown", ev => { if (ev.key === "Enter") validateKey(); });
+document.querySelectorAll(".plan button").forEach(b => b.onclick = () => openCheckout(b.dataset.plan));
+
+$("playBtn").onclick = () => playText($("msgIn").value);
+$("playBtn2").onclick = () => playText($("msgIn").value);
+$("stopBtn").onclick = stopPlayback;
+$("copyMorseBtn").onclick = () => {
+  const m = morseOf($("msgIn").value);
+  const done = () => toast(T("copied"));
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(m).then(done, done);
+  else toast(T("copied"));
+};
+$("wpmSlider").addEventListener("input", e => {
+  const v = parseInt(e.target.value, 10);
+  if (v > FREE_WPM && !state.PRO) {
+    state.wpm = FREE_WPM; syncSpeedUI();
+    toast(T("proWpm")); needPro();
+    return;
+  }
+  state.wpm = v; syncSpeedUI(); persist();
+});
+$("toneSlider").addEventListener("input", e => { state.tone = parseInt(e.target.value, 10); syncSpeedUI(); persist(); });
+$("volSlider").addEventListener("input", e => {
+  state.vol = parseInt(e.target.value, 10); syncSpeedUI(); persist();
+  if (masterGain) masterGain.gain.value = state.vol / 100;
+});
+
+const keyBtn = $("keyBtn");
+keyBtn.addEventListener("pointerdown", e => { e.preventDefault(); keyBtn.setPointerCapture(e.pointerId); keyDown(); });
+keyBtn.addEventListener("pointerup", e => { e.preventDefault(); keyUp(); });
+keyBtn.addEventListener("pointercancel", () => keyUp());
+keyBtn.addEventListener("keydown", e => {
+  if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); if (!e.repeat) keyDown(); }
+});
+keyBtn.addEventListener("keyup", e => {
+  if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); keyUp(); }
+});
+
+$("lessonSel").addEventListener("change", e => { state.koch.lesson = parseInt(e.target.value, 10); updateKochScore(); });
+$("kochPlayBtn").onclick = playKoch;
+$("kochCheckBtn").onclick = checkKoch;
+$("kochAnswer").addEventListener("keydown", e => { if (e.key === "Enter") checkKoch(); });
+document.querySelectorAll("#practiceModes .chip").forEach(ch => {
+  ch.onclick = () => {
+    const m = ch.dataset.mode;
+    if (m !== "letters" && !state.PRO) { needPro(); return; }
+    state.practiceMode = m;
+    document.querySelectorAll("#practiceModes .chip").forEach(c => c.classList.toggle("on", c === ch));
+  };
+});
+$("quizPlayBtn").onclick = playQuiz;
+$("quizCheckBtn").onclick = checkQuiz;
+$("quizAnswer").addEventListener("keydown", e => { if (e.key === "Enter") checkQuiz(); });
+$("pngBtn").onclick = exportPNG;
+$("wavBtn").onclick = exportWAV;
+$("shareBtn").onclick = shareLink;
+$("resetBtn").onclick = () => {
+  stopPlayback();
+  ["morsemo-v1", "morsemo_history", "morsemo_koch_best", "morsemo_quiz_best"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  state.wpm = 12; state.tone = 600; state.vol = 70;
+  state.quiz.score = 0; state.quiz.streak = 0; state.quiz.best = 0; state.quiz.current = "";
+  state.koch.lesson = 0; state.koch.current = ""; state.koch.best = {};
+  $("msgIn").value = "HELLO WORLD";
+  setDecoded(""); morseShown = ""; renderReadout();
+  syncSpeedUI(); buildLessonOptions(); updateQuizScore(); renderHistory();
+  toast(T("resetDone"));
+};
+
+/* ================= init ================= */
+applyTheme();
+syncSpeedUI();
+applyLang();
+loadHash();
+window.addEventListener("hashchange", loadHash); /* shared links opened while the station is already running */
+buildLessonOptions();
+renderHistory();
+requestAnimationFrame(drawTape);
+revalidatePro();
+
+/* Test hooks (e2e only). */
+window.__morsemo = {
+  state, MORSE, KOCH_LESSONS, encodeEvents, morseOf, decodeSeq, unitMs, cleanText,
+  playText, stopPlayback, keyDown, keyUp, keyClassify, wavDataURL, posterDataURL,
+  lampOn: () => $("lamp").classList.contains("on"),
+  decoded: () => decoded,
+  morseLine: () => morseShown,
+  audioState: () => (actx ? actx.state : "none"),
+  history: () => getHistory(),
+  kochSet, kochUnlocked, pickPractice
+};
+</script>
+</body>
+</html>
