@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="silver">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ring Mo — Pocket Ringtone Studio</title>
+<meta name="description" content="Ring Mo is a pocket ringtone studio: drop in your own song, trim the best 30 seconds on the waveform, preview the loop, and export a ringtone for iPhone or Android. Single HTML file, local-first, zero dependencies — your song never leaves the browser.">
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1b1b1d; --muted:#6d6a63; --line:#c9cccf; --panel:#f4f5f6; --panel2:#eceeef;
+  --accent:#d94f30; --accent2:#b23a20; --wave-out:#a8a49b; --dim:rgba(20,18,16,.16);
+  --good:#2e7d4f; --bad:#b3362b;
+  --radius:14px; --topbar:58px;
+}
+html[data-theme="white"]{ --ink:#141414; --muted:#6f6c66; --line:#dcdcdc; --panel:#fbfbfb; --panel2:#f1f1f1; --wave-out:#b5b1a9; }
+html[data-theme="silver"]{ --ink:#1b1b1d; --muted:#6d6a63; --line:#c9cccf; --panel:#f4f5f6; --panel2:#eceeef; }
+html[data-theme="black"]{ --ink:#ececee; --muted:#9a978f; --line:#33363a; --panel:#1d1d20; --panel2:#26262a; --accent:#ff7a59; --accent2:#ff9a82; --wave-out:#5c5a55; --dim:rgba(255,255,255,.07); }
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; height:100%; }
+body{
+  font-family:"Noto Sans TC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background:#EAEDEF; color:var(--ink);
+}
+html[data-theme="white"] body{ background:#ffffff; }
+html[data-theme="silver"] body{ background:#EAEDEF; }
+html[data-theme="black"] body{ background:#131315; }
+.dela{ font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-weight:400; }
+.mono{ font-family:"IBM Plex Mono", ui-monospace, monospace; }
+button{ font-family:inherit; cursor:pointer; }
+input,textarea,select{ font-family:inherit; }
+
+/* ---------- top bar ---------- */
+.topbar{
+  height:var(--topbar); display:flex; align-items:center; gap:10px; padding:0 14px;
+  border-bottom:1px solid var(--line); background:var(--panel); position:relative; z-index:30;
+}
+.iconbtn{
+  width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:transparent;
+  color:#8a867e; font-size:18px; line-height:1; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
+}
+.iconbtn:hover{ background:var(--panel2); }
+.brand{ display:flex; flex-direction:column; line-height:1.05; min-width:0; }
+.brand b{ font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-size:19px; letter-spacing:.5px; white-space:nowrap; }
+.brand span{ font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.spacer{ flex:1; }
+.pillbtn{
+  border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:999px;
+  height:34px; padding:0 13px; font-size:13px; font-weight:700; white-space:nowrap; flex:0 0 auto;
+}
+.pillbtn.on{ background:var(--ink); color:var(--panel); border-color:var(--ink); }
+.coffee{ text-decoration:none; font-size:20px; line-height:1; color:#8a867e; padding:6px; }
+
+/* ---------- stage ---------- */
+.stage{
+  height:calc(100dvh - var(--topbar)); display:flex; flex-direction:column; align-items:center;
+  padding:14px 16px 16px; gap:12px; overflow-y:auto;
+}
+.hintline{ font-size:13px; color:var(--muted); text-align:center; }
+.workwrap{ width:min(920px, 100%); display:flex; flex-direction:column; gap:12px; }
+.dropzone{
+  border:2px dashed var(--line); border-radius:18px; background:var(--panel);
+  padding:18px 16px; text-align:center; transition:border-color .15s, background .15s;
+}
+.dropzone.over{ border-color:var(--accent); background:var(--panel2); }
+.dropzone .dtitle{ font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-size:19px; letter-spacing:.04em; }
+.dropzone .dsub{ font-size:12px; color:var(--muted); margin-top:4px; }
+.dropbtns{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+.fileinfo{
+  display:flex; gap:10px; align-items:baseline; justify-content:center; flex-wrap:wrap;
+  font-size:13px; color:var(--muted); min-height:20px; text-align:center;
+}
+.fileinfo b{ color:var(--ink); font-size:14px; word-break:break-all; }
+.wavewrap{
+  border:1px solid var(--line); border-radius:18px; background:var(--panel);
+  padding:10px 10px 6px;
+}
+#wave{ width:100%; height:196px; display:block; touch-action:none; cursor:ew-resize; border-radius:10px; }
+.readouts{
+  display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  padding:8px 4px 4px;
+}
+.ro{ display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+.ro b{ display:block; font-family:"IBM Plex Mono",monospace; font-size:16px; color:var(--ink); font-weight:600; }
+.ro .len b{ color:var(--accent2); }
+.chips{ display:flex; gap:6px; flex-wrap:wrap; }
+.chip{
+  border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:999px;
+  padding:7px 12px; font-size:13px;
+}
+.chip.on{ background:var(--ink); color:var(--panel); border-color:var(--ink); }
+.chip.locked{ opacity:.55; }
+.tag{
+  display:inline-block; font-size:9px; font-weight:700; letter-spacing:.08em; color:#fff; background:var(--accent);
+  border-radius:4px; padding:1px 4px; margin-left:4px; vertical-align:2px;
+}
+.transport{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center; }
+.btn{
+  border:1px solid var(--ink); background:var(--ink); color:var(--panel); border-radius:999px;
+  padding:10px 20px; font-size:14px; font-weight:700;
+}
+.btn.ghost{ background:transparent; color:var(--ink); border-color:var(--line); }
+.btn.accent{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn.small{ padding:7px 13px; font-size:13px; }
+.btn.block{ width:100%; }
+.btn:disabled{ opacity:.45; cursor:default; }
+.btn.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.posdisp{ font-family:"IBM Plex Mono",monospace; font-size:13px; color:var(--muted); min-width:96px; text-align:center; }
+.exportrow{ display:flex; gap:8px; flex-wrap:wrap; }
+.exportrow .btn{ flex:1; white-space:nowrap; padding:13px 16px; font-size:15px; }
+.progline{ font-size:12px; color:var(--muted); text-align:center; min-height:16px; }
+.footline{ font-size:12px; color:var(--muted); text-align:center; line-height:1.6; margin-top:auto; padding-top:6px; }
+
+/* ---------- drawer ---------- */
+.drawer{
+  position:fixed; top:0; right:0; height:100dvh; width:min(390px, 100vw); z-index:50;
+  background:var(--panel); border-left:1px solid var(--line);
+  transform:translateX(102%); transition:transform .28s ease; display:flex; flex-direction:column;
+  box-shadow:-12px 0 32px rgba(0,0,0,.18);
+}
+.drawer.show{ transform:translateX(0); }
+.drawerhead{ display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); }
+.drawerhead b{ font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-size:17px; }
+.drawerbody{ overflow-y:auto; padding:14px 16px 20px; display:flex; flex-direction:column; gap:18px; }
+.sect h3{ margin:0 0 8px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.sect p.note{ margin:6px 0 0; font-size:12px; color:var(--muted); line-height:1.55; }
+label.rowlab{ display:flex; justify-content:space-between; align-items:baseline; font-size:13px; margin:10px 0 4px; }
+label.rowlab output{ font-weight:700; font-family:"IBM Plex Mono",monospace; }
+input[type="range"]{ width:100%; accent-color:var(--accent); }
+.btnrow{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.btnrow .btn{ flex:1; white-space:nowrap; }
+.nudgerow{ display:flex; align-items:center; gap:6px; margin-top:8px; }
+.nudgerow .nlab{ width:52px; font-size:13px; color:var(--muted); flex:0 0 auto; }
+.nudgerow .btn{ flex:1; }
+.limitline{ font-size:12px; color:var(--muted); margin-top:8px; }
+.guide h4{ margin:14px 0 6px; font-size:14px; }
+.guide h4:first-child{ margin-top:2px; }
+.guide ol{ margin:0; padding-left:20px; font-size:13px; line-height:1.65; color:var(--ink); }
+.guide ol li{ margin:3px 0; }
+.foot{ font-size:12px; color:var(--muted); line-height:1.6; border-top:1px solid var(--line); padding-top:12px; }
+
+/* ---------- modal / toast ---------- */
+.modal{
+  position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.45); display:none;
+  align-items:center; justify-content:center; padding:18px;
+}
+.modal.show{ display:flex; }
+.sheet{
+  background:var(--panel); color:var(--ink); border-radius:18px; padding:22px; width:min(430px, 100%);
+  border:1px solid var(--line); max-height:88dvh; overflow-y:auto;
+}
+.sheet h2{ margin:0 0 6px; font-size:22px; }
+.sheet p{ font-size:14px; line-height:1.6; color:var(--muted); }
+.passrow{ display:flex; gap:8px; margin-top:12px; }
+.passrow input{ flex:1; min-width:0; border:1px solid var(--line); border-radius:10px; background:var(--panel2); color:var(--ink); padding:10px 12px; font-size:14px; }
+.msg{ font-size:13px; margin-top:10px; min-height:18px; }
+.msg.ok{ color:var(--good); } .msg.err{ color:var(--bad); }
+.plans{ display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+.plan{
+  display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px; padding:10px 12px;
+}
+.plan b{ font-size:14px; } .plan span{ flex:1; font-size:13px; color:var(--muted); }
+.rowbtns{ display:flex; justify-content:flex-end; margin-top:14px; }
+#toast{
+  position:fixed; left:50%; bottom:26px; transform:translate(-50%, 20px); z-index:90;
+  background:var(--ink); color:var(--panel); border-radius:999px; padding:10px 18px; font-size:13px;
+  opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:92vw; text-align:center;
+}
+#toast.show{ opacity:1; transform:translate(-50%, 0); }
+@media (max-width: 560px){
+  .brand b{ font-size:16px; }
+  .stage{ padding:10px 12px 14px; gap:10px; }
+  #wave{ height:158px; }
+  .dropzone{ padding:14px 12px; }
+  .dropzone .dtitle{ font-size:16px; }
+  .exportrow .btn{ font-size:14px; padding:12px 10px; }
+  .ro{ gap:10px; }
+  .ro b{ font-size:14px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button class="iconbtn" id="menuBtn" aria-label="Open studio">☰</button>
+  <div class="brand"><b>Ring Mo</b><span id="brandSub">Pocket ringtone studio</span></div>
+  <div class="spacer"></div>
+  <button class="pillbtn" id="langBtn">繁中</button>
+  <button class="iconbtn" id="themeBtn" aria-label="Change theme">◐</button>
+  <button class="pillbtn" id="proBtn">Pro</button>
+  <a class="coffee" href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener" aria-label="Buy me a coffee">☕</a>
+</header>
+
+<main class="stage" id="stage">
+  <div class="hintline" id="hintLine">Drop in your song, trim the best 30 seconds, export a ringtone.</div>
+  <div class="workwrap">
+    <div class="dropzone" id="dropZone">
+      <div class="dtitle" id="dropTitle">Drop your song here</div>
+      <div class="dsub" id="dropSub">MP3 · M4A · WAV · OGG — decoded on your device, never uploaded</div>
+      <div class="dropbtns">
+        <button class="btn" id="chooseBtn">Choose file</button>
+        <button class="btn ghost" id="demoBtn">Try the demo melody</button>
+      </div>
+      <input type="file" id="fileInput" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden>
+    </div>
+    <div class="fileinfo"><b id="fileName">No song loaded yet</b><span id="fileDur" class="mono"></span></div>
+    <div class="wavewrap">
+      <canvas id="wave" aria-label="Waveform — drag the handles to trim"></canvas>
+      <div class="readouts">
+        <div class="ro">
+          <div><span id="roStartLab">Start</span><b id="roStart">0:00.0</b></div>
+          <div><span id="roEndLab">End</span><b id="roEnd">0:00.0</b></div>
+          <div class="len"><span id="roLenLab">Length</span><b id="roLen">0.0s</b></div>
+        </div>
+        <div class="chips" id="modeChips">
+          <button class="chip on" id="chipIphone" data-mode="iphone">iPhone · 30s</button>
+          <button class="chip" id="chipAndroid" data-mode="android">Android · 60s<span class="tag">PRO</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="transport">
+      <button class="btn accent" id="playBtn">▶ Preview</button>
+      <button class="btn ghost on" id="loopBtn">Loop</button>
+      <span class="posdisp" id="posDisp">0:00.0 / 0:00.0</span>
+    </div>
+    <div class="exportrow">
+      <button class="btn" id="wavBtn">Export WAV</button>
+      <button class="btn ghost" id="m4rBtn">Export .m4r for iPhone<span class="tag">PRO</span></button>
+    </div>
+    <div class="progline" id="progLine"></div>
+  </div>
+  <div class="footline" id="footLine">Your song never leaves this browser — decoding, trimming and exporting all happen on your device. Nothing is uploaded.</div>
+</main>
+
+<aside class="drawer" id="drawer" aria-label="Ring studio">
+  <div class="drawerhead">
+    <b id="drawerTitle">Ring studio</b>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="drawerClose" aria-label="Close">✕</button>
+  </div>
+  <div class="drawerbody">
+    <section class="sect">
+      <h3 id="sectTune">Fine tune</h3>
+      <div class="nudgerow">
+        <span class="nlab" id="nudgeStartLab">Start</span>
+        <button class="btn ghost small" id="nudgeStartMinus">−0.1s</button>
+        <button class="btn ghost small" id="nudgeStartPlus">+0.1s</button>
+      </div>
+      <div class="nudgerow">
+        <span class="nlab" id="nudgeEndLab">End</span>
+        <button class="btn ghost small" id="nudgeEndMinus">−0.1s</button>
+        <button class="btn ghost small" id="nudgeEndPlus">+0.1s</button>
+      </div>
+      <label class="rowlab"><span id="fadeInLab">Fade in</span><output id="fadeInOut">0.0s</output></label>
+      <input type="range" id="fadeInSlider" min="0" max="3" step="0.1" value="0">
+      <label class="rowlab"><span id="fadeOutLab">Fade out</span><output id="fadeOutOut">0.0s</output></label>
+      <input type="range" id="fadeOutSlider" min="0" max="3" step="0.1" value="0">
+      <div class="btnrow">
+        <button class="btn ghost" id="normBtn">Normalize volume</button>
+      </div>
+      <div class="limitline" id="tuneLine">Free: trim, loop preview, WAV export · Pro: fades, normalize, .m4r, Android 60s, fine nudge</div>
+      <p class="note" id="tuneNote">Fades and normalize apply to the exported file and to the preview, so what you hear is what rings.</p>
+    </section>
+
+    <section class="sect guide" id="guideSect">
+      <h3 id="sectGuide">Install your ringtone</h3>
+      <div id="guideBody"></div>
+      <p class="note" id="guideNote">iPhone ringtones must be 30 seconds or shorter. Android accepts longer files; Ring Mo caps Android selections at 60 seconds.</p>
+    </section>
+
+    <section class="sect">
+      <button class="btn ghost block" id="resetBtn">Reset everything</button>
+    </section>
+
+    <div class="foot" id="drawerFoot">Ring Mo works on your own audio files — a song you bought, recorded, or made. Streaming-service downloads are copy-protected and cannot be trimmed here. Everything runs locally; no account, no upload.</div>
+  </div>
+</aside>
+
+<div class="modal" id="proModal"><div class="sheet">
+  <h2 class="dela">OpenX Pro</h2>
+  <p id="proBlurb">Pro unlocks fade in/out, volume normalize, direct .m4r export for iPhone, Android mode up to 60 seconds, and ±0.1s fine nudge.</p>
+  <div class="passrow"><input type="text" id="proKeyIn" placeholder="Paste your license key" autocomplete="off"><button class="btn small" id="validateKeyBtn">Validate</button></div>
+  <div class="msg" id="proMsg"></div>
+  <div class="plans">
+    <div class="plan"><b>Monthly</b><span>US$9.99 / mo</span><button class="btn small" data-plan="monthly">Buy</button></div>
+    <div class="plan"><b>Yearly</b><span>US$88 / yr</span><button class="btn small" data-plan="yearly">Buy</button></div>
+    <div class="plan"><b>Lifetime</b><span>US$166 once</span><button class="btn small" data-plan="lifetime">Buy</button></div>
+  </div>
+  <div class="rowbtns"><button class="btn ghost" id="proClose">Close</button></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+/* ================= config ================= */
+const $ = id => document.getElementById(id);
+const CONFIG = {
+  validateUrl: "https://openx-mo.vercel.app/api/pro/validate",
+  paddleToken: "PADDLE_CLIENT_TOKEN_HERE", /* live_… — Paddle Dashboard → Developer Tools → Authentication → Client-side token */
+  prices: { monthly: "pri_01m7kvp83vcm8er25hqqzey728", yearly: "pri_01m7kvmzv61za2am9qq5qnfp1e", lifetime: "pri_01m7kvkyw12hxegjqpkbawgcbf" }
+};
+if (window.Paddle && CONFIG.paddleToken.indexOf("TOKEN_HERE") === -1) {
+  try { Paddle.Environment.set("production"); Paddle.Initialize({ token: CONFIG.paddleToken }); } catch (e) {}
+}
+
+/* ================= i18n ================= */
+const I18N = {
+en: {
+  sub: "Pocket ringtone studio",
+  hint: "Drop in your song, trim the best 30 seconds, export a ringtone.",
+  drawerTitle: "Ring studio",
+  dropTitle: "Drop your song here",
+  dropSub: "MP3 · M4A · WAV · OGG — decoded on your device, never uploaded",
+  choose: "Choose file", demo: "Try the demo melody",
+  demoName: "Demo melody (music box)",
+  noFile: "No song loaded yet",
+  roStart: "Start", roEnd: "End", roLen: "Length",
+  play: "▶ Preview", pause: "❚❚ Pause", loop: "Loop",
+  exportWav: "Export WAV", exportM4r: "Export .m4r for iPhone",
+  sectTune: "Fine tune", sectGuide: "Install your ringtone",
+  nudgeStart: "Start", nudgeEnd: "End",
+  fadeIn: "Fade in", fadeOut: "Fade out", normalize: "Normalize volume",
+  tuneLineFree: "Free: trim, loop preview, WAV export · Pro: fades, normalize, .m4r, Android 60s, fine nudge",
+  tuneLinePro: "Pro · fades, normalize, .m4r, Android 60s, fine nudge",
+  tuneNote: "Fades and normalize apply to the exported file and to the preview, so what you hear is what rings.",
+  guideNote: "iPhone ringtones must be 30 seconds or shorter. Android accepts longer files; Ring Mo caps Android selections at 60 seconds.",
+  guide: [
+    ["iPhone — via GarageBand (free)", [
+      "Export the WAV here and save it to the Files app.",
+      "Open GarageBand → + → pick any instrument → track view → loop icon (top right) → Files → drag your WAV onto a track.",
+      "Back to My Songs, long-press the song → Share → Ringtone → Export.",
+      "Tap “Use sound as…” → Standard Ringtone. Done."
+    ]],
+    ["iPhone — via Finder on a Mac (.m4r)", [
+      "Export the .m4r here (Pro) and keep it on your Mac.",
+      "Connect your iPhone, open Finder, and select your iPhone in the sidebar.",
+      "Drag the .m4r file onto the Finder window — it syncs across as a ringtone.",
+      "On the iPhone: Settings → Sounds & Haptics → Ringtone, and pick it."
+    ]],
+    ["Android", [
+      "Export the WAV here and copy it to your phone's Ringtones folder (USB, or share it to yourself).",
+      "Settings → Sound & vibration → Phone ringtone.",
+      "Pick your file from the list (tap + / Add if it is not shown)."
+    ]]
+  ],
+  resetBtn: "Reset everything",
+  foot: "Ring Mo works on your own audio files — a song you bought, recorded, or made. Streaming-service downloads are copy-protected and cannot be trimmed here. Everything runs locally; no account, no upload.",
+  footLine: "Your song never leaves this browser — decoding, trimming and exporting all happen on your device. Nothing is uploaded.",
+  proBlurb: "Pro unlocks fade in/out, volume normalize, direct .m4r export for iPhone, Android mode up to 60 seconds, and ±0.1s fine nudge.",
+  key_ok: "Pro unlocked — welcome aboard.", key_bad: "That key did not validate. Check it and try again.",
+  key_net: "Could not reach the license server. Check your connection and try again.",
+  key_saved: "Checking your key…", checkoutSoon: "Checkout opens soon — Pro keys are coming to Ring Mo.",
+  proActive: "Pro is active on this device.", needPro: "That is a Pro feature — unlock OpenX Pro to use it.",
+  loaded: n => `Loaded ${n}`,
+  decodeFail: "Could not decode that file — try an MP3, M4A, WAV or OGG.",
+  loadFirst: "Load a song first — or try the demo melody.",
+  wavSaved: "WAV ringtone saved", wavFail: "WAV export failed — try again.",
+  m4rSaved: ".m4r ringtone saved — drag it onto Finder, or follow the guide in the drawer.",
+  m4rFail: ".m4r export failed — try again.",
+  m4rUnsupported: "This browser cannot record AAC (.m4r). Export the WAV instead and use the free GarageBand route in the install guide.",
+  recording: (a, b) => `Recording .m4r… ${a}s / ${b}s (plays in real time)`,
+  resetDone: "Reset to a fresh studio",
+  langBtn: "繁中"
+},
+zh: {
+  sub: "口袋鈴聲工作室",
+  hint: "放首歌入嚟，剪出最好聽嗰 30 秒，匯出做鈴聲。",
+  drawerTitle: "鈴聲工作室",
+  dropTitle: "將首歌拖入嚟",
+  dropSub: "MP3 · M4A · WAV · OGG —— 喺你部裝置解碼，唔會上載",
+  choose: "揀檔案", demo: "試下示範旋律",
+  demoName: "示範旋律（音樂盒）",
+  noFile: "仲未載入歌曲",
+  roStart: "開始", roEnd: "結束", roLen: "長度",
+  play: "▶ 試聽", pause: "❚❚ 暫停", loop: "循環",
+  exportWav: "匯出 WAV", exportM4r: "匯出 iPhone .m4r",
+  sectTune: "微調", sectGuide: "安裝鈴聲",
+  nudgeStart: "開始", nudgeEnd: "結束",
+  fadeIn: "淡入", fadeOut: "淡出", normalize: "音量正規化",
+  tuneLineFree: "免費：修剪、循環試聽、WAV 匯出 · Pro：淡入淡出、正規化、.m4r、Android 60 秒、微調",
+  tuneLinePro: "Pro · 淡入淡出、正規化、.m4r、Android 60 秒、微調",
+  tuneNote: "淡入淡出同正規化會套用到匯出檔案同試聽，聽到咩樣，響起就係咩樣。",
+  guideNote: "iPhone 鈴聲最長 30 秒。Android 接受長啲嘅檔案；Ring Mo 將 Android 選段上限設為 60 秒。",
+  guide: [
+    ["iPhone —— 經 GarageBand（免費）", [
+      "喺呢度匯出 WAV，儲存去「檔案」App。",
+      "開 GarageBand → + → 隨便揀個樂器 → 音軌畫面 → 右上角迴圈圖示 →「檔案」→ 將 WAV 拖入音軌。",
+      "返去「我的歌曲」，長按首歌 →「分享」→「鈴聲」→「匯出」。",
+      "撳「將聲音用作…」→「標準鈴聲」，搞掂。"
+    ]],
+    ["iPhone —— 經 Mac Finder（.m4r）", [
+      "喺呢度匯出 .m4r（Pro），留喺部 Mac 度。",
+      "駁住 iPhone，開 Finder，喺側邊欄揀你部 iPhone。",
+      "將 .m4r 檔案拖入 Finder 視窗，佢會同步過去做鈴聲。",
+      "喺 iPhone：設定 → 聲音與觸感 → 鈴聲，揀返佢。"
+    ]],
+    ["Android", [
+      "喺呢度匯出 WAV，抄去手機嘅 Ringtones 資料夾（USB，或者傳畀自己）。",
+      "設定 → 音效與振動 → 電話鈴聲。",
+      "喺清單揀你個檔案（唔見就撳 +／新增）。"
+    ]]
+  ],
+  resetBtn: "全部重設",
+  foot: "Ring Mo 用嘅係你自己嘅音訊檔案——你買嘅、錄嘅或者整嘅歌。串流服務下載嘅歌有版權保護，喺呢度剪唔到。全部喺本地運行；唔使帳號，唔會上載。",
+  footLine: "你首歌唔會離開呢個瀏覽器——解碼、修剪、匯出全部喺你部裝置完成，唔會上載任何嘢。",
+  proBlurb: "Pro 解鎖淡入淡出、音量正規化、直接匯出 iPhone .m4r、Android 模式去到 60 秒，同 ±0.1 秒微調。",
+  key_ok: "Pro 已解鎖，歡迎加入。", key_bad: "呢條 key 驗證唔到，再檢查一次。",
+  key_net: "連唔到授權伺服器，檢查網絡再試一次。",
+  key_saved: "驗證緊你嘅 key…", checkoutSoon: "結帳功能即將開通 —— Pro key 好快嚟到 Ring Mo。",
+  proActive: "呢部裝置已啟用 Pro。", needPro: "呢個係 Pro 功能 —— 解鎖 OpenX Pro 先用得。",
+  loaded: n => `已載入 ${n}`,
+  decodeFail: "解碼唔到呢個檔案 —— 試下 MP3、M4A、WAV 或者 OGG。",
+  loadFirst: "先載入一首歌 —— 或者試下示範旋律。",
+  wavSaved: "WAV 鈴聲已儲存", wavFail: "WAV 匯出失敗 —— 再試一次。",
+  m4rSaved: ".m4r 鈴聲已儲存 —— 拖入 Finder，或者跟抽屜入面嘅指引。",
+  m4rFail: ".m4r 匯出失敗 —— 再試一次。",
+  m4rUnsupported: "呢個瀏覽器錄唔到 AAC（.m4r）。改為匯出 WAV，再用安裝指引入面免費嘅 GarageBand 方法。",
+  recording: (a, b) => `錄緊 .m4r… ${a}s / ${b}s（即時播放錄製）`,
+  resetDone: "已重設返新工作室",
+  langBtn: "EN"
+}};
+const T = k => I18N[state.lang][k];
+
+/* ================= state ================= */
+const IPHONE_MAX = 30, ANDROID_MAX = 60, MIN_SEL = 0.5;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const saved = store.get("ringmo-v1", {});
+const state = {
+  lang: store.get("ringmo_lang", "en") === "zh" ? "zh" : "en",
+  theme: ["white", "silver", "black"].includes(store.get("ringmo_theme", "silver")) ? store.get("ringmo_theme", "silver") : "silver",
+  mode: saved.mode === "android" ? "android" : "iphone",
+  loop: saved.loop !== false,
+  fadeIn: typeof saved.fadeIn === "number" ? Math.max(0, Math.min(3, saved.fadeIn)) : 0,
+  fadeOut: typeof saved.fadeOut === "number" ? Math.max(0, Math.min(3, saved.fadeOut)) : 0,
+  normalize: !!saved.normalize,
+  PRO: false,
+  buffer: null, fileName: "", duration: 0,
+  selStart: 0, selEnd: 0,
+  playing: false, pausePos: null
+};
+function maxSel() { return state.mode === "android" ? ANDROID_MAX : IPHONE_MAX; }
+function selDur() { return Math.max(0, state.selEnd - state.selStart); }
+function persist() {
+  store.set("ringmo-v1", { mode: state.mode, loop: state.loop, fadeIn: state.fadeIn, fadeOut: state.fadeOut, normalize: state.normalize });
+}
+
+/* ================= toast ================= */
+let toastTimer = null;
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* ================= Pro ================= */
+function storedPro() { const s = store.get("ringmo_pro", null); return s && s.key ? s : null; }
+function savePro(k) { store.set("ringmo_pro", { key: k, at: Date.now() }); }
+function clearPro() { try { localStorage.removeItem("ringmo_pro"); } catch (e) {} }
+function refreshPro() {
+  $("proBtn").textContent = state.PRO ? "Pro ✓" : "Pro";
+  $("proBtn").classList.toggle("on", state.PRO);
+  const pm = $("proMsg"); if (state.PRO) pm.textContent = T("proActive");
+  $("tuneLine").textContent = state.PRO ? T("tuneLinePro") : T("tuneLineFree");
+  $("chipAndroid").classList.toggle("locked", !state.PRO);
+  if (!state.PRO) {
+    /* Pro-only settings fall back to free values until a key revalidates. */
+    if (state.mode === "android") { state.mode = "iphone"; clampSelection(); }
+    state.fadeIn = 0; state.fadeOut = 0; state.normalize = false;
+  }
+  syncModeUI(); syncTuneUI(); updateReadouts(); drawWave();
+}
+async function validateKey() {
+  const inp = $("proKeyIn"), msg = $("proMsg"), key = inp.value.trim();
+  if (!key) { msg.textContent = T("key_bad"); msg.className = "msg err"; return; }
+  msg.textContent = T("key_saved"); msg.className = "msg";
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (data && data.valid === true) {
+      savePro(key); state.PRO = true; refreshPro();
+      msg.textContent = T("key_ok"); msg.className = "msg ok";
+      setTimeout(() => $("proModal").classList.remove("show"), 900);
+    } else { msg.textContent = T("key_bad"); msg.className = "msg err"; }
+  } catch (err) { msg.textContent = T("key_net"); msg.className = "msg err"; }
+}
+async function revalidatePro() {
+  const s = storedPro(); if (!s || !s.key) { refreshPro(); return; }
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: s.key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (!(data && data.valid === true)) { clearPro(); state.PRO = false; }
+    else state.PRO = true;
+  } catch (err) { state.PRO = true; /* offline grace: keep Pro until a check succeeds */ }
+  refreshPro();
+}
+function needPro() { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); }
+function openCheckout(plan) {
+  const priceId = CONFIG.prices[plan]; if (!priceId) return;
+  if (!window.Paddle || CONFIG.paddleToken.indexOf("TOKEN_HERE") !== -1) {
+    const m = $("proMsg"); if (m) { m.textContent = T("checkoutSoon"); m.className = "msg err"; } return;
+  }
+  Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
+}
+
+/* ================= audio ================= */
+let actx = null, previewGain = null;
+function audio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    actx = new AC();
+    previewGain = actx.createGain(); previewGain.gain.value = 1; previewGain.connect(actx.destination);
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function fmtTime(t) {
+  t = Math.max(0, t || 0);
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1);
+}
+
+/* Demo melody: a 16-second music-box loop (C–G–Am–F ×2 at 120 BPM),
+   rendered with oscillators so the studio works with no file at all. */
+async function makeDemoBuffer() {
+  const sr = 44100, dur = 16;
+  const off = new OfflineAudioContext(2, sr * dur, sr);
+  const master = off.createGain(); master.gain.value = 0.85; master.connect(off.destination);
+  const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  function note(midi, t, gain, decay, pan) {
+    const f = mf(midi);
+    const g = off.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    let out = g;
+    if (off.createStereoPanner) { const p = off.createStereoPanner(); p.pan.value = pan || 0; g.connect(p); out = p; }
+    out.connect(master);
+    [[1, 1], [2, 0.32], [3, 0.1]].forEach(([mult, amp]) => {
+      const o = off.createOscillator(); o.type = "sine"; o.frequency.value = f * mult;
+      const og = off.createGain(); og.gain.value = amp;
+      o.connect(og); og.connect(g);
+      o.start(t); o.stop(t + decay + 0.1);
+    });
+  }
+  const chords = [
+    { bass: 48, arp: [60, 64, 67, 72], mel: [76, 79] },  /* C  */
+    { bass: 43, arp: [55, 59, 62, 67], mel: [74, 71] },  /* G  */
+    { bass: 45, arp: [57, 60, 64, 69], mel: [72, 76] },  /* Am */
+    { bass: 41, arp: [53, 57, 60, 65], mel: [69, 72] }   /* F  */
+  ];
+  const pattern = [0, 1, 2, 3, 2, 1, 2, 3];
+  for (let bar = 0; bar < 8; bar++) {
+    const ch = chords[bar % 4], t0 = bar * 2;
+    note(ch.bass, t0, 0.30, 1.9, 0);
+    note(ch.bass, t0 + 1, 0.22, 1.6, 0);
+    pattern.forEach((idx, i) => note(ch.arp[idx], t0 + i * 0.25, 0.15, 1.1, i % 2 ? 0.25 : -0.25));
+    note(ch.mel[0], t0, 0.19, 1.7, 0);
+    note(ch.mel[1], t0 + 1, 0.19, 1.7, 0);
+  }
+  return off.startRendering();
+}
+
+/* ================= peaks + waveform ================= */
+const WAVE_PAD = 10; /* px inset so handles never clip at the edges */
+let peaks = null; /* {min:Float32Array, max:Float32Array, n} over the whole buffer */
+function computePeaks(buffer) {
+  const N = 2400;
+  const min = new Float32Array(N).fill(1), max = new Float32Array(N).fill(-1);
+  const chans = [];
+  for (let c = 0; c < buffer.numberOfChannels; c++) chans.push(buffer.getChannelData(c));
+  const len = buffer.length, per = len / N;
+  for (let i = 0; i < N; i++) {
+    const a = Math.floor(i * per), b = Math.max(a + 1, Math.floor((i + 1) * per));
+    let lo = 1, hi = -1;
+    for (let j = a; j < b; j++) {
+      for (let c = 0; c < chans.length; c++) {
+        const v = chans[c][j];
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+    }
+    min[i] = lo; max[i] = hi;
+  }
+  peaks = { min, max, n: N };
+}
+function waveSize() {
+  const c = $("wave"), r = c.getBoundingClientRect();
+  return { w: Math.max(50, r.width), h: Math.max(50, r.height) };
+}
+function sizeWaveCanvas() {
+  const c = $("wave"), { w, h } = waveSize();
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+}
+function drawWave() {
+  const c = $("wave"), x = c.getContext("2d");
+  const { w, h } = waveSize();
+  const dpr = c.width / w;
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = getComputedStyle(document.documentElement);
+  const ink = cs.getPropertyValue("--ink").trim() || "#1b1b1d";
+  const muted = cs.getPropertyValue("--muted").trim() || "#6d6a63";
+  const accent = cs.getPropertyValue("--accent").trim() || "#d94f30";
+  const waveOut = cs.getPropertyValue("--wave-out").trim() || "#a8a49b";
+  const dim = cs.getPropertyValue("--dim").trim() || "rgba(0,0,0,.16)";
+  const panel2 = cs.getPropertyValue("--panel2").trim() || "#eceeef";
+  x.clearRect(0, 0, w, h);
+  const rulerH = 20, midY = rulerH + (h - rulerH) / 2, amp = (h - rulerH) / 2 - 8;
+  const dur = state.duration;
+  /* centre line */
+  x.strokeStyle = panel2; x.lineWidth = 1;
+  x.beginPath(); x.moveTo(0, midY + .5); x.lineTo(w, midY + .5); x.stroke();
+  if (!state.buffer || !peaks || !dur) {
+    x.fillStyle = muted; x.font = "13px 'Noto Sans TC', sans-serif"; x.textAlign = "center";
+    x.fillText(T("noFile"), w / 2, midY + 4);
+    return;
+  }
+  const xAt = t => WAVE_PAD + (t / dur) * (w - 2 * WAVE_PAD);
+  const sx = xAt(state.selStart), ex = xAt(state.selEnd);
+  /* peaks */
+  const step = 2;
+  for (let px = WAVE_PAD; px < w - WAVE_PAD; px += step) {
+    const bi = Math.min(peaks.n - 1, Math.floor(((px - WAVE_PAD) / (w - 2 * WAVE_PAD)) * peaks.n));
+    const lo = peaks.min[bi], hi = peaks.max[bi];
+    const y1 = midY - hi * amp, y2 = midY - lo * amp;
+    x.fillStyle = (px >= sx && px <= ex) ? accent : waveOut;
+    x.fillRect(px, y1, step - 0.6, Math.max(1.4, y2 - y1));
+  }
+  /* dim outside the selection */
+  x.fillStyle = dim;
+  if (sx > 0) x.fillRect(0, rulerH, sx, h - rulerH);
+  if (ex < w) x.fillRect(ex, rulerH, w - ex, h - rulerH);
+  /* ruler */
+  const tick = dur <= 20 ? 2 : dur <= 60 ? 5 : dur <= 180 ? 15 : 30;
+  x.fillStyle = muted; x.font = "10px 'IBM Plex Mono', monospace"; x.textAlign = "center";
+  x.strokeStyle = muted;
+  for (let t = 0; t <= dur + 0.001; t += tick) {
+    const px = xAt(t);
+    x.beginPath(); x.moveTo(px, rulerH - 5); x.lineTo(px, rulerH); x.stroke();
+    if (px > 16 && px < w - 16) x.fillText(fmtTime(t), px, 11);
+  }
+  /* handles */
+  [sx, ex].forEach(hx => {
+    x.fillStyle = accent;
+    x.fillRect(hx - 1.5, rulerH, 3, h - rulerH);
+    const gw = 16, gh = 46, gy = midY - gh / 2;
+    x.beginPath();
+    if (x.roundRect) x.roundRect(hx - gw / 2, gy, gw, gh, 8); else x.rect(hx - gw / 2, gy, gw, gh);
+    x.fill();
+    x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 2;
+    [-3.5, 3.5].forEach(off => {
+      x.beginPath(); x.moveTo(hx + off, gy + 13); x.lineTo(hx + off, gy + gh - 13); x.stroke();
+    });
+  });
+  /* playhead */
+  const pos = currentPos();
+  if (pos !== null && pos >= state.selStart && pos <= state.selEnd) {
+    const px = xAt(pos);
+    x.strokeStyle = ink; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(px, rulerH); x.lineTo(px, h); x.stroke();
+    x.fillStyle = ink;
+    x.beginPath(); x.moveTo(px - 5, rulerH); x.lineTo(px + 5, rulerH); x.lineTo(px, rulerH + 8); x.closePath(); x.fill();
+  }
+}
+
+/* ================= selection ================= */
+function clampSelection() {
+  if (!state.buffer) { state.selStart = 0; state.selEnd = 0; return; }
+  const dur = state.duration, cap = maxSel();
+  state.selStart = Math.max(0, Math.min(state.selStart, Math.max(0, dur - MIN_SEL)));
+  state.selEnd = Math.max(state.selStart + MIN_SEL, Math.min(state.selEnd, dur));
+  if (selDur() > cap) state.selEnd = state.selStart + cap;
+  if (state.selEnd > dur) { state.selEnd = dur; state.selStart = Math.max(0, dur - cap); }
+}
+function setSelection(a, b) {
+  state.selStart = a; state.selEnd = b;
+  clampSelection(); updateReadouts(); drawWave();
+}
+function updateReadouts() {
+  $("roStart").textContent = fmtTime(state.selStart);
+  $("roEnd").textContent = fmtTime(state.selEnd);
+  $("roLen").textContent = selDur().toFixed(1) + "s";
+  $("posDisp").textContent = fmtTime(currentPos() === null ? state.selStart : currentPos()) + " / " + fmtTime(state.selEnd);
+}
+
+/* ================= loading ================= */
+function adoptBuffer(buffer, name) {
+  stopPreview();
+  state.buffer = buffer;
+  state.fileName = name;
+  state.duration = buffer.duration;
+  state.selStart = 0;
+  state.selEnd = Math.min(buffer.duration, maxSel());
+  state.pausePos = null;
+  computePeaks(buffer);
+  $("fileName").textContent = name;
+  $("fileDur").textContent = fmtTime(buffer.duration);
+  clampSelection(); updateReadouts(); drawWave();
+}
+async function loadFile(file) {
+  if (!file) return;
+  const ac = audio();
+  if (!ac) { toast(T("decodeFail")); return; }
+  try {
+    const raw = await file.arrayBuffer();
+    const buffer = await ac.decodeAudioData(raw);
+    adoptBuffer(buffer, file.name);
+    toast(T("loaded")(file.name));
+  } catch (e) { toast(T("decodeFail")); }
+}
+async function loadDemo() {
+  try {
+    const buffer = await makeDemoBuffer();
+    adoptBuffer(buffer, T("demoName"));
+    toast(T("loaded")(T("demoName")));
+  } catch (e) { toast(T("decodeFail")); }
+}
+
+/* ================= preview playback ================= */
+let srcNode = null, playStartedAt = 0, playOffset = 0, rafId = null;
+function normalizeGain() {
+  if (!state.buffer) return 1;
+  let peak = 0;
+  const sr = state.buffer.sampleRate;
+  const a = Math.floor(state.selStart * sr), b = Math.min(state.buffer.length, Math.ceil(state.selEnd * sr));
+  for (let c = 0; c < state.buffer.numberOfChannels; c++) {
+    const d = state.buffer.getChannelData(c);
+    for (let i = a; i < b; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; }
+  }
+  return peak > 0 ? Math.min(0.98 / peak, 4) : 1;
+}
+function previewGainAt(pos) {
+  let g = (state.PRO && state.normalize) ? normalizeGain() : 1;
+  if (state.PRO) {
+    const dur = selDur(), rel = pos - state.selStart;
+    const fi = Math.min(state.fadeIn, dur / 2), fo = Math.min(state.fadeOut, dur / 2);
+    if (fi > 0 && rel < fi) g *= Math.max(0, rel / fi);
+    if (fo > 0 && rel > dur - fo) g *= Math.max(0, (dur - rel) / fo);
+  }
+  return g;
+}
+function currentPos() {
+  if (!state.buffer) return null;
+  if (!state.playing || !actx) return state.pausePos;
+  let pos = playOffset + (actx.currentTime - playStartedAt);
+  const dur = selDur();
+  if (dur <= 0) return state.selStart;
+  if (state.loop) pos = state.selStart + (((pos - state.selStart) % dur) + dur) % dur;
+  return pos;
+}
+function startPreview(fromPos) {
+  const ac = audio();
+  if (!ac || !state.buffer) return;
+  stopSourceOnly();
+  const dur = selDur();
+  if (dur <= 0) return;
+  let offset = (typeof fromPos === "number" && fromPos >= state.selStart && fromPos < state.selEnd) ? fromPos : state.selStart;
+  srcNode = ac.createBufferSource();
+  srcNode.buffer = state.buffer;
+  srcNode.connect(previewGain);
+  if (state.loop) {
+    srcNode.loop = true;
+    srcNode.loopStart = state.selStart;
+    srcNode.loopEnd = state.selEnd;
+    srcNode.start(0, offset);
+  } else {
+    srcNode.start(0, offset, state.selEnd - offset);
+    srcNode.onended = () => {
+      if (state.playing && !state.loop) { state.playing = false; state.pausePos = null; syncPlayUI(); drawWave(); updateReadouts(); }
+    };
+  }
+  playStartedAt = ac.currentTime;
+  playOffset = offset;
+  state.playing = true;
+  state.pausePos = null;
+  syncPlayUI();
+  cancelAnimationFrame(rafId);
+  const tickFn = () => {
+    if (!state.playing) return;
+    const pos = currentPos();
+    if (previewGain && pos !== null) previewGain.gain.value = previewGainAt(pos);
+    drawWave(); updateReadouts();
+    rafId = requestAnimationFrame(tickFn);
+  };
+  rafId = requestAnimationFrame(tickFn);
+}
+function stopSourceOnly() {
+  if (srcNode) {
+    srcNode.onended = null;
+    try { srcNode.stop(); } catch (e) {}
+    try { srcNode.disconnect(); } catch (e) {}
+    srcNode = null;
+  }
+}
+function pausePreview() {
+  if (!state.playing) return;
+  state.pausePos = currentPos();
+  stopSourceOnly();
+  state.playing = false;
+  cancelAnimationFrame(rafId);
+  syncPlayUI(); drawWave(); updateReadouts();
+}
+function stopPreview() {
+  stopSourceOnly();
+  state.playing = false;
+  state.pausePos = null;
+  cancelAnimationFrame(rafId);
+  syncPlayUI();
+}
+function togglePlay() {
+  if (!state.buffer) { toast(T("loadFirst")); return; }
+  if (state.playing) pausePreview();
+  else startPreview(state.pausePos === null ? state.selStart : state.pausePos);
+}
+function syncPlayUI() {
+  $("playBtn").textContent = state.playing ? T("pause") : T("play");
+  $("loopBtn").classList.toggle("on", state.loop);
+}
+
+/* ================= waveform interaction ================= */
+let drag = null; /* {kind:'start'|'end'|'move', grabOffset, downX, downTime, moved} */
+function waveTimeAt(e) {
+  const r = $("wave").getBoundingClientRect();
+  const x = e.clientX - r.left;
+  const frac = (x - WAVE_PAD) / Math.max(1, r.width - 2 * WAVE_PAD);
+  return { x, w: r.width, t: state.duration ? Math.max(0, Math.min(state.duration, frac * state.duration)) : 0 };
+}
+function onWaveDown(e) {
+  if (!state.buffer) return;
+  e.preventDefault();
+  const c = $("wave");
+  try { c.setPointerCapture(e.pointerId); } catch (err) {}
+  const { x, w, t } = waveTimeAt(e);
+  const sx = WAVE_PAD + (state.selStart / state.duration) * (w - 2 * WAVE_PAD);
+  const ex = WAVE_PAD + (state.selEnd / state.duration) * (w - 2 * WAVE_PAD);
+  if (Math.abs(x - sx) <= 18) drag = { kind: "start", downX: x, moved: false };
+  else if (Math.abs(x - ex) <= 18) drag = { kind: "end", downX: x, moved: false };
+  else drag = { kind: "move", grabOffset: t - state.selStart, downX: x, downTime: t, moved: false };
+}
+function onWaveMove(e) {
+  if (!drag || !state.buffer) return;
+  const { x, t } = waveTimeAt(e);
+  if (Math.abs(x - drag.downX) > 4) drag.moved = true;
+  const cap = maxSel(), dur = state.duration, len = selDur();
+  if (drag.kind === "start") {
+    state.selStart = Math.max(Math.max(0, state.selEnd - cap), Math.min(t, state.selEnd - MIN_SEL));
+  } else if (drag.kind === "end") {
+    state.selEnd = Math.min(Math.min(dur, state.selStart + cap), Math.max(t, state.selStart + MIN_SEL));
+  } else if (drag.moved) {
+    const ns = Math.max(0, Math.min(t - drag.grabOffset, dur - len));
+    state.selStart = ns; state.selEnd = ns + len;
+  }
+  state.pausePos = null;
+  updateReadouts(); drawWave();
+}
+function onWaveUp(e) {
+  if (!drag) return;
+  const wasDrag = drag; drag = null;
+  if (!state.buffer) return;
+  if (wasDrag.kind === "move" && !wasDrag.moved) {
+    /* plain click: seek within the selection */
+    const t = Math.max(state.selStart, Math.min(wasDrag.downTime, state.selEnd - 0.01));
+    if (state.playing) startPreview(t);
+    else { state.pausePos = t; drawWave(); updateReadouts(); }
+    return;
+  }
+  if (state.playing) startPreview(state.selStart);
+}
+
+/* ================= export ================= */
+function downloadBlob(filename, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+async function renderSelection() {
+  const dur = selDur(), sr = state.buffer.sampleRate;
+  const ch = Math.min(2, state.buffer.numberOfChannels);
+  const off = new OfflineAudioContext(ch, Math.max(1, Math.ceil(dur * sr)), sr);
+  const src = off.createBufferSource(); src.buffer = state.buffer;
+  const g = off.createGain();
+  const base = (state.PRO && state.normalize) ? normalizeGain() : 1;
+  const fi = state.PRO ? Math.min(state.fadeIn, dur / 2) : 0;
+  const fo = state.PRO ? Math.min(state.fadeOut, dur / 2) : 0;
+  g.gain.setValueAtTime(fi > 0 ? 0 : base, 0);
+  if (fi > 0) g.gain.linearRampToValueAtTime(base, fi);
+  if (fo > 0) {
+    g.gain.setValueAtTime(base, Math.max(fi, dur - fo));
+    g.gain.linearRampToValueAtTime(0, dur);
+  }
+  src.connect(g); g.connect(off.destination);
+  src.start(0, state.selStart, dur);
+  return off.startRendering();
+}
+function encodeWAV(buffer) {
+  const ch = buffer.numberOfChannels, sr = buffer.sampleRate, n = buffer.length;
+  const bytes = 44 + n * ch * 2;
+  const buf = new ArrayBuffer(bytes);
+  const v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, "RIFF"); v.setUint32(4, bytes - 8, true); ws(8, "WAVE"); ws(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * ch * 2, true);
+  v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true);
+  ws(36, "data"); v.setUint32(40, n * ch * 2, true);
+  const chans = [];
+  for (let c = 0; c < ch; c++) chans.push(buffer.getChannelData(c));
+  let off = 44;
+  for (let i = 0; i < n; i++) {
+    for (let c = 0; c < ch; c++) {
+      const s = Math.max(-1, Math.min(1, chans[c][i]));
+      v.setInt16(off, Math.round(s < 0 ? s * 32768 : s * 32767), true);
+      off += 2;
+    }
+  }
+  return new Blob([buf], { type: "audio/wav" });
+}
+async function exportWAV() {
+  if (!state.buffer) { toast(T("loadFirst")); return; }
+  try {
+    const rendered = await renderSelection();
+    downloadBlob("ring-mo-ringtone.wav", encodeWAV(rendered));
+    toast(T("wavSaved"));
+  } catch (e) { toast(T("wavFail")); }
+}
+function m4rMime() {
+  if (!window.MediaRecorder) return null;
+  const candidates = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4"];
+  for (const m of candidates) {
+    try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
+  }
+  return null;
+}
+let recording = false;
+async function exportM4R() {
+  if (!state.PRO) { needPro(); return; }
+  if (!state.buffer) { toast(T("loadFirst")); return; }
+  if (recording) return;
+  const mime = m4rMime();
+  if (!mime) { toast(T("m4rUnsupported")); $("progLine").textContent = T("m4rUnsupported"); return; }
+  const ac = audio();
+  if (!ac || !ac.createMediaStreamDestination) { toast(T("m4rUnsupported")); return; }
+  try {
+    stopPreview();
+    const rendered = await renderSelection();
+    const dest = ac.createMediaStreamDestination();
+    const rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: 192000 });
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const dur = rendered.duration;
+    recording = true;
+    $("m4rBtn").disabled = true; $("wavBtn").disabled = true;
+    const t0 = performance.now();
+    const prog = setInterval(() => {
+      const el = Math.min(dur, (performance.now() - t0) / 1000);
+      $("progLine").textContent = T("recording")(el.toFixed(1), dur.toFixed(1));
+    }, 120);
+    rec.onstop = () => {
+      clearInterval(prog);
+      recording = false;
+      $("m4rBtn").disabled = false; $("wavBtn").disabled = false;
+      $("progLine").textContent = "";
+      const blob = new Blob(chunks, { type: "audio/mp4" });
+      if (blob.size > 0) { downloadBlob("ring-mo-ringtone.m4r", blob); toast(T("m4rSaved")); }
+      else toast(T("m4rFail"));
+    };
+    const src = ac.createBufferSource();
+    src.buffer = rendered;
+    src.connect(dest);
+    src.onended = () => setTimeout(() => { try { rec.stop(); } catch (e) {} }, 180);
+    rec.start(200);
+    src.start();
+  } catch (e) {
+    recording = false;
+    $("m4rBtn").disabled = false; $("wavBtn").disabled = false;
+    $("progLine").textContent = "";
+    toast(T("m4rFail"));
+  }
+}
+
+/* ================= guide + i18n apply ================= */
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function renderGuide() {
+  $("guideBody").innerHTML = T("guide").map(([title, steps]) =>
+    `<h4>${escapeHtml(title)}</h4><ol>${steps.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ol>`
+  ).join("");
+}
+function syncModeUI() {
+  $("chipIphone").classList.toggle("on", state.mode === "iphone");
+  $("chipAndroid").classList.toggle("on", state.mode === "android");
+}
+function syncTuneUI() {
+  $("fadeInSlider").value = state.fadeIn;
+  $("fadeInOut").textContent = Number(state.fadeIn).toFixed(1) + "s";
+  $("fadeOutSlider").value = state.fadeOut;
+  $("fadeOutOut").textContent = Number(state.fadeOut).toFixed(1) + "s";
+  $("normBtn").classList.toggle("on", state.normalize);
+}
+function applyLang() {
+  document.documentElement.lang = state.lang === "zh" ? "zh-Hant" : "en";
+  $("brandSub").textContent = T("sub");
+  $("hintLine").textContent = T("hint");
+  $("drawerTitle").textContent = T("drawerTitle");
+  $("dropTitle").textContent = T("dropTitle");
+  $("dropSub").textContent = T("dropSub");
+  $("chooseBtn").textContent = T("choose");
+  $("demoBtn").textContent = T("demo");
+  if (!state.buffer) $("fileName").textContent = T("noFile");
+  $("roStartLab").textContent = T("roStart");
+  $("roEndLab").textContent = T("roEnd");
+  $("roLenLab").textContent = T("roLen");
+  $("loopBtn").textContent = T("loop");
+  $("wavBtn").textContent = T("exportWav");
+  $("m4rBtn").innerHTML = T("exportM4r") + '<span class="tag">PRO</span>';
+  $("sectTune").textContent = T("sectTune");
+  $("sectGuide").textContent = T("sectGuide");
+  $("nudgeStartLab").textContent = T("nudgeStart");
+  $("nudgeEndLab").textContent = T("nudgeEnd");
+  $("fadeInLab").textContent = T("fadeIn");
+  $("fadeOutLab").textContent = T("fadeOut");
+  $("normBtn").textContent = T("normalize");
+  $("tuneNote").textContent = T("tuneNote");
+  $("guideNote").textContent = T("guideNote");
+  $("resetBtn").textContent = T("resetBtn");
+  $("drawerFoot").textContent = T("foot");
+  $("footLine").textContent = T("footLine");
+  $("proBlurb").textContent = T("proBlurb");
+  $("langBtn").textContent = T("langBtn");
+  renderGuide();
+  syncPlayUI();
+  refreshPro();
+}
+function applyTheme() {
+  document.documentElement.setAttribute("data-theme", state.theme);
+  store.set("ringmo_theme", state.theme);
+  drawWave();
+}
+
+/* ================= wiring ================= */
+$("menuBtn").onclick = () => $("drawer").classList.add("show");
+$("drawerClose").onclick = () => $("drawer").classList.remove("show");
+$("langBtn").onclick = () => {
+  state.lang = state.lang === "en" ? "zh" : "en";
+  store.set("ringmo_lang", state.lang);
+  applyLang();
+};
+$("themeBtn").onclick = () => {
+  state.theme = state.theme === "white" ? "silver" : state.theme === "silver" ? "black" : "white";
+  applyTheme();
+};
+$("proBtn").onclick = () => { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); };
+$("proClose").onclick = () => $("proModal").classList.remove("show");
+$("validateKeyBtn").onclick = validateKey;
+$("proKeyIn").addEventListener("keydown", ev => { if (ev.key === "Enter") validateKey(); });
+document.querySelectorAll(".plan button").forEach(b => b.onclick = () => openCheckout(b.dataset.plan));
+
+$("chooseBtn").onclick = () => $("fileInput").click();
+$("fileInput").addEventListener("change", e => { loadFile(e.target.files[0]); e.target.value = ""; });
+$("demoBtn").onclick = loadDemo;
+const dz = $("dropZone");
+["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("over"); }));
+dz.addEventListener("drop", e => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) loadFile(f);
+});
+["dragover", "drop"].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+
+const wave = $("wave");
+wave.addEventListener("pointerdown", onWaveDown);
+wave.addEventListener("pointermove", onWaveMove);
+wave.addEventListener("pointerup", onWaveUp);
+wave.addEventListener("pointercancel", () => { drag = null; });
+
+$("playBtn").onclick = togglePlay;
+$("loopBtn").onclick = () => {
+  state.loop = !state.loop;
+  persist(); syncPlayUI();
+  if (state.playing) startPreview(currentPos());
+};
+document.addEventListener("keydown", e => {
+  if (e.code !== "Space") return;
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON") return;
+  e.preventDefault(); togglePlay();
+});
+
+$("chipIphone").onclick = () => setMode("iphone");
+$("chipAndroid").onclick = () => {
+  if (!state.PRO) { needPro(); return; }
+  setMode("android");
+};
+function setMode(m) {
+  state.mode = m;
+  persist();
+  clampSelection(); syncModeUI(); updateReadouts(); drawWave();
+  if (state.playing) startPreview(state.selStart);
+}
+
+function nudge(which, delta) {
+  if (!state.PRO) { needPro(); return; }
+  if (!state.buffer) { toast(T("loadFirst")); return; }
+  if (which === "start") state.selStart += delta; else state.selEnd += delta;
+  clampSelection(); updateReadouts(); drawWave();
+  if (state.playing) startPreview(state.selStart);
+}
+$("nudgeStartMinus").onclick = () => nudge("start", -0.1);
+$("nudgeStartPlus").onclick = () => nudge("start", 0.1);
+$("nudgeEndMinus").onclick = () => nudge("end", -0.1);
+$("nudgeEndPlus").onclick = () => nudge("end", 0.1);
+
+$("fadeInSlider").addEventListener("input", e => {
+  const v = parseFloat(e.target.value);
+  if (v > 0 && !state.PRO) { state.fadeIn = 0; syncTuneUI(); needPro(); return; }
+  state.fadeIn = v; persist(); syncTuneUI();
+});
+$("fadeOutSlider").addEventListener("input", e => {
+  const v = parseFloat(e.target.value);
+  if (v > 0 && !state.PRO) { state.fadeOut = 0; syncTuneUI(); needPro(); return; }
+  state.fadeOut = v; persist(); syncTuneUI();
+});
+$("normBtn").onclick = () => {
+  if (!state.PRO) { needPro(); return; }
+  state.normalize = !state.normalize;
+  persist(); syncTuneUI();
+};
+
+$("wavBtn").onclick = exportWAV;
+$("m4rBtn").onclick = exportM4R;
+$("resetBtn").onclick = () => {
+  stopPreview();
+  ["ringmo-v1"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  state.mode = "iphone"; state.loop = true;
+  state.fadeIn = 0; state.fadeOut = 0; state.normalize = false;
+  state.buffer = null; state.fileName = ""; state.duration = 0;
+  state.selStart = 0; state.selEnd = 0; state.pausePos = null;
+  peaks = null;
+  $("fileName").textContent = T("noFile");
+  $("fileDur").textContent = "";
+  $("progLine").textContent = "";
+  syncModeUI(); syncTuneUI(); syncPlayUI(); updateReadouts(); drawWave();
+  toast(T("resetDone"));
+};
+
+if (window.ResizeObserver) {
+  new ResizeObserver(() => { sizeWaveCanvas(); drawWave(); }).observe($("wave"));
+} else {
+  window.addEventListener("resize", () => { sizeWaveCanvas(); drawWave(); });
+}
+
+/* ================= init ================= */
+applyTheme();
+sizeWaveCanvas();
+applyLang();
+updateReadouts();
+drawWave();
+revalidatePro();
+
+/* Test hooks (e2e only). */
+window.__ringmo = {
+  state, maxSel, selDur, setSelection, setMode, loadDemo, togglePlay,
+  currentPos, m4rMime, normalizeGain,
+  selection: () => ({ start: state.selStart, end: state.selEnd, len: selDur() }),
+  peaksReady: () => !!peaks,
+  isPlaying: () => state.playing,
+  audioState: () => (actx ? actx.state : "none"),
+  wavInfo: async () => {
+    const rendered = await renderSelection();
+    const blob = encodeWAV(rendered);
+    const head = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+    return { size: blob.size, riff: String.fromCharCode(...head.slice(0, 4)), wave: String.fromCharCode(...head.slice(8, 12)), dur: rendered.duration, sr: rendered.sampleRate, ch: rendered.numberOfChannels };
+  }
+};
+</script>
+</body>
+</html>
