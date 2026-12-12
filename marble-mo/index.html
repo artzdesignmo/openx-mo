@@ -396,10 +396,11 @@ function chooseMove(occ, side, level) {
   for (const c of cand) {
     if (hasWon(c.occ, side)) return c.m;
     const replies = legalMoves(c.occ, opp);
+    const mob = mobilityBonus(c.occ, side);
     let worst = Infinity;
     for (const rm of replies) {
       const n2 = applyToOcc(c.occ, rm, opp);
-      let val = evalSide(n2, side) - evalSide(n2, opp) + mobilityBonus(n2, side);
+      let val = evalSide(n2, side) - evalSide(n2, opp) + mob;
       if (hasWon(n2, opp)) val -= 1000;
       if (val < worst) worst = val;
     }
@@ -576,7 +577,9 @@ function boardSVG(clean) {
   if (!clean && game.hintMove) {
     s += pathPolyline(game.hintMove, "#3b82f6", 0.11, null, 0.85);
     const [hx, hy] = cellXY(game.hintMove.from);
+    const [tx, ty] = cellXY(game.hintMove.to);
     s += `<circle class="sel-ring" cx="${hx.toFixed(2)}" cy="${hy.toFixed(2)}" r="0.47" stroke="#3b82f6"/>`;
+    s += `<circle cx="${tx.toFixed(2)}" cy="${ty.toFixed(2)}" r="0.36" fill="none" stroke="#3b82f6" stroke-width="0.08" pointer-events="none"/>`;
   }
   for (const [k, v] of game.occ) {
     if (game.anim && game.anim.move.to === k && game.anim.side === v) continue;
@@ -684,6 +687,7 @@ function doMove(move) {
     moveSound(move);
     if (hasWon(game.occ, side)) { game.over = side; winSound(); render(); return; }
     if (game.plies >= 400) { game.over = "draw"; render(); return; }
+    if (!legalMoves(game.occ, game.turn).length) { game.over = "draw"; render(); return; }
     render();
     if (state.mode !== "two" && game.turn === "B") scheduleAi();
   };
@@ -697,23 +701,30 @@ function doMove(move) {
 function animateGhost(move, done) {
   const pts = move.path.map(cellXY);
   const segMs = move.hops === 0 ? 170 : 190;
-  const total = segMs * (pts.length - 1);
+  const total = Math.max(1, segMs * (pts.length - 1));
   const t0 = performance.now();
+  let finished = false;
+  const finishOnce = () => { if (!finished) { finished = true; done(); } };
   const step = now => {
-    const body = $("ghostBody"), hi = $("ghostHi"), sh = $("ghostShadow"), gl = $("ghostGlow");
-    if (!body) { done(); return; }
-    const t = Math.min(1, (now - t0) / total);
-    const seg = Math.min(pts.length - 2, Math.floor(t * (pts.length - 1)));
-    const local = t * (pts.length - 1) - seg;
-    const [x1, y1] = pts[seg], [x2, y2] = pts[seg + 1];
-    const x = x1 + (x2 - x1) * local, y = y1 + (y2 - y1) * local;
-    const lift = move.hops > 0 ? Math.sin(local * Math.PI) * 0.16 : 0;
-    body.setAttribute("cx", x); body.setAttribute("cy", y - lift);
-    body.setAttribute("r", 0.40 + lift * 0.35);
-    hi.setAttribute("cx", x - 0.15); hi.setAttribute("cy", y - lift - 0.18);
-    if (gl) { gl.setAttribute("cx", x - 0.13); gl.setAttribute("cy", y - lift - 0.16); }
-    sh.setAttribute("cx", x); sh.setAttribute("cy", y + 0.11);
-    if (t < 1) requestAnimationFrame(step); else done();
+    try {
+      const body = $("ghostBody"), hi = $("ghostHi"), sh = $("ghostShadow"), gl = $("ghostGlow");
+      if (!body) { finishOnce(); return; }
+      /* rAF timestamps are frame times and can precede t0 — clamp t,
+         or seg goes negative, pts[seg] is undefined and the throw
+         kills the loop with game.anim stuck on (permanent freeze). */
+      const t = Math.min(1, Math.max(0, (now - t0) / total));
+      const seg = Math.min(pts.length - 2, Math.max(0, Math.floor(t * (pts.length - 1))));
+      const local = Math.min(1, Math.max(0, t * (pts.length - 1) - seg));
+      const [x1, y1] = pts[seg], [x2, y2] = pts[seg + 1];
+      const x = x1 + (x2 - x1) * local, y = y1 + (y2 - y1) * local;
+      const lift = move.hops > 0 ? Math.sin(local * Math.PI) * 0.16 : 0;
+      body.setAttribute("cx", x); body.setAttribute("cy", y - lift);
+      body.setAttribute("r", 0.40 + lift * 0.35);
+      if (hi) { hi.setAttribute("cx", x - 0.15); hi.setAttribute("cy", y - lift - 0.18); }
+      if (gl) { gl.setAttribute("cx", x - 0.13); gl.setAttribute("cy", y - lift - 0.16); }
+      if (sh) { sh.setAttribute("cx", x); sh.setAttribute("cy", y + 0.11); }
+      if (t < 1 && now - t0 < total + 1500) requestAnimationFrame(step); else finishOnce();
+    } catch (e) { finishOnce(); }
   };
   requestAnimationFrame(step);
 }
@@ -723,7 +734,8 @@ function scheduleAi() {
     game.thinking = false;
     if (game.over || state.mode === "two" || game.turn !== "B") { render(); return; }
     const move = chooseMove(game.occ, "B", state.mode);
-    if (move) doMove(move); else render();
+    if (move) doMove(move);
+    else { game.over = "draw"; render(); }
   }, animEnabled ? 420 : 40);
 }
 function undoMove() {
@@ -739,9 +751,15 @@ function undoMove() {
 }
 function showHint() {
   if (game.over || game.thinking || game.anim || !humanTurn()) return;
-  const move = chooseMove(game.occ, game.turn, "medium");
-  if (!move) return;
-  game.hintMove = move; game.selected = null; game.selectedMoves = [];
+  const scored = scoredMoves(game.occ, game.turn);
+  if (!scored.length) return;
+  /* Deterministic best move (not the AI's randomised pick), and
+     pre-select the marble so tapping the ringed destination
+     executes exactly the move the blue line shows. */
+  const move = scored[0].m;
+  game.hintMove = move;
+  game.selected = move.from;
+  game.selectedMoves = legalMoves(game.occ, game.turn).filter(m => m.from === move.from);
   $("hintLine").textContent = T("hintShown");
   blip(660, .09, "triangle");
   render();
@@ -872,7 +890,9 @@ function runAnalysis() {
     const label = x.m.hops === 0 ? T("stepMove") : T("hopMove") + x.m.hops;
     b.innerHTML = `<span>#${i + 1} · ${label}</span><span class="gain">+${(x.s - base).toFixed(1)}</span>`;
     b.onclick = () => {
-      game.hintMove = x.m; game.selected = null; game.selectedMoves = [];
+      game.hintMove = x.m;
+      game.selected = x.m.from;
+      game.selectedMoves = legalMoves(game.occ, game.turn).filter(m => m.from === x.m.from);
       closeDrawer(); render();
     };
     list.appendChild(b);
