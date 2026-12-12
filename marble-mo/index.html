@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="silver">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marble Mo — Pocket Chinese Checkers</title>
+<meta name="description" content="Marble Mo is a pocket Chinese checkers studio: the classic 121-hole star board, full hop-chain rules, three AI levels, hints, undo and local two-player. Single HTML file, local-first, zero dependencies.">
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1b1b1d; --muted:#6d6a63; --line:#c9cccf; --panel:#f4f5f6; --panel2:#eceeef;
+  --accent:#2e7d4f; --accent2:#1f5c39; --dim:rgba(20,18,16,.16);
+  --good:#2e7d4f; --bad:#b3362b;
+  --radius:14px; --topbar:58px;
+}
+html[data-theme="white"]{ --ink:#141414; --muted:#6f6c66; --line:#dcdcdc; --panel:#fbfbfb; --panel2:#f1f1f1; }
+html[data-theme="silver"]{ --ink:#1b1b1d; --muted:#6d6a63; --line:#c9cccf; --panel:#f4f5f6; --panel2:#eceeef; }
+html[data-theme="black"]{ --ink:#ececee; --muted:#9a978f; --line:#33363a; --panel:#1d1d20; --panel2:#26262a; --accent:#57b87e; --accent2:#7fd0a0; --dim:rgba(255,255,255,.07); }
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; height:100%; }
+body{
+  font-family:"Noto Sans TC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background:#EAEDEF; color:var(--ink);
+}
+html[data-theme="white"] body{ background:#ffffff; }
+html[data-theme="silver"] body{ background:#EAEDEF; }
+html[data-theme="black"] body{ background:#131315; }
+.dela{ font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-weight:400; }
+.mono{ font-family:"IBM Plex Mono", ui-monospace, monospace; }
+button{ font-family:inherit; cursor:pointer; }
+input,textarea,select{ font-family:inherit; }
+
+/* ---------- top bar ---------- */
+.topbar{
+  height:var(--topbar); display:flex; align-items:center; gap:10px; padding:0 14px;
+  border-bottom:1px solid var(--line); background:var(--panel); position:relative; z-index:30;
+}
+.iconbtn{
+  width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:transparent;
+  color:#8a867e; font-size:18px; line-height:1; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
+}
+.iconbtn:hover{ background:var(--panel2); }
+.iconbtn svg{ width:19px; height:19px; display:block; }
+.brand{ display:flex; flex-direction:column; line-height:1.05; min-width:0; }
+.brand b{ font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-size:19px; letter-spacing:.5px; white-space:nowrap; }
+.brand span{ font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.spacer{ flex:1; }
+.pillbtn{
+  border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:999px;
+  height:34px; padding:0 13px; font-size:13px; font-weight:700; white-space:nowrap; flex:0 0 auto;
+}
+.pillbtn.on{ background:var(--ink); color:var(--panel); border-color:var(--ink); }
+.coffee{ text-decoration:none; line-height:0; color:#8a867e; padding:6px; display:inline-flex; }
+.coffee svg{ width:20px; height:20px; display:block; }
+
+/* ---------- stage ---------- */
+.stage{
+  height:calc(100dvh - var(--topbar)); display:flex; flex-direction:column; align-items:center;
+  padding:10px 14px 14px; gap:8px; overflow-y:auto;
+}
+.statusline{
+  font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-size:17px; letter-spacing:.02em;
+  text-align:center; min-height:24px;
+}
+.statusline .sub{ font-family:"Noto Sans TC",sans-serif; font-size:12px; color:var(--muted); display:block; letter-spacing:0; }
+.progressline{ font-size:13px; color:var(--muted); text-align:center; display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+.progressline b{ color:var(--ink); }
+.progressline .dotA,.progressline .dotB{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+.boardwrap{
+  width:min(600px, calc(100vw - 28px), 62dvh);
+  flex:0 0 auto; user-select:none; -webkit-user-select:none;
+  touch-action:manipulation;
+}
+.boardwrap svg{ width:100%; height:auto; display:block; filter:drop-shadow(0 10px 24px rgba(0,0,0,.16)); }
+.controls{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+.btn{
+  border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:999px;
+  height:38px; padding:0 16px; font-size:13.5px; font-weight:700; display:inline-flex; align-items:center; gap:6px;
+}
+.btn:hover{ background:var(--panel2); }
+.btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn.primary:hover{ background:var(--accent2); }
+.btn.small{ height:32px; padding:0 12px; font-size:12.5px; }
+.btn.ghost{ background:transparent; }
+.btn:disabled{ opacity:.45; cursor:default; }
+.btn svg{ width:16px; height:16px; display:block; }
+.hintline{ font-size:12.5px; color:var(--muted); text-align:center; max-width:560px; }
+
+/* ---------- drawer ---------- */
+.scrim{ position:fixed; inset:0; background:rgba(10,10,12,.38); opacity:0; pointer-events:none; transition:opacity .25s; z-index:40; }
+.scrim.show{ opacity:1; pointer-events:auto; }
+.drawer{
+  position:fixed; top:0; left:0; bottom:0; width:min(340px, 88vw); background:var(--panel);
+  border-right:1px solid var(--line); z-index:50; transform:translateX(-102%);
+  transition:transform .28s ease; display:flex; flex-direction:column;
+}
+.drawer.show{ transform:translateX(0); }
+.drawerhead{ display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); }
+.drawerhead b{ font-family:"Dela Gothic One","Noto Sans TC",sans-serif; font-size:17px; }
+.drawerbody{ overflow-y:auto; padding:14px 16px 20px; display:flex; flex-direction:column; gap:18px; }
+.dsec h3{ margin:0 0 8px; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+.chips{ display:flex; flex-wrap:wrap; gap:7px; }
+.chip{
+  border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:999px;
+  height:33px; padding:0 13px; font-size:13px; font-weight:700; display:inline-flex; align-items:center; gap:6px;
+}
+.chip.on{ background:var(--ink); color:var(--panel); border-color:var(--ink); }
+.chip .protag{ font-size:9.5px; font-weight:900; letter-spacing:.08em; color:var(--accent); border:1px solid var(--accent); border-radius:4px; padding:1px 4px; line-height:1.2; }
+.chip.on .protag{ color:var(--panel); border-color:var(--panel); }
+.dsec p{ margin:0; font-size:13px; line-height:1.65; color:var(--muted); }
+.dsec .foot{ font-size:12px; line-height:1.6; color:var(--muted); border-top:1px solid var(--line); padding-top:12px; }
+.analysis-list{ display:flex; flex-direction:column; gap:7px; margin-top:9px; }
+.analysis-item{
+  border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:10px;
+  padding:9px 12px; font-size:13px; text-align:left; display:flex; justify-content:space-between; gap:10px;
+}
+.analysis-item:hover{ background:var(--panel2); }
+.analysis-item .gain{ font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--accent); font-weight:600; }
+
+/* ---------- modal / toast ---------- */
+.modal{ position:fixed; inset:0; background:rgba(10,10,12,.45); display:none; align-items:center; justify-content:center; z-index:60; padding:18px; }
+.modal.show{ display:flex; }
+.sheet{ background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:18px; padding:22px; width:min(440px,100%); max-height:88dvh; overflow-y:auto; }
+.sheet h2{ margin:0 0 10px; font-size:22px; }
+.sheet p{ margin:0 0 14px; font-size:13.5px; line-height:1.65; color:var(--muted); }
+.passrow{ display:flex; gap:8px; margin-bottom:8px; }
+.passrow input{ flex:1; min-width:0; height:38px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--ink); padding:0 12px; font-size:13.5px; }
+.msg{ min-height:20px; font-size:13px; margin-bottom:10px; }
+.msg.ok{ color:var(--good); } .msg.err{ color:var(--bad); }
+.plans{ display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+.plan{ display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+.plan b{ font-size:14px; } .plan span{ color:var(--muted); font-size:13px; flex:1; }
+.rowbtns{ display:flex; gap:8px; justify-content:flex-end; }
+#toast{
+  position:fixed; left:50%; bottom:26px; transform:translate(-50%,16px); background:var(--ink); color:var(--panel);
+  padding:10px 18px; border-radius:999px; font-size:13.5px; font-weight:700; opacity:0; pointer-events:none;
+  transition:opacity .25s, transform .25s; z-index:70; max-width:88vw; text-align:center;
+}
+#toast.show{ opacity:1; transform:translate(-50%,0); }
+
+/* board svg bits */
+.hole{ stroke:rgba(0,0,0,.14); stroke-width:.035; }
+.hole.goalA{ stroke-width:.06; }
+.hole.goalB{ stroke-width:.06; }
+.marble{ cursor:default; }
+.marble.own{ cursor:pointer; }
+.legal-dot{ fill:var(--accent); opacity:.85; pointer-events:none; animation:pulse 1.1s ease-in-out infinite; }
+.legal-ring{ fill:none; stroke:var(--accent); stroke-width:.07; opacity:.9; pointer-events:none; }
+@keyframes pulse{ 0%,100%{ opacity:.55; } 50%{ opacity:1; } }
+.sel-ring{ fill:none; stroke:#f2b705; stroke-width:.08; pointer-events:none; }
+.path-line{ fill:none; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+@media (max-width:480px){
+  .brand span{ display:none; }
+  .boardwrap{ width:min(calc(100vw - 20px), 58dvh); }
+  .statusline{ font-size:15px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button class="iconbtn" id="menuBtn" aria-label="Menu">☰</button>
+  <div class="brand"><b>Marble Mo</b><span id="brandSub">Pocket Chinese Checkers</span></div>
+  <div class="spacer"></div>
+  <button class="pillbtn" id="proBtn">Pro</button>
+  <button class="pillbtn" id="langBtn">繁</button>
+  <button class="iconbtn" id="themeBtn" aria-label="Theme">◑</button>
+  <a class="coffee" href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener" aria-label="Buy Me a Coffee" title="Buy Me a Coffee">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#8a867e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v6a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5V9z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M7.5 3.5c0 1 .8 1.2.8 2.2M11.5 3.5c0 1 .8 1.2.8 2.2"/></svg>
+  </a>
+</header>
+
+<main class="stage">
+  <div class="statusline" id="statusLine">Your move</div>
+  <div class="progressline" id="progressLine"></div>
+  <div class="boardwrap" id="boardWrap"></div>
+  <div class="controls">
+    <button class="btn" id="undoBtn">↩ <span data-i18n="undo">Undo</span></button>
+    <button class="btn" id="hintBtn">◎ <span data-i18n="hint">Hint</span></button>
+    <button class="btn primary" id="newBtn"><span data-i18n="newGame">New game</span></button>
+    <button class="btn" id="soundBtn" aria-label="Sound"></button>
+  </div>
+  <div class="hintline" id="hintLine">Tap one of your marbles — dots show where it can step, rings where a hop chain can land.</div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Studio drawer">
+  <div class="drawerhead">
+    <b id="drawerTitle">Studio</b>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="drawerClose" aria-label="Close">✕</button>
+  </div>
+  <div class="drawerbody">
+    <div class="dsec">
+      <h3 data-i18n="modeTitle">Mode &amp; AI level</h3>
+      <div class="chips" id="modeChips"></div>
+    </div>
+    <div class="dsec">
+      <h3 data-i18n="boardThemeTitle">Board theme</h3>
+      <div class="chips" id="boardThemeChips"></div>
+    </div>
+    <div class="dsec">
+      <h3 data-i18n="marbleThemeTitle">Marble theme</h3>
+      <div class="chips" id="marbleThemeChips"></div>
+    </div>
+    <div class="dsec">
+      <h3 data-i18n="analysisTitle">Position analysis</h3>
+      <button class="btn small" id="analysisBtn"><span data-i18n="analysisBtn">Best moves</span> <span class="protag" style="font-size:9.5px;font-weight:900;letter-spacing:.08em;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 4px;">PRO</span></button>
+      <div class="analysis-list" id="analysisList"></div>
+    </div>
+    <div class="dsec">
+      <h3 data-i18n="exportTitle">Export</h3>
+      <button class="btn small" id="pngBtn"><span data-i18n="pngBtn">Board PNG 2048px</span> <span class="protag" style="font-size:9.5px;font-weight:900;letter-spacing:.08em;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 4px;">PRO</span></button>
+    </div>
+    <div class="dsec">
+      <h3 data-i18n="howTitle">How to play</h3>
+      <p id="howText">Race all ten of your marbles into the triangle opposite your home. On your turn, either step one hole, or hop over an adjacent marble into the empty hole beyond — and keep hopping, changing direction as you like, in one chain. First to fill the far triangle wins.</p>
+    </div>
+    <div class="dsec">
+      <div class="foot" id="drawerFoot">Marble Mo is a pocket Chinese checkers studio. Its AI is a small hand-written heuristic search — honest sparring, not a tournament oracle. Your games never leave this browser.</div>
+    </div>
+  </div>
+</aside>
+
+<div class="modal" id="proModal"><div class="sheet">
+  <h2 class="dela">OpenX Pro</h2>
+  <p id="proBlurb">Pro unlocks the Hard AI level, extra board and marble themes, position analysis with the best three moves, and a 2048px board PNG export.</p>
+  <div class="passrow"><input type="text" id="proKeyIn" placeholder="Paste your license key" autocomplete="off"><button class="btn small" id="validateKeyBtn">Validate</button></div>
+  <div class="msg" id="proMsg"></div>
+  <div class="plans">
+    <div class="plan"><b>Monthly</b><span>US$9.99 / mo</span><button class="btn small" data-plan="monthly">Buy</button></div>
+    <div class="plan"><b>Yearly</b><span>US$88 / yr</span><button class="btn small" data-plan="yearly">Buy</button></div>
+    <div class="plan"><b>Lifetime</b><span>US$166 once</span><button class="btn small" data-plan="lifetime">Buy</button></div>
+  </div>
+  <div class="rowbtns"><button class="btn ghost" id="proClose">Close</button></div>
+</div></div>
+
+<div id="toast"></div>
+<script>
+/* ================= config ================= */
+const $ = id => document.getElementById(id);
+const CONFIG = {
+  validateUrl: "https://openx-mo.vercel.app/api/pro/validate",
+  paddleToken: "PADDLE_CLIENT_TOKEN_HERE", /* live_… — Paddle Dashboard → Developer Tools → Authentication → Client-side token */
+  prices: { monthly: "pri_01m7kvp83vcm8er25hqqzey728", yearly: "pri_01m7kvmzv61za2am9qq5qnfp1e", lifetime: "pri_01m7kvkyw12hxegjqpkbawgcbf" }
+};
+if (window.Paddle && CONFIG.paddleToken.indexOf("TOKEN_HERE") === -1) {
+  try { Paddle.Environment.set("production"); Paddle.Initialize({ token: CONFIG.paddleToken }); } catch (e) {}
+}
+
+/*ENGINE-START*/
+/* =====================================================================
+   Chinese checkers engine — written from scratch for Marble Mo.
+   Axial coordinates (q, r) with s = -q-r. The 121-hole star board is
+   the set of cells where max(|q|,|r|,|s|) <= 8 and at least two of
+   |q|,|r|,|s| are <= 4 (central hexagon + six 10-hole triangles).
+   Side "A" starts in the bottom triangle (r >= 5) and races to the
+   top triangle (r <= -5); side "B" does the reverse.
+   A turn is either one step to an adjacent empty hole, or a hop
+   chain: repeatedly jump over an adjacent marble into the empty
+   hole beyond, changing direction freely, never landing on the
+   same hole twice or hopping the same marble twice in one turn.
+   ===================================================================== */
+const DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const cellKey = (q, r) => q + "," + r;
+const parseKey = k => k.split(",").map(Number);
+function onBoard(q, r) {
+  const s = -q - r;
+  const a = [Math.abs(q), Math.abs(r), Math.abs(s)];
+  return Math.max(a[0], a[1], a[2]) <= 8 && a.filter(v => v <= 4).length >= 2;
+}
+const CELLS = [], CELLSET = new Set();
+for (let q = -8; q <= 8; q++) for (let r = -8; r <= 8; r++) {
+  if (onBoard(q, r)) { CELLS.push([q, r]); CELLSET.add(cellKey(q, r)); }
+}
+const homeCells = side => CELLS.filter(([q, r]) => side === "A" ? r >= 5 : r <= -5);
+const goalCells = side => CELLS.filter(([q, r]) => side === "A" ? r <= -5 : r >= 5);
+/* BFS step-distance from every hole to the goal triangle (empty board). */
+function distMap(side) {
+  const d = new Map(), queue = [];
+  for (const [q, r] of goalCells(side)) { d.set(cellKey(q, r), 0); queue.push([q, r]); }
+  while (queue.length) {
+    const [q, r] = queue.shift(), dd = d.get(cellKey(q, r));
+    for (const [dq, dr] of DIRS) {
+      const nq = q + dq, nr = r + dr, nk = cellKey(nq, nr);
+      if (CELLSET.has(nk) && !d.has(nk)) { d.set(nk, dd + 1); queue.push([nq, nr]); }
+    }
+  }
+  return d;
+}
+const DIST = { A: distMap("A"), B: distMap("B") };
+function startOcc() {
+  const occ = new Map();
+  for (const [q, r] of homeCells("A")) occ.set(cellKey(q, r), "A");
+  for (const [q, r] of homeCells("B")) occ.set(cellKey(q, r), "B");
+  return occ;
+}
+function countHome(occ, side) {
+  let n = 0;
+  for (const [k, v] of occ) if (v === side && DIST[side].get(k) === 0) n++;
+  return n;
+}
+const hasWon = (occ, side) => countHome(occ, side) === 10;
+
+/* All legal moves for `side`: {from, to, path:[keys…], hops}.
+   hops === 0 is a plain step; hops >= 1 is a hop chain of that length.
+   Every intermediate landing of a chain is its own legal destination. */
+function legalMoves(occ, side) {
+  const moves = [];
+  for (const [k, v] of occ) {
+    if (v !== side) continue;
+    const [q, r] = parseKey(k);
+    for (const [dq, dr] of DIRS) {
+      const nk = cellKey(q + dq, r + dr);
+      if (CELLSET.has(nk) && !occ.has(nk)) moves.push({ from: k, to: nk, path: [k, nk], hops: 0 });
+    }
+    const visited = new Set([k]), hopped = new Set();
+    const dfs = (cq, cr, path) => {
+      for (const [dq, dr] of DIRS) {
+        const mk = cellKey(cq + dq, cr + dr);
+        const lk = cellKey(cq + 2 * dq, cr + 2 * dr);
+        if (!CELLSET.has(lk) || visited.has(lk) || hopped.has(mk)) continue;
+        if (!occ.has(mk) || mk === k) continue;   /* must jump a real marble */
+        if (occ.has(lk)) continue;                /* landing must be empty */
+        visited.add(lk); hopped.add(mk);
+        const np = path.concat([lk]);
+        moves.push({ from: k, to: lk, path: np, hops: np.length - 1 });
+        dfs(cq + 2 * dq, cr + 2 * dr, np);
+        visited.delete(lk); hopped.delete(mk);
+      }
+    };
+    dfs(q, r, [k]);
+  }
+  const best = new Map();
+  for (const m of moves) {
+    const id = m.from + ">" + m.to, cur = best.get(id);
+    if (!cur || m.path.length < cur.path.length) best.set(id, m);
+  }
+  return [...best.values()];
+}
+function applyToOcc(occ, move, side) {
+  const n = new Map(occ);
+  n.delete(move.from); n.set(move.to, side);
+  return n;
+}
+/* Heuristic: total distance to goal, extra weight on the rearmost
+   marble (it decides when you finish), bonus per marble already home. */
+function evalSide(occ, side) {
+  const dist = DIST[side];
+  let sum = 0, max = 0, home = 0;
+  for (const [k, v] of occ) {
+    if (v !== side) continue;
+    const d = dist.get(k);
+    sum += d; if (d > max) max = d; if (d === 0) home++;
+  }
+  return -sum - 2.2 * max + 1.6 * home;
+}
+function mobilityBonus(occ, side) {
+  let n = 0;
+  for (const m of legalMoves(occ, side)) if (m.hops >= 2) n++;
+  return Math.min(n, 12) * 0.06;
+}
+function scoredMoves(occ, side) {
+  const opp = side === "A" ? "B" : "A";
+  return legalMoves(occ, side)
+    .map(m => {
+      const n = applyToOcc(occ, m, side);
+      return { m, s: evalSide(n, side) - 0.35 * evalSide(n, opp), occ: n };
+    })
+    .sort((a, b) => b.s - a.s);
+}
+/* level: "easy" | "medium" | "hard". Always returns a legal move. */
+function chooseMove(occ, side, level) {
+  const scored = scoredMoves(occ, side);
+  if (!scored.length) return null;
+  if (level === "easy") {
+    if (Math.random() < 0.3) return scored[Math.floor(Math.random() * scored.length)].m;
+    let best = null, bestS = -Infinity;
+    for (const x of scored) {
+      const s = x.s + (Math.random() * 16 - 8);
+      if (s > bestS) { bestS = s; best = x.m; }
+    }
+    return best;
+  }
+  if (level === "medium") {
+    const top = scored[0].s;
+    const near = scored.filter(x => x.s >= top - 0.6);
+    return near[Math.floor(Math.random() * near.length)].m;
+  }
+  /* hard: 2-ply minimax over the most promising candidates */
+  const opp = side === "A" ? "B" : "A";
+  const cand = scored.slice(0, 16);
+  let bestMove = cand[0].m, bestVal = -Infinity;
+  for (const c of cand) {
+    if (hasWon(c.occ, side)) return c.m;
+    const replies = legalMoves(c.occ, opp);
+    let worst = Infinity;
+    for (const rm of replies) {
+      const n2 = applyToOcc(c.occ, rm, opp);
+      let val = evalSide(n2, side) - evalSide(n2, opp) + mobilityBonus(n2, side);
+      if (hasWon(n2, opp)) val -= 1000;
+      if (val < worst) worst = val;
+    }
+    if (!replies.length) worst = c.s;
+    if (worst > bestVal) { bestVal = worst; bestMove = c.m; }
+  }
+  return bestMove;
+}
+/*ENGINE-END*/
+
+/* ================= i18n ================= */
+const I18N = {
+  en: {
+    brandSub: "Pocket Chinese Checkers",
+    drawerTitle: "Studio",
+    undo: "Undo", hint: "Hint", newGame: "New game",
+    modeTitle: "Mode & AI level", boardThemeTitle: "Board theme", marbleThemeTitle: "Marble theme",
+    analysisTitle: "Position analysis", analysisBtn: "Best moves",
+    exportTitle: "Export", pngBtn: "Board PNG 2048px",
+    howTitle: "How to play",
+    howText: "Race all ten of your marbles into the triangle opposite your home. On your turn, either step one hole, or hop over an adjacent marble into the empty hole beyond — and keep hopping, changing direction as you like, in one chain. First to fill the far triangle wins.",
+    drawerFoot: "Marble Mo is a pocket Chinese checkers studio. Its AI is a small hand-written heuristic search — honest sparring, not a tournament oracle. Your games never leave this browser.",
+    easy: "Easy", medium: "Medium", hard: "Hard", two: "Two players",
+    classic: "Classic", silver: "Silver", walnut: "Walnut", midnight: "Midnight", coral: "Coral",
+    jade: "Jade & Amber", violet: "Violet & Teal",
+    yourMove: "Your move", aiThinking: "AI is thinking…",
+    bottomMove: "Bottom to move", topMove: "Top to move",
+    youWin: "You win!", aiWin: "AI wins", bottomWin: "Bottom wins!", topWin: "Top wins!",
+    draw: "Draw — move limit reached",
+    you: "You", ai: "AI", bottom: "Bottom", top: "Top",
+    home: "home", move: "Move",
+    vsAi: "vs AI", localTwo: "Local two-player",
+    hintLine: "Tap one of your marbles — dots show where it can step, rings where a hop chain can land.",
+    hintShown: "Hint shown in blue — the suggested move for this turn.",
+    proBlurb: "Pro unlocks the Hard AI level, extra board and marble themes, position analysis with the best three moves, and a 2048px board PNG export.",
+    proActive: "Pro is active on this browser.",
+    key_ok: "Key accepted — Pro unlocked.", key_bad: "That key was not accepted.",
+    key_net: "Could not reach the validation server. Try again when online.",
+    key_saved: "Validating…",
+    checkoutSoon: "Checkout is opening soon — license keys can be validated above.",
+    stepMove: "Step", hopMove: "Hop chain ×",
+    analysisEmpty: "No moves to analyse right now.",
+    newGameToast: "New game — you move first.",
+    modeToast: "Mode changed — new game started."
+  },
+  zh: {
+    brandSub: "口袋彈珠跳棋",
+    drawerTitle: "工作室",
+    undo: "悔棋", hint: "提示", newGame: "重開",
+    modeTitle: "模式與 AI 等級", boardThemeTitle: "棋盤主題", marbleThemeTitle: "彈珠主題",
+    analysisTitle: "局面分析", analysisBtn: "最佳步建議",
+    exportTitle: "匯出", pngBtn: "棋盤 PNG 2048px",
+    howTitle: "玩法",
+    howText: "將你十粒彈珠全部送入對面嘅三角區。每一回合可以行一步去相鄰空洞，或者跳過相鄰彈珠落入後面嘅空洞——連跳可以中途轉方向，一口氣跳到底。先填滿對面三角區者勝。",
+    drawerFoot: "Marble Mo 係口袋彈珠跳棋工作室。AI 係手寫嘅小型啟發式搜尋——誠實陪練，唔係比賽神諭。你嘅對局唔會離開呢個瀏覽器。",
+    easy: "簡單", medium: "中等", hard: "困難", two: "雙人對戰",
+    classic: "經典", silver: "銀灰", walnut: "胡桃木", midnight: "午夜", coral: "珊瑚",
+    jade: "翡翠與琥珀", violet: "紫羅蘭與湖水綠",
+    yourMove: "到你行", aiThinking: "AI 諗緊…",
+    bottomMove: "下方行棋", topMove: "上方行棋",
+    youWin: "你贏咗！", aiWin: "AI 贏咗", bottomWin: "下方贏咗！", topWin: "上方贏咗！",
+    draw: "和棋——到達步數上限",
+    you: "你", ai: "AI", bottom: "下方", top: "上方",
+    home: "入屋", move: "第",
+    vsAi: "對 AI", localTwo: "本地雙人",
+    hintLine: "撳你一粒彈珠——圓點係可以行嘅步，圓圈係連跳可以落嘅位。",
+    hintShown: "藍色就係提示——呢回合嘅建議步。",
+    proBlurb: "Pro 解鎖困難 AI 等級、額外棋盤與彈珠主題、局面分析（最佳三步）同 2048px 棋盤 PNG 匯出。",
+    proActive: "Pro 已喺呢個瀏覽器啟用。",
+    key_ok: "Key 接受咗——Pro 已解鎖。", key_bad: "呢條 key 唔被接受。",
+    key_net: "連唔到驗證伺服器，上網後再試。",
+    key_saved: "驗證緊…",
+    checkoutSoon: "結帳即將開通——可以喺上面驗證 license key。",
+    stepMove: "行一步", hopMove: "連跳 ×",
+    analysisEmpty: "而家冇步可以分析。",
+    newGameToast: "新局開始——你行先。",
+    modeToast: "模式已改——新局開始。"
+  }
+};
+
+/* ================= state ================= */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const PRO_BTHEMES = ["walnut", "midnight", "coral"];
+const PRO_MTHEMES = ["jade", "violet"];
+const state = {
+  lang: store.get("marblemo_lang", "en") === "zh" ? "zh" : "en",
+  theme: ["white", "silver", "black"].includes(store.get("marblemo_theme", "silver")) ? store.get("marblemo_theme", "silver") : "silver",
+  mode: ["easy", "medium", "hard", "two"].includes(store.get("marblemo_mode", "medium")) ? store.get("marblemo_mode", "medium") : "medium",
+  btheme: ["classic", "silver"].concat(PRO_BTHEMES).includes(store.get("marblemo_btheme", "classic")) ? store.get("marblemo_btheme", "classic") : "classic",
+  mtheme: ["classic"].concat(PRO_MTHEMES).includes(store.get("marblemo_mtheme", "classic")) ? store.get("marblemo_mtheme", "classic") : "classic",
+  sound: store.get("marblemo_sound", true) !== false,
+  PRO: false
+};
+const T = k => (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
+
+const game = {
+  occ: startOcc(),
+  turn: "A",
+  history: [],        /* snapshots before each ply */
+  plies: 0,
+  over: null,         /* "A" | "B" | "draw" */
+  selected: null,     /* cell key */
+  selectedMoves: [],
+  lastMove: null,
+  hintMove: null,
+  thinking: false,
+  anim: null          /* {move, side} while a marble is travelling */
+};
+let animEnabled = true;
+let aiTimer = null;
+
+/* ================= themes & geometry ================= */
+const BOARD_THEMES = {
+  classic:  { plate: "#f3e9d2", edge: "#e0cfa6", hole: "#dcc9a0", goalA: "#eec0b8", goalB: "#b9cdec" },
+  silver:   { plate: "#eef0f2", edge: "#d5d9dc", hole: "#c9ced3", goalA: "#eec9c4", goalB: "#c2d2ec" },
+  walnut:   { plate: "#8a5a3b", edge: "#6e452a", hole: "#66401f", goalA: "#a86a52", goalB: "#5f6f8a" },
+  midnight: { plate: "#232a3d", edge: "#171d2c", hole: "#39445f", goalA: "#5a3d4a", goalB: "#2f4a6b" },
+  coral:    { plate: "#fde8dd", edge: "#f3c4ab", hole: "#f0c9ae", goalA: "#f2b8a4", goalB: "#b9cbe8" }
+};
+const MARBLE_THEMES = {
+  classic: { A: ["#ff8a7a", "#d23b3b", "#8f1f1f"], B: ["#8ab4ff", "#2b5fd9", "#173a86"] },
+  jade:    { A: ["#7fe3c0", "#1f9d74", "#0f5c43"], B: ["#ffd27a", "#e8a020", "#96650d"] },
+  violet:  { A: ["#c4a6ff", "#7c4dff", "#4527a0"], B: ["#7fe8e0", "#00a3a3", "#005f5f"] }
+};
+const SQ3 = Math.sqrt(3) / 2;
+const cellXY = k => { const [q, r] = parseKey(k); return [q + r / 2, r * SQ3]; };
+const STAR_POINTS = (() => {
+  const pts = [[0,-6.928],[2,-3.464],[6,-3.464],[4,0],[6,3.464],[2,3.464],
+               [0,6.928],[-2,3.464],[-6,3.464],[-4,0],[-6,-3.464],[-2,-3.464]];
+  return pts.map(([x, y]) => (x * 1.09).toFixed(2) + "," + (y * 1.09).toFixed(2)).join(" ");
+})();
+
+function marbleSVG(k, side, extra) {
+  const [x, y] = cellXY(k);
+  const own = !game.over && !game.thinking && !game.anim && humanTurn() && game.turn === side;
+  return `<g class="marble${own ? " own" : ""}" data-cell="${k}" ${extra || ""}>
+    <ellipse cx="${x.toFixed(2)}" cy="${(y + 0.10).toFixed(2)}" rx="0.38" ry="0.34" fill="rgba(0,0,0,.22)"/>
+    <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.40" fill="url(#grad${side})"/>
+    <circle cx="${(x - 0.14).toFixed(2)}" cy="${(y - 0.15).toFixed(2)}" r="0.11" fill="rgba(255,255,255,.75)"/>
+  </g>`;
+}
+function pathPolyline(move, color, width, dash, opacity) {
+  const pts = move.path.map(k => cellXY(k).map(v => v.toFixed(2)).join(",")).join(" ");
+  return `<polyline class="path-line" points="${pts}" stroke="${color}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ""} opacity="${opacity}"/>`;
+}
+function boardSVG(clean) {
+  const bt = BOARD_THEMES[state.btheme], mt = MARBLE_THEMES[state.mtheme];
+  let s = `<svg id="boardSvg" viewBox="-7.15 -8.15 14.3 16.3" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chinese checkers board">`;
+  s += `<defs>
+    <radialGradient id="gradA" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="${mt.A[0]}"/><stop offset="55%" stop-color="${mt.A[1]}"/><stop offset="100%" stop-color="${mt.A[2]}"/>
+    </radialGradient>
+    <radialGradient id="gradB" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="${mt.B[0]}"/><stop offset="55%" stop-color="${mt.B[1]}"/><stop offset="100%" stop-color="${mt.B[2]}"/>
+    </radialGradient>
+  </defs>`;
+  s += `<polygon points="${STAR_POINTS}" fill="${bt.plate}" stroke="${bt.edge}" stroke-width="0.22" stroke-linejoin="round"/>`;
+  for (const [q, r] of CELLS) {
+    const k = cellKey(q, r), [x, y] = cellXY(k);
+    let fill = bt.hole, cls = "hole";
+    if (r <= -5) { fill = bt.goalA; cls += " goalA"; }
+    if (r >= 5) { fill = bt.goalB; cls += " goalB"; }
+    s += `<circle class="${cls}" data-cell="${k}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.30" fill="${fill}"/>`;
+  }
+  if (!clean && game.lastMove) s += pathPolyline(game.lastMove, "#2e7d4f", 0.09, "0.22 0.16", 0.55);
+  if (!clean && game.hintMove) {
+    s += pathPolyline(game.hintMove, "#3b82f6", 0.11, null, 0.85);
+    const [hx, hy] = cellXY(game.hintMove.from);
+    s += `<circle class="sel-ring" cx="${hx.toFixed(2)}" cy="${hy.toFixed(2)}" r="0.47" stroke="#3b82f6"/>`;
+  }
+  for (const [k, v] of game.occ) {
+    if (game.anim && game.anim.move.to === k && game.anim.side === v) continue;
+    s += marbleSVG(k, v);
+  }
+  if (game.anim) {
+    const [x, y] = cellXY(game.anim.move.from);
+    s += `<g id="ghostMarble">
+      <ellipse id="ghostShadow" cx="${x}" cy="${y + 0.10}" rx="0.38" ry="0.34" fill="rgba(0,0,0,.22)"/>
+      <circle id="ghostBody" cx="${x}" cy="${y}" r="0.40" fill="url(#grad${game.anim.side})"/>
+      <circle id="ghostHi" cx="${x - 0.14}" cy="${y - 0.15}" r="0.11" fill="rgba(255,255,255,.75)"/>
+    </g>`;
+  }
+  if (!clean && game.selected) {
+    const [x, y] = cellXY(game.selected);
+    s += `<circle class="sel-ring" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.47"/>`;
+    for (const m of game.selectedMoves) {
+      const [dx, dy] = cellXY(m.to);
+      if (m.hops === 0) s += `<circle class="legal-dot" data-cell="${m.to}" cx="${dx.toFixed(2)}" cy="${dy.toFixed(2)}" r="0.15"/>`;
+      else s += `<circle class="legal-ring" data-cell="${m.to}" cx="${dx.toFixed(2)}" cy="${dy.toFixed(2)}" r="0.30"/>`;
+    }
+  }
+  s += `</svg>`;
+  return s;
+}
+function render() { $("boardWrap").innerHTML = boardSVG(false); renderStatus(); }
+function sideName(side) {
+  if (state.mode === "two") return side === "A" ? T("bottom") : T("top");
+  return side === "A" ? T("you") : T("ai");
+}
+function renderStatus() {
+  const mt = MARBLE_THEMES[state.mtheme];
+  let main;
+  if (game.over === "draw") main = T("draw");
+  else if (game.over) {
+    main = state.mode === "two"
+      ? (game.over === "A" ? T("bottomWin") : T("topWin"))
+      : (game.over === "A" ? T("youWin") : T("aiWin"));
+  } else if (game.thinking || (state.mode !== "two" && game.turn === "B")) main = T("aiThinking");
+  else if (state.mode === "two") main = game.turn === "A" ? T("bottomMove") : T("topMove");
+  else main = T("yourMove");
+  const sub = state.mode === "two" ? T("localTwo") : T("vsAi") + " · " + T(state.mode);
+  $("statusLine").innerHTML = main + `<span class="sub">${sub}</span>`;
+  const moveNo = Math.floor(game.plies / 2) + 1;
+  const moveTxt = state.lang === "zh" ? `${T("move")} ${moveNo} 步` : `${T("move")} ${moveNo}`;
+  $("progressLine").innerHTML =
+    `<span><span class="dotA" style="background:${mt.A[1]}"></span>${sideName("A")} <b>${countHome(game.occ, "A")}/10</b> ${T("home")}</span>` +
+    `<span><span class="dotB" style="background:${mt.B[1]}"></span>${sideName("B")} <b>${countHome(game.occ, "B")}/10</b> ${T("home")}</span>` +
+    `<span>${moveTxt}</span>`;
+  $("undoBtn").disabled = !game.history.length || game.thinking || !!game.anim;
+  $("hintBtn").disabled = !!game.over || game.thinking || !!game.anim || !humanTurn();
+}
+
+/* ================= toast & sound ================= */
+let toastTimer = null;
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+let actx = null;
+function blip(freq, dur, type) {
+  if (!state.sound) return;
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) {}
+}
+function moveSound(move) {
+  if (move.hops === 0) blip(340, .08);
+  else for (let i = 0; i <= Math.min(move.hops, 5); i++) setTimeout(() => blip(420 + i * 90, .09, "triangle"), i * 110);
+}
+function winSound() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, .22), i * 150)); }
+
+/* ================= game flow ================= */
+function humanTurn() { return state.mode === "two" || game.turn === "A"; }
+function snapshot() {
+  return { occ: [...game.occ.entries()], turn: game.turn, plies: game.plies, lastMove: game.lastMove };
+}
+function newGame() {
+  clearTimeout(aiTimer);
+  game.occ = startOcc(); game.turn = "A"; game.history = []; game.plies = 0;
+  game.over = null; game.selected = null; game.selectedMoves = [];
+  game.lastMove = null; game.hintMove = null; game.thinking = false; game.anim = null;
+  $("analysisList").innerHTML = "";
+  render();
+}
+function doMove(move) {
+  if (game.over || game.anim) return false;
+  const side = game.turn;
+  game.history.push(snapshot());
+  game.occ = applyToOcc(game.occ, move, side);
+  game.turn = side === "A" ? "B" : "A";
+  game.plies++;
+  game.lastMove = move;
+  game.selected = null; game.selectedMoves = []; game.hintMove = null;
+  const finish = () => {
+    game.anim = null;
+    moveSound(move);
+    if (hasWon(game.occ, side)) { game.over = side; winSound(); render(); return; }
+    if (game.plies >= 400) { game.over = "draw"; render(); return; }
+    render();
+    if (state.mode !== "two" && game.turn === "B") scheduleAi();
+  };
+  if (animEnabled && move.path.length > 1) {
+    game.anim = { move, side };
+    render();
+    animateGhost(move, finish);
+  } else { render(); finish(); }
+  return true;
+}
+function animateGhost(move, done) {
+  const pts = move.path.map(cellXY);
+  const segMs = move.hops === 0 ? 170 : 190;
+  const total = segMs * (pts.length - 1);
+  const t0 = performance.now();
+  const step = now => {
+    const body = $("ghostBody"), hi = $("ghostHi"), sh = $("ghostShadow");
+    if (!body) { done(); return; }
+    const t = Math.min(1, (now - t0) / total);
+    const seg = Math.min(pts.length - 2, Math.floor(t * (pts.length - 1)));
+    const local = t * (pts.length - 1) - seg;
+    const [x1, y1] = pts[seg], [x2, y2] = pts[seg + 1];
+    const x = x1 + (x2 - x1) * local, y = y1 + (y2 - y1) * local;
+    const lift = move.hops > 0 ? Math.sin(local * Math.PI) * 0.16 : 0;
+    body.setAttribute("cx", x); body.setAttribute("cy", y - lift);
+    body.setAttribute("r", 0.40 + lift * 0.35);
+    hi.setAttribute("cx", x - 0.14); hi.setAttribute("cy", y - lift - 0.15);
+    sh.setAttribute("cx", x); sh.setAttribute("cy", y + 0.10);
+    if (t < 1) requestAnimationFrame(step); else done();
+  };
+  requestAnimationFrame(step);
+}
+function scheduleAi() {
+  game.thinking = true; renderStatus();
+  aiTimer = setTimeout(() => {
+    game.thinking = false;
+    if (game.over || state.mode === "two" || game.turn !== "B") { render(); return; }
+    const move = chooseMove(game.occ, "B", state.mode);
+    if (move) doMove(move); else render();
+  }, animEnabled ? 420 : 40);
+}
+function undoMove() {
+  if (game.thinking || game.anim || !game.history.length) return;
+  const steps = state.mode === "two" ? 1 : Math.min(2, game.history.length);
+  const snap = game.history[game.history.length - steps];
+  game.history.length -= steps;
+  game.occ = new Map(snap.occ); game.turn = snap.turn; game.plies = snap.plies;
+  game.lastMove = snap.lastMove; game.over = null;
+  game.selected = null; game.selectedMoves = []; game.hintMove = null;
+  blip(280, .07);
+  render();
+}
+function showHint() {
+  if (game.over || game.thinking || game.anim || !humanTurn()) return;
+  const move = chooseMove(game.occ, game.turn, "medium");
+  if (!move) return;
+  game.hintMove = move; game.selected = null; game.selectedMoves = [];
+  $("hintLine").textContent = T("hintShown");
+  blip(660, .09, "triangle");
+  render();
+}
+
+/* board interaction: tap marble -> dots/rings -> tap destination */
+$("boardWrap").addEventListener("click", e => {
+  if (game.over || game.thinking || game.anim || !humanTurn()) return;
+  const el = e.target.closest("[data-cell]");
+  if (!el) return;
+  const cell = el.getAttribute("data-cell");
+  if (game.selected) {
+    const move = game.selectedMoves.find(m => m.to === cell);
+    if (move) { doMove(move); return; }
+  }
+  if (game.occ.get(cell) === game.turn) {
+    game.selected = cell;
+    game.selectedMoves = legalMoves(game.occ, game.turn).filter(m => m.from === cell);
+    game.hintMove = null;
+    blip(520, .05);
+    render();
+  } else if (game.selected) {
+    game.selected = null; game.selectedMoves = [];
+    render();
+  }
+});
+
+/* ================= Pro ================= */
+function storedPro() { const s = store.get("marblemo_pro", null); return s && s.key ? s : null; }
+function savePro(k) { store.set("marblemo_pro", { key: k, at: Date.now() }); }
+function clearPro() { try { localStorage.removeItem("marblemo_pro"); } catch (e) {} }
+function refreshPro() {
+  $("proBtn").textContent = state.PRO ? "Pro ✓" : "Pro";
+  $("proBtn").classList.toggle("on", state.PRO);
+  if (state.PRO) $("proMsg").textContent = T("proActive");
+  if (!state.PRO) {
+    if (state.mode === "hard") { state.mode = "medium"; store.set("marblemo_mode", state.mode); }
+    if (PRO_BTHEMES.includes(state.btheme)) { state.btheme = "classic"; store.set("marblemo_btheme", state.btheme); }
+    if (PRO_MTHEMES.includes(state.mtheme)) { state.mtheme = "classic"; store.set("marblemo_mtheme", state.mtheme); }
+  }
+  syncChips(); render();
+}
+async function validateKey() {
+  const inp = $("proKeyIn"), msg = $("proMsg"), key = inp.value.trim();
+  if (!key) { msg.textContent = T("key_bad"); msg.className = "msg err"; return; }
+  msg.textContent = T("key_saved"); msg.className = "msg";
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (data && data.valid === true) {
+      savePro(key); state.PRO = true; refreshPro();
+      msg.textContent = T("key_ok"); msg.className = "msg ok";
+      setTimeout(() => $("proModal").classList.remove("show"), 900);
+    } else { msg.textContent = T("key_bad"); msg.className = "msg err"; }
+  } catch (err) { msg.textContent = T("key_net"); msg.className = "msg err"; }
+}
+async function revalidatePro() {
+  const s = storedPro(); if (!s || !s.key) { refreshPro(); return; }
+  try {
+    const res = await fetch(CONFIG.validateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: s.key }) });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    if (!(data && data.valid === true)) { clearPro(); state.PRO = false; }
+    else state.PRO = true;
+  } catch (err) { state.PRO = true; /* offline grace: keep Pro until a check succeeds */ }
+  refreshPro();
+}
+function needPro() { $("proMsg").textContent = ""; $("proMsg").className = "msg"; $("proModal").classList.add("show"); }
+function openCheckout(plan) {
+  const priceId = CONFIG.prices[plan]; if (!priceId) return;
+  if (!window.Paddle || CONFIG.paddleToken.indexOf("TOKEN_HERE") !== -1) {
+    const m = $("proMsg"); if (m) { m.textContent = T("checkoutSoon"); m.className = "msg err"; } return;
+  }
+  Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
+}
+
+/* ================= drawer chips ================= */
+function chipRow(el, items, current, onPick) {
+  el.innerHTML = "";
+  for (const it of items) {
+    const b = document.createElement("button");
+    b.className = "chip" + (it.id === current ? " on" : "");
+    b.dataset.id = it.id;
+    b.innerHTML = T(it.id) + (it.pro && !state.PRO ? ' <span class="protag">PRO</span>' : "");
+    b.onclick = () => onPick(it);
+    el.appendChild(b);
+  }
+}
+function syncChips() {
+  chipRow($("modeChips"),
+    [{ id: "easy" }, { id: "medium" }, { id: "hard", pro: true }, { id: "two" }],
+    state.mode,
+    it => { if (it.pro && !state.PRO) return needPro(); setMode(it.id); });
+  chipRow($("boardThemeChips"),
+    [{ id: "classic" }, { id: "silver" }, { id: "walnut", pro: true }, { id: "midnight", pro: true }, { id: "coral", pro: true }],
+    state.btheme,
+    it => {
+      if (it.pro && !state.PRO) return needPro();
+      state.btheme = it.id; store.set("marblemo_btheme", it.id); syncChips(); render();
+    });
+  chipRow($("marbleThemeChips"),
+    [{ id: "classic" }, { id: "jade", pro: true }, { id: "violet", pro: true }],
+    state.mtheme,
+    it => {
+      if (it.pro && !state.PRO) return needPro();
+      state.mtheme = it.id; store.set("marblemo_mtheme", it.id); syncChips(); render();
+    });
+}
+function setMode(mode, silent) {
+  state.mode = mode; store.set("marblemo_mode", mode);
+  syncChips(); newGame();
+  if (!silent) toast(T("modeToast"));
+}
+
+/* ================= analysis & PNG (Pro) ================= */
+function runAnalysis() {
+  if (!state.PRO) return needPro();
+  const list = $("analysisList");
+  if (game.over || game.thinking || game.anim) { list.innerHTML = `<p>${T("analysisEmpty")}</p>`; return; }
+  const side = state.mode === "two" ? game.turn : "A";
+  if (game.turn !== side) { list.innerHTML = `<p>${T("analysisEmpty")}</p>`; return; }
+  const opp = side === "A" ? "B" : "A";
+  const base = evalSide(game.occ, side) - 0.35 * evalSide(game.occ, opp);
+  const top = scoredMoves(game.occ, side).slice(0, 3);
+  list.innerHTML = "";
+  top.forEach((x, i) => {
+    const b = document.createElement("button");
+    b.className = "analysis-item";
+    const label = x.m.hops === 0 ? T("stepMove") : T("hopMove") + x.m.hops;
+    b.innerHTML = `<span>#${i + 1} · ${label}</span><span class="gain">+${(x.s - base).toFixed(1)}</span>`;
+    b.onclick = () => {
+      game.hintMove = x.m; game.selected = null; game.selectedMoves = [];
+      closeDrawer(); render();
+    };
+    list.appendChild(b);
+  });
+}
+function exportPNG() {
+  if (!state.PRO) return needPro();
+  const svg = boardSVG(true);
+  const W = 2048, H = Math.round(2048 * 16.3 / 14.3);
+  const sized = svg.replace("<svg ", `<svg width="${W}" height="${H}" `);
+  const url = URL.createObjectURL(new Blob([sized], { type: "image/svg+xml;charset=utf-8" }));
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = state.theme === "black" ? "#131315" : state.theme === "white" ? "#ffffff" : "#EAEDEF";
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(img, 0, 0, W, H);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(blob => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "marble-mo-board.png";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, "image/png");
+  };
+  img.src = url;
+}
+
+/* ================= lang / theme / chrome ================= */
+function applyLang() {
+  document.documentElement.lang = state.lang === "zh" ? "zh-Hant" : "en";
+  $("brandSub").textContent = T("brandSub");
+  $("drawerTitle").textContent = T("drawerTitle");
+  $("howText").textContent = T("howText");
+  $("drawerFoot").textContent = T("drawerFoot");
+  $("proBlurb").textContent = T("proBlurb");
+  $("hintLine").textContent = T("hintLine");
+  $("langBtn").textContent = state.lang === "zh" ? "EN" : "繁";
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = T(el.dataset.i18n); });
+  syncChips(); render();
+}
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme;
+  store.set("marblemo_theme", state.theme);
+}
+const SOUND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="#8a867e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const SOUND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="#8a867e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9l6 6M22 9l-6 6"/></svg>';
+function syncSound() { $("soundBtn").innerHTML = state.sound ? SOUND_ON : SOUND_OFF; }
+function openDrawer() { $("drawer").classList.add("show"); $("scrim").classList.add("show"); }
+function closeDrawer() { $("drawer").classList.remove("show"); $("scrim").classList.remove("show"); }
+
+$("menuBtn").onclick = openDrawer;
+$("drawerClose").onclick = closeDrawer;
+$("scrim").onclick = closeDrawer;
+$("langBtn").onclick = () => {
+  state.lang = state.lang === "zh" ? "en" : "zh";
+  store.set("marblemo_lang", state.lang);
+  applyLang();
+};
+$("themeBtn").onclick = () => {
+  const order = ["white", "silver", "black"];
+  state.theme = order[(order.indexOf(state.theme) + 1) % 3];
+  applyTheme();
+};
+$("soundBtn").onclick = () => {
+  state.sound = !state.sound; store.set("marblemo_sound", state.sound); syncSound();
+  if (state.sound) blip(520, .07);
+};
+$("undoBtn").onclick = undoMove;
+$("hintBtn").onclick = showHint;
+$("newBtn").onclick = () => { newGame(); toast(T("newGameToast")); };
+$("proBtn").onclick = needPro;
+$("proClose").onclick = () => $("proModal").classList.remove("show");
+$("proModal").addEventListener("click", e => { if (e.target === $("proModal")) $("proModal").classList.remove("show"); });
+$("validateKeyBtn").onclick = validateKey;
+document.querySelectorAll("[data-plan]").forEach(b => { b.onclick = () => openCheckout(b.dataset.plan); });
+$("analysisBtn").onclick = runAnalysis;
+$("pngBtn").onclick = exportPNG;
+
+/* ================= init & test hooks ================= */
+applyTheme();
+syncSound();
+applyLang();
+newGame();
+revalidatePro();
+
+window.__marble = {
+  version: "1.0",
+  CELLS, state, game,
+  legalMoves: () => legalMoves(game.occ, game.turn),
+  legalFor: side => legalMoves(game.occ, side),
+  occ: () => Object.fromEntries(game.occ),
+  turn: () => game.turn,
+  over: () => game.over,
+  newGame,
+  setMode: m => setMode(m, true),
+  applyMove: (from, to) => {
+    const m = legalMoves(game.occ, game.turn).find(x => x.from === from && x.to === to);
+    if (!m) return false;
+    return doMove(m);
+  },
+  setPosition: (aCells, bCells, turn) => {
+    clearTimeout(aiTimer);
+    game.occ = new Map();
+    for (const k of aCells) game.occ.set(k, "A");
+    for (const k of bCells) game.occ.set(k, "B");
+    game.turn = turn || "A"; game.history = []; game.plies = 0;
+    game.over = null; game.selected = null; game.selectedMoves = [];
+    game.lastMove = null; game.hintMove = null; game.thinking = false; game.anim = null;
+    render();
+  },
+  setAnim: v => { animEnabled = !!v; },
+  isPro: () => state.PRO,
+  countHome: s => countHome(game.occ, s),
+  chooseMove: (side, level) => chooseMove(game.occ, side, level),
+  undo: undoMove,
+  hint: showHint
+};
+</script>
+</body>
+</html>
