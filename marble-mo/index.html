@@ -142,9 +142,9 @@ input,textarea,select{ font-family:inherit; }
 #toast.show{ opacity:1; transform:translate(-50%,0); }
 
 /* board svg bits */
-.hole{ stroke:rgba(0,0,0,.14); stroke-width:.035; }
-.hole.goalA{ stroke-width:.06; }
-.hole.goalB{ stroke-width:.06; }
+.hole{ stroke:rgba(0,0,0,.10); stroke-width:.035; }
+.hole.goalA{ stroke-width:.045; }
+.hole.goalB{ stroke-width:.045; }
 .marble{ cursor:default; }
 .marble.own{ cursor:pointer; }
 .legal-dot{ fill:var(--accent); opacity:.85; pointer-events:none; animation:pulse 1.1s ease-in-out infinite; }
@@ -516,16 +516,16 @@ let aiTimer = null;
 
 /* ================= themes & geometry ================= */
 const BOARD_THEMES = {
-  classic:  { plate: "#f3e9d2", edge: "#e0cfa6", hole: "#dcc9a0", goalA: "#eec0b8", goalB: "#b9cdec" },
-  silver:   { plate: "#eef0f2", edge: "#d5d9dc", hole: "#c9ced3", goalA: "#eec9c4", goalB: "#c2d2ec" },
-  walnut:   { plate: "#8a5a3b", edge: "#6e452a", hole: "#66401f", goalA: "#a86a52", goalB: "#5f6f8a" },
-  midnight: { plate: "#232a3d", edge: "#171d2c", hole: "#39445f", goalA: "#5a3d4a", goalB: "#2f4a6b" },
-  coral:    { plate: "#fde8dd", edge: "#f3c4ab", hole: "#f0c9ae", goalA: "#f2b8a4", goalB: "#b9cbe8" }
+  classic:  { plate: "#f5ecda", plate2: "#eddcbc", edge: "#d6bd93", hole: "#e2cfa7", goalA: "#e7c7b9", goalB: "#bccadb" },
+  silver:   { plate: "#f2f3f4", plate2: "#e2e6ea", edge: "#c9cfd6", hole: "#d2d8de", goalA: "#e8cbc4", goalB: "#c3d2e8" },
+  walnut:   { plate: "#8a5a3b", plate2: "#774c2f", edge: "#5f3d22", hole: "#65401f", goalA: "#a86a52", goalB: "#5f6f8a" },
+  midnight: { plate: "#242b3f", plate2: "#1b2132", edge: "#141a29", hole: "#39445f", goalA: "#5a3d4a", goalB: "#2f4a6b" },
+  coral:    { plate: "#fdeadd", plate2: "#f8dbc4", edge: "#efc2a4", hole: "#efc8a9", goalA: "#f0bda6", goalB: "#b9cbe8" }
 };
 const MARBLE_THEMES = {
-  classic: { A: ["#ff8a7a", "#d23b3b", "#8f1f1f"], B: ["#8ab4ff", "#2b5fd9", "#173a86"] },
-  jade:    { A: ["#7fe3c0", "#1f9d74", "#0f5c43"], B: ["#ffd27a", "#e8a020", "#96650d"] },
-  violet:  { A: ["#c4a6ff", "#7c4dff", "#4527a0"], B: ["#7fe8e0", "#00a3a3", "#005f5f"] }
+  classic: { A: ["#ffb59d", "#d43a2e", "#7e1610"], B: ["#a8c8ff", "#2f62d6", "#122f73"] },
+  jade:    { A: ["#9df0d2", "#14a374", "#07573d"], B: ["#ffe29a", "#e79a12", "#8a5606"] },
+  violet:  { A: ["#d3baff", "#7c4dff", "#3a1f8f"], B: ["#9df2ea", "#00a8a8", "#045c5c"] }
 };
 const SQ3 = Math.sqrt(3) / 2;
 const cellXY = k => { const [q, r] = parseKey(k); return [q + r / 2, r * SQ3]; };
@@ -538,10 +538,13 @@ const STAR_POINTS = (() => {
 function marbleSVG(k, side, extra) {
   const [x, y] = cellXY(k);
   const own = !game.over && !game.thinking && !game.anim && humanTurn() && game.turn === side;
+  const fx = v => v.toFixed(2);
   return `<g class="marble${own ? " own" : ""}" data-cell="${k}" ${extra || ""}>
-    <ellipse cx="${x.toFixed(2)}" cy="${(y + 0.10).toFixed(2)}" rx="0.38" ry="0.34" fill="rgba(0,0,0,.22)"/>
-    <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.40" fill="url(#grad${side})"/>
-    <circle cx="${(x - 0.14).toFixed(2)}" cy="${(y - 0.15).toFixed(2)}" r="0.11" fill="rgba(255,255,255,.75)"/>
+    <ellipse cx="${fx(x)}" cy="${fx(y + 0.13)}" rx="0.37" ry="0.30" fill="rgba(60,40,20,.16)"/>
+    <ellipse cx="${fx(x)}" cy="${fx(y + 0.10)}" rx="0.33" ry="0.27" fill="rgba(60,40,20,.20)"/>
+    <circle cx="${fx(x)}" cy="${fx(y)}" r="0.40" fill="url(#grad${side})" stroke="rgba(0,0,0,.28)" stroke-width="0.02"/>
+    <ellipse cx="${fx(x - 0.13)}" cy="${fx(y - 0.16)}" rx="0.17" ry="0.115" fill="rgba(255,255,255,.36)" transform="rotate(-24 ${fx(x - 0.13)} ${fx(y - 0.16)})"/>
+    <circle cx="${fx(x - 0.15)}" cy="${fx(y - 0.18)}" r="0.065" fill="rgba(255,255,255,.95)"/>
   </g>`;
 }
 function pathPolyline(move, color, width, dash, opacity) {
@@ -551,21 +554,23 @@ function pathPolyline(move, color, width, dash, opacity) {
 function boardSVG(clean) {
   const bt = BOARD_THEMES[state.btheme], mt = MARBLE_THEMES[state.mtheme];
   let s = `<svg id="boardSvg" viewBox="-7.15 -8.15 14.3 16.3" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chinese checkers board">`;
+  const metal = c => `<stop offset="0%" stop-color="#ffffff"/><stop offset="13%" stop-color="${c[0]}"/><stop offset="34%" stop-color="${c[1]}"/><stop offset="56%" stop-color="${c[2]}"/><stop offset="76%" stop-color="${c[2]}"/><stop offset="90%" stop-color="${c[1]}"/><stop offset="100%" stop-color="${c[0]}"/>`;
   s += `<defs>
-    <radialGradient id="gradA" cx="35%" cy="30%" r="80%">
-      <stop offset="0%" stop-color="${mt.A[0]}"/><stop offset="55%" stop-color="${mt.A[1]}"/><stop offset="100%" stop-color="${mt.A[2]}"/>
-    </radialGradient>
-    <radialGradient id="gradB" cx="35%" cy="30%" r="80%">
-      <stop offset="0%" stop-color="${mt.B[0]}"/><stop offset="55%" stop-color="${mt.B[1]}"/><stop offset="100%" stop-color="${mt.B[2]}"/>
-    </radialGradient>
+    <radialGradient id="gradA" cx="32%" cy="27%" r="88%">${metal(mt.A)}</radialGradient>
+    <radialGradient id="gradB" cx="32%" cy="27%" r="88%">${metal(mt.B)}</radialGradient>
+    <linearGradient id="plateGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${bt.plate}"/><stop offset="100%" stop-color="${bt.plate2}"/>
+    </linearGradient>
   </defs>`;
-  s += `<polygon points="${STAR_POINTS}" fill="${bt.plate}" stroke="${bt.edge}" stroke-width="0.22" stroke-linejoin="round"/>`;
+  s += `<polygon points="${STAR_POINTS}" fill="url(#plateGrad)" stroke="${bt.edge}" stroke-width="0.09" stroke-linejoin="round"/>`;
   for (const [q, r] of CELLS) {
     const k = cellKey(q, r), [x, y] = cellXY(k);
     let fill = bt.hole, cls = "hole";
     if (r <= -5) { fill = bt.goalA; cls += " goalA"; }
     if (r >= 5) { fill = bt.goalB; cls += " goalB"; }
     s += `<circle class="${cls}" data-cell="${k}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.30" fill="${fill}"/>`;
+    s += `<path d="M ${(x - 0.246).toFixed(2)} ${(y - 0.066).toFixed(2)} A 0.255 0.255 0 0 1 ${(x + 0.246).toFixed(2)} ${(y - 0.066).toFixed(2)}" fill="none" stroke="rgba(60,45,30,.26)" stroke-width="0.05" stroke-linecap="round" pointer-events="none"/>`;
+    s += `<path d="M ${(x + 0.246).toFixed(2)} ${(y + 0.066).toFixed(2)} A 0.255 0.255 0 0 1 ${(x - 0.246).toFixed(2)} ${(y + 0.066).toFixed(2)}" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="0.045" stroke-linecap="round" pointer-events="none"/>`;
   }
   if (!clean && game.lastMove) s += pathPolyline(game.lastMove, "#2e7d4f", 0.09, "0.22 0.16", 0.55);
   if (!clean && game.hintMove) {
@@ -580,9 +585,10 @@ function boardSVG(clean) {
   if (game.anim) {
     const [x, y] = cellXY(game.anim.move.from);
     s += `<g id="ghostMarble">
-      <ellipse id="ghostShadow" cx="${x}" cy="${y + 0.10}" rx="0.38" ry="0.34" fill="rgba(0,0,0,.22)"/>
-      <circle id="ghostBody" cx="${x}" cy="${y}" r="0.40" fill="url(#grad${game.anim.side})"/>
-      <circle id="ghostHi" cx="${x - 0.14}" cy="${y - 0.15}" r="0.11" fill="rgba(255,255,255,.75)"/>
+      <ellipse id="ghostShadow" cx="${x}" cy="${y + 0.11}" rx="0.36" ry="0.29" fill="rgba(60,40,20,.22)"/>
+      <circle id="ghostBody" cx="${x}" cy="${y}" r="0.40" fill="url(#grad${game.anim.side})" stroke="rgba(0,0,0,.28)" stroke-width="0.02"/>
+      <ellipse id="ghostGlow" cx="${x - 0.13}" cy="${y - 0.16}" rx="0.17" ry="0.115" fill="rgba(255,255,255,.36)"/>
+      <circle id="ghostHi" cx="${x - 0.15}" cy="${y - 0.18}" r="0.065" fill="rgba(255,255,255,.95)"/>
     </g>`;
   }
   if (!clean && game.selected) {
@@ -694,7 +700,7 @@ function animateGhost(move, done) {
   const total = segMs * (pts.length - 1);
   const t0 = performance.now();
   const step = now => {
-    const body = $("ghostBody"), hi = $("ghostHi"), sh = $("ghostShadow");
+    const body = $("ghostBody"), hi = $("ghostHi"), sh = $("ghostShadow"), gl = $("ghostGlow");
     if (!body) { done(); return; }
     const t = Math.min(1, (now - t0) / total);
     const seg = Math.min(pts.length - 2, Math.floor(t * (pts.length - 1)));
@@ -704,8 +710,9 @@ function animateGhost(move, done) {
     const lift = move.hops > 0 ? Math.sin(local * Math.PI) * 0.16 : 0;
     body.setAttribute("cx", x); body.setAttribute("cy", y - lift);
     body.setAttribute("r", 0.40 + lift * 0.35);
-    hi.setAttribute("cx", x - 0.14); hi.setAttribute("cy", y - lift - 0.15);
-    sh.setAttribute("cx", x); sh.setAttribute("cy", y + 0.10);
+    hi.setAttribute("cx", x - 0.15); hi.setAttribute("cy", y - lift - 0.18);
+    if (gl) { gl.setAttribute("cx", x - 0.13); gl.setAttribute("cy", y - lift - 0.16); }
+    sh.setAttribute("cx", x); sh.setAttribute("cy", y + 0.11);
     if (t < 1) requestAnimationFrame(step); else done();
   };
   requestAnimationFrame(step);
